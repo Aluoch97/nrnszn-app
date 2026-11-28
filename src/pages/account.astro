@@ -4,12 +4,11 @@
 // server is put in with textContent, never as HTML.
 import Site from '../layouts/Site.astro';
 import { pastEvents } from '../data/events.js';
-// The five apps on the dashboard. `open` is where "Open" goes; Soul Vault is another website, so it goes through the sign-in hop.
+// The apps on the dashboard (Soul Vault is not one: it has no account, Nov 28, 2026). `open` is where "Open" goes.
 const APPS = [
   { id: 'nrn', name: 'NuRenaissance', tag: 'Projects and payments', icon: '/img/apps/nrnszn-icon.webp', open: '/services' },
   { id: 'certified', name: 'Certified', tag: 'Your Passport stamps', icon: '/img/apps/certified-icon.webp', open: 'https://play.nrnszn.com/?tab=about' },
   { id: 'directory', name: 'NuDirectory', tag: 'Your listings and saves', icon: '/img/apps/nudirectory-icon.webp', open: 'https://directory.nrnszn.com/' },
-  { id: 'vault', name: 'Soul Vault', tag: 'Your saved songs', icon: '/img/apps/soul-vault-icon.webp', open: '/api/account/connect?return=' + encodeURIComponent('https://soulnicolas.com/') },
   { id: 'luoh', name: 'luoh', tag: 'Your saved edits', icon: '/img/apps/luoh-icon.webp', open: 'https://luoh.nrnszn.com/' },
 ];
 // Show names for the Passport, by date (the same shows as the Events page).
@@ -156,13 +155,6 @@ const SHOW_NAMES = Object.fromEntries(pastEvents.map((e) => [e.day, e.title]));
             <div id="dir-saved"></div>
           </div>
 
-          <div data-panel="vault" hidden>
-            <dl class="nums stats" id="vault-stats"></dl>
-            <h3 class="sec">Saved songs</h3>
-            <p class="small">Songs you saved with ♡ in Soul Vault's Now Playing.</p>
-            <div id="vault-saved"></div>
-          </div>
-
           <div data-panel="luoh" hidden>
             <dl class="nums stats" id="luoh-stats"></dl>
             <h3 class="sec">Saved projects</h3>
@@ -181,14 +173,17 @@ const SHOW_NAMES = Object.fromEntries(pastEvents.map((e) => [e.day, e.title]));
 <script>
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const q = new URLSearchParams(location.search);
-  const back = q.get('return') || '';
+  // Only a path on this site or a page on one of our own sites may be returned to (the server checks the same list in safeReturn).
+  const OWN_HOSTS = ['www.nrnszn.com', 'nrnszn.com', 'app.nrnszn.com', 'play.nrnszn.com', 'directory.nrnszn.com', 'luoh.nrnszn.com', 'podi.nrnszn.com'];
+  const safeBack = (v: string) => { if (/^\/(?![/\\])\S*$/.test(v)) return v; try { const u = new URL(v); return u.protocol === 'https:' && OWN_HOSTS.includes(u.host) && !u.username && !u.password ? u.href : ''; } catch { return ''; } };
+  const back = safeBack(q.get('return') || '');
   const usd = (c: number) => (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: c % 100 ? 2 : 0 });
   const METHOD: Record<string, string> = { stripe: 'Card (Stripe)', 'apple-pay': 'Apple Pay', paypal: 'PayPal', 'cash-app': 'Cash App', venmo: 'Venmo', zelle: 'Zelle', cash: 'Cash', check: 'Check', other: 'Other' };
   const niceDay = (d: string) => (d ? new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '');
   const el = (tag: string, cls?: string, txt?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const show = (id: string) => { for (const s of ['acct-loading', 'acct-off', 'acct-in', 'acct-me']) $(s).hidden = s !== id; if (id !== 'acct-me') me = null; document.querySelector('.acct')?.classList.toggle('wide', id === 'acct-me'); };
-  // Where to go after signing in: through /api/account/connect, which adds a one-time ticket for soulnicolas.com and sends nrnszn sites straight on.
-  const onward = () => (back ? `/api/account/connect?return=${encodeURIComponent(back)}` : '');
+  // Where to go after signing in: straight back to the NuRenaissance page it came from.
+  const onward = () => back || '';
   const host = (u: string) => { try { return new URL(u, location.href).host.replace(/^www\./, ''); } catch { return ''; } };
 
   async function api(path: string, body?: unknown) {
@@ -268,7 +263,6 @@ const SHOW_NAMES = Object.fromEntries(pastEvents.map((e) => [e.day, e.title]));
     sum('nrn', (me.projects || []).length ? [plural(open.length, 'open project'), due ? `${usd(due)} due` : 'all paid'].join(' · ') : 'No projects yet');
     const dSaved = (me.saved?.directory || []).length;
     sum('directory', [`${dSaved} saved`, listings ? `${listings.length} sent` : ''].filter(Boolean).join(' · '));
-    sum('vault', plural((me.saved?.vault || []).length, 'saved song'));
     sum('luoh', plural(me.luoh?.count || 0, 'saved project'));
     sum('certified', passport ? (passport.ok ? plural(passport.stamps.length, 'Passport stamp') : 'Passport') : 'Your Passport stamps');
   }
@@ -315,18 +309,6 @@ const SHOW_NAMES = Object.fromEntries(pastEvents.map((e) => [e.day, e.title]));
     sv.textContent = ''; const ul = el('ul', 'rows');
     for (const x of saved) ul.appendChild(row(x.title, x.at ? 'saved ' + day(x.at) : '', httpsOk(x.url) ? x.url : 'https://directory.nrnszn.com/?l=' + encodeURIComponent(x.id), '', () => unsave('directory', 'listing', x.id)));
     sv.appendChild(ul);
-  }
-  function drawVault() {
-    const saved = me.saved?.vault || [];
-    stats('vault-stats', [['Saved songs', String(saved.length)]]);
-    const box = $('vault-saved');
-    if (!saved.length) { empty(box, 'No saved songs yet. In Soul Vault, play a song and tap ♡ in Now Playing.'); return; }
-    box.textContent = ''; const ul = el('ul', 'rows');
-    for (const x of saved) {
-      const href = httpsOk(x.url) ? x.url : x.url && x.url.startsWith('/') && !x.url.startsWith('//') ? 'https://soulnicolas.com' + x.url : 'https://soulnicolas.com/vault';
-      ul.appendChild(row(x.title, x.at ? 'saved ' + day(x.at) : '', href, '', () => unsave('vault', 'song', x.id)));
-    }
-    box.appendChild(ul);
   }
   function drawLuoh() {
     const l = me.luoh || { count: 0, recent: [] };
@@ -391,7 +373,7 @@ const SHOW_NAMES = Object.fromEntries(pastEvents.map((e) => [e.day, e.title]));
   // ---- which page is open: #settings, #nrn, #certified ... A computer shows the list and the page side by side
   // (NuRenaissance open when nothing is picked); a phone shows one at a time, list first. ----
   const SETTINGS = { id: 'settings', name: 'Account settings', tag: 'Your picture, name, notifications and account', icon: '', open: '' };
-  const DRAW: Record<string, () => void> = { settings: drawSettings, nrn: drawNrn, certified: drawCertified, directory: drawDirectory, vault: drawVault, luoh: drawLuoh };
+  const DRAW: Record<string, () => void> = { settings: drawSettings, nrn: drawNrn, certified: drawCertified, directory: drawDirectory, luoh: drawLuoh };
   const wideScreen = matchMedia('(min-width: 900px)');
   const current = () => { const h = location.hash.slice(1); return DRAW[h] ? h : ''; };
   const shown = () => current() || (wideScreen.matches ? 'nrn' : '');

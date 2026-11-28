@@ -3,8 +3,8 @@
 // Where the accounts live: luoh's existing accounts database (Cloudflare D1), bound to THIS project too as `ACCOUNTS_DB`.
 // So everyone who already has a luoh account already has a NuRenaissance account (matched by e-mail), nothing is copied.
 // The tables `users` and `login_links` are luoh's own (same columns, made here only if they do not exist yet); this file adds
-// `client_projects` / `client_payments` (Nick's client work, managed in /admin) and `account_tickets` (the sign-in hop for
-// soulnicolas.com, which cannot share a cookie with nrnszn.com).
+// `client_projects` / `client_payments` (Nick's client work, managed in /admin) and `account_tickets` (one-time tickets the Supabase
+// backends of Certified and NuDirectory trade to learn who is signed in).
 //
 // How "signed in everywhere" works:
 //   * nrnszn.com and its sub-sites (play., directory., luoh., podi.) share ONE cookie `nrn_session` set on the whole domain
@@ -12,8 +12,7 @@
 //     secret NRN_ACCOUNT_SECRET, which must be the same value in the nrnszn and luoh projects (luoh reads the same cookie).
 //   * Static apps on the domain (Certified, NuDirectory) ask `GET https://www.nrnszn.com/api/account/me` with credentials; the answer
 //     carries CORS headers ONLY for the NuRenaissance sites in ORIGINS.
-//   * soulnicolas.com is a different site, so it goes through a hop: /api/account/connect?return=<soulnicolas address> sends the
-//     visitor back with `#nrn_ticket=<one-time ticket>` (2 minutes), and the page trades it once at POST /api/account/redeem.
+//   * Soul Vault (soulnicolas.com) has NO account (Nov 28, 2026, Nick: it is for fans of Nicólas Soul's music, not part of the suite).
 //
 // Sign-in ways: Google (the ID token is checked here: signature against Google's keys, audience = GOOGLE_CLIENT_ID, issuer, expiry,
 // verified e-mail) and a one-time e-mail link (30 minutes, stored hashed, through Resend). E-mail is capped so the shared Resend
@@ -31,8 +30,6 @@ export const ORIGINS = [
   'https://www.nrnszn.com', 'https://nrnszn.com', 'https://app.nrnszn.com', 'https://play.nrnszn.com', 'https://directory.nrnszn.com',
   'https://luoh.nrnszn.com', 'https://podi.nrnszn.com',
 ];
-// Other sites: they get a one-time ticket instead of the cookie.
-export const TICKET_ORIGINS = ['https://soulnicolas.com', 'https://www.soulnicolas.com', 'https://app.soulnicolas.com'];
 
 // The Stripe Payment Link from the Support widget (public). "Pay a balance" adds the e-mail and the project id, so the payment lands on the project.
 export const PAY_LINK = 'https://buy.stripe.com/fZueVf0nt4Ws4fl7GPd3i01';
@@ -55,7 +52,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS client_projects_email ON client_projects (email)`,
   `CREATE TABLE IF NOT EXISTS client_payments (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, amount_cents INTEGER NOT NULL, method TEXT NOT NULL DEFAULT 'other', paid_on TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS client_payments_project ON client_payments (project_id)`,
-  // Things a person saves in an app (Soul Vault liked songs, NuDirectory favorites), so they follow the account to any device.
+  // Things a person saves in an app (NuDirectory favorites), so they follow the account to any device.
   // Profile pictures (Nov 21, 2026): one small square picture per account, resized on the phone, kept as base64 here.
   `CREATE TABLE IF NOT EXISTS account_avatars (user_id TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS account_saved (user_id TEXT NOT NULL, app TEXT NOT NULL, kind TEXT NOT NULL, item_id TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '',
@@ -64,6 +61,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS account_payments (id TEXT PRIMARY KEY, email TEXT NOT NULL, amount_cents INTEGER NOT NULL, currency TEXT NOT NULL DEFAULT 'usd', what TEXT NOT NULL DEFAULT '',
     project_id TEXT NOT NULL DEFAULT '', paid_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS account_payments_email ON account_payments (email, paid_at)`,
+  // Soul Vault has no account any more (Nov 28, 2026): drop the songs fans had saved to it.
+  `DELETE FROM account_saved WHERE app = 'vault'`,
 ];
 
 const ready = new WeakSet();
@@ -150,15 +149,13 @@ export const publicAccount = (u) => ({ email: u.email, name: u.name || null, sin
 export function safeReturn(v) {
   const s = String(v || '');
   if (/^\/(?![/\\])[^\s]*$/.test(s) && s.length <= 500) return s;
-  try { const u = new URL(s); if ([...ORIGINS, ...TICKET_ORIGINS].includes(u.origin) && s.length <= 500 && !u.username && !u.password) return u.href; } catch { /* not a URL */ }
+  try { const u = new URL(s); if (ORIGINS.includes(u.origin) && s.length <= 500 && !u.username && !u.password) return u.href; } catch { /* not a URL */ }
   return '/account';
 }
-// NuRenaissance sites may read who is signed in (credentials). soulnicolas.com may read the public on/off only: no credentials allowed, and its
-// requests never carry the nrnszn.com cookie anyway (SameSite=Lax), so it always sees user: null.
+// NuRenaissance sites may read who is signed in (credentials). Any other site gets no CORS headers.
 const corsFor = (request) => {
   const o = request.headers.get('origin');
   if (o && ORIGINS.includes(o)) return { 'access-control-allow-origin': o, 'access-control-allow-credentials': 'true', vary: 'Origin' };
-  if (o && TICKET_ORIGINS.includes(o)) return { 'access-control-allow-origin': o, 'access-control-allow-headers': 'content-type, authorization', vary: 'Origin' };
   return { vary: 'Origin' };
 };
 
@@ -266,19 +263,7 @@ export async function useLink(db, token, now = Date.now()) {
   return { email: row.email, returnTo: ret ? safeReturn(ret.return_to) : '/account' };
 }
 
-// ---- the soulnicolas.com hop ----------------------------------------------------------------------------------------------------
-/** Where to send a signed-in visitor next: an nrnszn address as it is; a ticket site with a one-time ticket in the #fragment. */
-export async function continueTo(db, userId, returnTo, now = Date.now()) {
-  const target = safeReturn(returnTo);
-  if (target.startsWith('/')) return target;
-  const u = new URL(target);
-  if (!TICKET_ORIGINS.includes(u.origin)) return target;
-  const t = randomToken();
-  await db.prepare('INSERT INTO account_tickets (token_hash, user_id, origin, created_at, expires_at) VALUES (?, ?, ?, ?, ?)').bind(await sha256(t), userId, u.origin, now, now + TICKET_MS).run();
-  await db.prepare('DELETE FROM account_tickets WHERE expires_at < ?').bind(now - 86400_000).run();
-  u.hash = `nrn_ticket=${t}`;
-  return u.href;
-}
+// ---- one-time tickets for the Supabase backends of our own sites ---------------------------------------------------------------
 /** A one-time ticket for a NuRenaissance site whose BACKEND (Supabase) must learn, for sure, who is signed in: the page asks for it
  *  (POST /api/account/ticket, cookie), hands it to its backend, which trades it at /api/account/redeem with that site's Origin. */
 export async function makeTicket(db, userId, origin, now = Date.now()) {
@@ -287,7 +272,7 @@ export async function makeTicket(db, userId, origin, now = Date.now()) {
   return t;
 }
 export async function redeemTicket(db, ticket, origin, now = Date.now()) {
-  if (!TICKET_ORIGINS.includes(origin) && !ORIGINS.includes(origin)) return null;
+  if (!ORIGINS.includes(origin)) return null;
   const hash = await sha256(String(ticket || ''));
   const row = await db.prepare('SELECT * FROM account_tickets WHERE token_hash = ?').bind(hash).first();
   if (!row || row.used_at || Number(row.expires_at) < now || row.origin !== origin) return null;
@@ -297,23 +282,8 @@ export async function redeemTicket(db, ticket, origin, now = Date.now()) {
   return u ? { ...publicAccount(u), id: u.id } : null;
 }
 
-// ---- app tokens: how soulnicolas.com (a different website, no shared cookie) stays signed in for saved songs -------------------
-const APP_DAYS = 180;
-export async function appToken(env, userId, origin, now = Date.now()) {
-  const exp = String(now + APP_DAYS * 86400_000);
-  return `a1.${userId}.${exp}.${await hmac(env.NRN_ACCOUNT_SECRET, `app|${origin}|${userId}|${exp}`)}`;
-}
-/** The account id in `Authorization: Bearer a1.…`, valid only for the site (Origin) it was made for. */
-export async function appTokenUser(request, env, now = Date.now()) {
-  const o = request.headers.get('origin') || '', m = /^Bearer\s+(a1\.[\w-]{1,64}\.\d{10,16}\.[\w-]{20,})$/.exec(request.headers.get('authorization') || '');
-  if (!m || !TICKET_ORIGINS.includes(o) || !accountsOn(env)) return null;
-  const [, id, exp, sig] = m[1].split('.');
-  if (Number(exp) < now) return null;
-  return (await same(sig, await hmac(env.NRN_ACCOUNT_SECRET, `app|${o}|${id}|${exp}`))) ? id : null;
-}
-
-// ---- saved items (Soul Vault liked songs, NuDirectory favorites) ----------------------------------------------------------------
-export const SAVED_APPS = { vault: ['song'], directory: ['listing'] };
+// ---- saved items (NuDirectory favorites) ----------------------------------------------------------------
+export const SAVED_APPS = { directory: ['listing'] };
 
 // NuDirectory "My listings" (Nov 21, 2026): its Supabase function (nu-account) only answers calls that carry a key, and a page cannot
 // send one without a CORS preflight that Supabase rejects. So the NuDirectory page asks HERE (cookie), and this server makes the
@@ -366,7 +336,7 @@ export async function exportAccount(db, u, now = Date.now()) {
     exportedAt: new Date(now).toISOString(),
     about: 'Everything the NuRenaissance website holds about your account. Keep it somewhere safe: it contains your saved projects.',
     account: { email: u.email, name: u.name || null, signedUpWith: u.provider || null, createdAt: u.created_at ? new Date(u.created_at).toISOString() : null, lastSeen: u.last_seen ? new Date(u.last_seen).toISOString() : null, newsAndOffers: !!u.marketing },
-    savedItems: { vault: await listSaved(db, u.id, 'vault'), directory: await listSaved(db, u.id, 'directory') },
+    savedItems: { directory: await listSaved(db, u.id, 'directory') },
     luohProjects: projects.map((r) => ({ id: r.id, name: r.name || 'Untitled project', updatedAt: r.updated_at ? new Date(r.updated_at).toISOString() : null, edits: r.data })),
     clientProjects: await projectsFor(db, u.email),
     payments: await paymentsFor(db, u.email),
@@ -534,13 +504,12 @@ export async function accountRequest({ request, env, params }) {
     if (what === 'me' && method === 'GET') {
       const info = { on: accountsOn(env), google: !!env.GOOGLE_CLIENT_ID, email: !!env.RESEND_API_KEY, clientId: env.GOOGLE_CLIENT_ID || '' };
       if (!info.on) return reply({ ...info, user: null }, 200, cors);
-      const appId = await appTokenUser(request, env);
-      const u = appId ? await (await accountsDb(env)).prepare('SELECT * FROM users WHERE id = ?').bind(appId).first() : await currentAccount(request, env);
+      const u = await currentAccount(request, env);
       if (!u) return reply({ ...info, user: null }, 200, cors);
       // Client projects (money) only for this site's own Account page, never for another site's script.
       const o = request.headers.get('origin');
       if (url.searchParams.get('projects') === '1' && (!o || o === url.origin)) { const db = await accountsDb(env); return reply({ ...info, user: publicAccount(u), projects: await projectsFor(db, u.email), payments: await paymentsFor(db, u.email), payLink: PAY_LINK,
-        saved: { vault: await listSaved(db, u.id, 'vault'), directory: await listSaved(db, u.id, 'directory') }, luoh: await luohFor(db, u.id), avatar: await avatarAt(db, u.id) }, 200, cors); }
+        saved: { directory: await listSaved(db, u.id, 'directory') }, luoh: await luohFor(db, u.id), avatar: await avatarAt(db, u.id) }, 200, cors); }
       return reply({ ...info, user: publicAccount(u) }, 200, cors);
     }
     if (!accountsOn(env)) return reply({ ok: false, message: offMsg }, 503, cors);
@@ -550,18 +519,13 @@ export async function accountRequest({ request, env, params }) {
       const got = await useLink(db, url.searchParams.get('t'));
       if (!got) return redirect('/account?expired=1');
       const u = await upsertAccount(db, { email: got.email, provider: 'email' });
-      return redirect(await continueTo(db, u.id, got.returnTo), [await sessionCookie(env, u.id, host)]);
+      return redirect(safeReturn(got.returnTo), [await sessionCookie(env, u.id, host)]);
     }
-    if (what === 'connect' && method === 'GET') {
-      const u = await currentAccount(request, env), back = safeReturn(url.searchParams.get('return'));
-      if (!u) return redirect(`/account?return=${encodeURIComponent(back)}`);
-      return redirect(await continueTo(db, u.id, back));
-    }
-    // Saved items: the cookie (NuRenaissance sites) or an app token (soulnicolas.com). Writes with the cookie only from our own sites.
+    // Saved items: the cookie, from our own sites only.
     if (what === 'saved') {
       const o = request.headers.get('origin');
       const cookieOk = !o || o === url.origin || ORIGINS.includes(o);
-      const uid = (await appTokenUser(request, env)) || (cookieOk ? await sessionUserId(request, env) : null);
+      const uid = cookieOk ? await sessionUserId(request, env) : null;
       if (!uid) return reply({ ok: false, message: 'Please sign in first.' }, 401, cors);
       if (method === 'GET') {
         const app = url.searchParams.get('app') || '';
@@ -585,13 +549,11 @@ export async function accountRequest({ request, env, params }) {
     let body; try { body = await request.json(); } catch { return reply({ ok: false, message: 'Bad request.' }, 400, cors); }
     body = body || {};
 
-    if (what === 'redeem') {   // soulnicolas.com trades its one-time ticket (no cookie involved)
+    if (what === 'redeem') {   // the Supabase backends of our own sites trade a one-time ticket for the account id (no cookie involved)
       const o = request.headers.get('origin') || '';
       const who = await redeemTicket(db, body.ticket, o);
-      const h = TICKET_ORIGINS.includes(o) ? { 'access-control-allow-origin': o, vary: 'Origin' } : { vary: 'Origin' };
-      if (!who) return reply({ ok: false, message: 'That sign-in has expired. Try again.' }, 400, h);
-      // soulnicolas.com also gets an app token (for saved songs); the Supabase backends of our own sites get the account id.
-      return reply({ ok: true, user: who, ...(TICKET_ORIGINS.includes(o) ? { token: await appToken(env, who.id, o) } : {}) }, 200, h);
+      if (!who) return reply({ ok: false, message: 'That sign-in has expired. Try again.' }, 400, { vary: 'Origin' });
+      return reply({ ok: true, user: who }, 200, { vary: 'Origin' });
     }
     // NuDirectory My listings, asked through this server (see directoryListings).
     // Also asked by this site's own Account page (the dashboard), which may only read ('mine').
@@ -626,7 +588,7 @@ export async function accountRequest({ request, env, params }) {
       const c = await verifyGoogle(body.credential, env);
       if (!c) return reply({ ok: false, message: 'Google sign-in did not work. Try again.' }, 401);
       const u = await upsertAccount(db, { email: String(c.email).toLowerCase(), name: text(c.name, 120) || null, provider: 'google' });
-      return reply({ ok: true, user: publicAccount(u), next: await continueTo(db, u.id, body.return) }, 200, { 'set-cookie': await sessionCookie(env, u.id, host) });
+      return reply({ ok: true, user: publicAccount(u), next: safeReturn(body.return) }, 200, { 'set-cookie': await sessionCookie(env, u.id, host) });
     }
     if (what === 'email') {
       const out = await sendLink(db, env, { email: body.email, returnTo: body.return, origin: url.origin });
@@ -636,7 +598,7 @@ export async function accountRequest({ request, env, params }) {
     if (what === 'continue') {
       const u = await currentAccount(request, env);
       if (!u) return reply({ ok: false, message: 'Please sign in first.' }, 401);
-      return reply({ ok: true, next: await continueTo(db, u.id, body.return) });
+      return reply({ ok: true, next: safeReturn(body.return) });
     }
     // Remove a luoh project saved on the account (the same as Delete in luoh's My projects).
     if (what === 'export') {   // "Download my data": this site's own account page only, never another site's script

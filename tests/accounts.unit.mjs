@@ -1,11 +1,11 @@
-// The one NuRenaissance account (src/edge/accounts.js): shared cookie, Google + e-mail sign-in, the soulnicolas.com ticket hop,
+// The one NuRenaissance account (src/edge/accounts.js): shared cookie, Google + e-mail sign-in, tickets for our own sites' backends,
 // who may read what (CORS), and client projects. Real SQLite (tests/_d1.mjs), fake Google keys and a fake Resend. No network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeD1 } from './_d1.mjs';
 import {
   accountRequest, sessionCookie, sessionUserId, cookieDomain, safeReturn, saveProject, addPayment, allProjects, projectsFor, accountsDb,
-  LINKS_PER_DAY, COOKIE,
+  LINKS_PER_DAY, COOKIE, makeTicket,
 } from '../src/edge/accounts.js';
 import { adminGet, adminPost, makeToken, setupChecklist } from '../src/edge/admin.js';
 import { SAVED_MAX } from '../src/edge/accounts.js';
@@ -120,9 +120,9 @@ test('e-mail link limits: 3 per address per 10 minutes, and a daily total so the
   assert.equal((await call('email', { method: 'POST', body: { email: 'not an email' } })).status, 400);
 });
 
-test('where a sign-in may return: this site, the NuRenaissance sites and soulnicolas.com only', () => {
-  for (const ok of ['/account', '/apps', 'https://play.nrnszn.com/', 'https://directory.nrnszn.com/#settings', 'https://luoh.nrnszn.com/x', 'https://soulnicolas.com/vault']) assert.equal(safeReturn(ok), ok);
-  for (const bad of ['//evil.com', '/\\evil.com', 'https://evil.com/', 'http://play.nrnszn.com/', 'https://play.nrnszn.com.evil.com/', 'javascript:alert(1)', 'https://user:pw@play.nrnszn.com/', '', undefined]) assert.equal(safeReturn(bad), '/account', String(bad));
+test('where a sign-in may return: this site and the NuRenaissance sites only', () => {
+  for (const ok of ['/account', '/apps', 'https://play.nrnszn.com/', 'https://directory.nrnszn.com/#settings', 'https://luoh.nrnszn.com/x']) assert.equal(safeReturn(ok), ok);
+  for (const bad of ['https://soulnicolas.com/', '//evil.com', '/\\evil.com', 'https://evil.com/', 'http://play.nrnszn.com/', 'https://play.nrnszn.com.evil.com/', 'javascript:alert(1)', 'https://user:pw@play.nrnszn.com/', '', undefined]) assert.equal(safeReturn(bad), '/account', String(bad));
 });
 
 test('who is signed in can be read by the NuRenaissance sites only, and never the money', async () => {
@@ -133,31 +133,28 @@ test('who is signed in can be read by the NuRenaissance sites only, and never th
   assert.equal(play.headers.get('access-control-allow-origin'), 'https://play.nrnszn.com'); assert.equal(play.headers.get('access-control-allow-credentials'), 'true');
   const pj = await play.json(); assert.equal(pj.user.email, 'fan@example.com'); assert.equal(pj.projects, undefined, 'another site never gets the projects');
   const sv = await call('me', { origin: 'https://soulnicolas.com' });
-  assert.equal(sv.headers.get('access-control-allow-origin'), 'https://soulnicolas.com'); assert.equal(sv.headers.get('access-control-allow-credentials'), null, 'soulnicolas.com reads on/off only');
+  assert.equal(sv.headers.get('access-control-allow-origin'), null, 'Soul Vault has no account: soulnicolas.com gets no CORS access');
   const evil = await call('me', { cookie: c, origin: 'https://evil.example' });
   assert.equal(evil.headers.get('access-control-allow-origin'), null);
   const own = await (await call('me?projects=1', { cookie: c })).json();
   assert.equal(own.projects.length, 1); assert.equal(own.projects[0].balance, 50000);
 });
 
-test('soulnicolas.com hop: a one-time ticket for that site only, 2 minutes, traded once', async () => {
+test('Soul Vault has no account: no sign-in hop, no ticket, no app token, no saved songs', async () => {
   const g = await googleKit(), { call, env } = setup(); env.__googleCerts = g.certs;
   const c = pair(cookieOf(await call('google', { method: 'POST', body: { credential: await g.token(good()) } })));
-  const out = await call('connect?return=' + encodeURIComponent('https://soulnicolas.com/vault'), { cookie: c });
-  const loc = new URL(out.headers.get('location')); assert.equal(loc.origin, 'https://soulnicolas.com'); assert.equal(loc.pathname, '/vault');
-  const ticket = new URLSearchParams(loc.hash.slice(1)).get('nrn_ticket'); assert.ok(ticket && ticket.length > 30);
-  assert.equal((await call('redeem', { method: 'POST', origin: 'https://evil.example', body: { ticket } })).status, 400, 'another site cannot use it');
-  const r = await call('redeem', { method: 'POST', origin: 'https://soulnicolas.com', body: { ticket } });
-  assert.equal(r.status, 200); assert.equal(r.headers.get('access-control-allow-origin'), 'https://soulnicolas.com');
-  const rj = await r.json(); assert.deepEqual(Object.keys(rj.user).sort(), ['email', 'id', 'name', 'since']); assert.match(rj.token, /^a1\./, 'soulnicolas.com also gets an app token');
-  assert.equal((await call('redeem', { method: 'POST', origin: 'https://soulnicolas.com', body: { ticket } })).status, 400, 'only once');
-  const signedOut = await call('connect?return=' + encodeURIComponent('https://soulnicolas.com/'));
-  assert.equal(signedOut.headers.get('location'), '/account?return=' + encodeURIComponent('https://soulnicolas.com/'));
-  const nrn = await call('connect?return=' + encodeURIComponent('https://play.nrnszn.com/'), { cookie: c });
-  assert.equal(nrn.headers.get('location'), 'https://play.nrnszn.com/', 'nrnszn sites need no ticket (the cookie is shared)');
-  const late = new URL((await call('connect?return=' + encodeURIComponent('https://soulnicolas.com/'), { cookie: c })).headers.get('location')).hash.split('=')[1];
+  assert.equal((await call('connect?return=' + encodeURIComponent('https://soulnicolas.com/'), { cookie: c })).status, 404, 'the hop is gone');
+  const db = await accountsDb(env), uid = (await db.prepare('SELECT id FROM users').first()).id;
+  const t = await makeTicket(db, uid, 'https://soulnicolas.com');
+  assert.equal((await call('redeem', { method: 'POST', origin: 'https://soulnicolas.com', body: { ticket: t } })).status, 400, 'soulnicolas.com cannot redeem a ticket');
+  const own = await makeTicket(db, uid, 'https://play.nrnszn.com');
+  const r = await call('redeem', { method: 'POST', origin: 'https://play.nrnszn.com', body: { ticket: own } });
+  assert.equal(r.status, 200); const rj = await r.json(); assert.deepEqual(Object.keys(rj.user).sort(), ['email', 'id', 'name', 'since']); assert.equal(rj.token, undefined, 'no app token any more');
+  assert.equal((await call('redeem', { method: 'POST', origin: 'https://play.nrnszn.com', body: { ticket: own } })).status, 400, 'only once');
+  const late = await makeTicket(db, uid, 'https://play.nrnszn.com');
   await env.ACCOUNTS_DB.prepare('UPDATE account_tickets SET expires_at = 1').run();
-  assert.equal((await call('redeem', { method: 'POST', origin: 'https://soulnicolas.com', body: { ticket: late } })).status, 400, 'expired');
+  assert.equal((await call('redeem', { method: 'POST', origin: 'https://play.nrnszn.com', body: { ticket: late } })).status, 400, 'expired');
+  assert.equal((await call('saved', { method: 'POST', cookie: c, origin: 'https://www.nrnszn.com', body: { app: 'vault', kind: 'song', id: 't1', title: 'A song', on: true } })).status, 400, 'vault is not a saved-items app');
 });
 
 test('sign out clears both the domain cookie and any old host-only one; delete needs the e-mail typed', async () => {
@@ -246,7 +243,7 @@ test('tickets for our own sites\' backends: only from a NuRenaissance site with 
   assert.equal((await call('redeem', { method: 'POST', origin: 'https://play.nrnszn.com', body: { ticket } })).status, 400, 'once');
 });
 
-test('saved items: the cookie on our sites, an app token on soulnicolas.com; each person sees only their own; bad items and floods refused', async () => {
+test('saved items: the cookie on our sites; each person sees only their own; bad items and floods refused', async () => {
   const g = await googleKit(), { call, env } = setup(); env.__googleCerts = g.certs;
   const a = pair(cookieOf(await call('google', { method: 'POST', body: { credential: await g.token(good()) } })));
   const b = pair(cookieOf(await call('google', { method: 'POST', body: { credential: await g.token(good({ email: 'other@x.co' })) } })));
@@ -259,17 +256,7 @@ test('saved items: the cookie on our sites, an app token on soulnicolas.com; eac
   assert.equal((await list(a, 'directory')).items.length, 0);
   for (const bad of [{ app: 'evil', kind: 'listing', id: 'x', on: true }, { app: 'directory', kind: 'song', id: 'x', on: true }, { app: 'directory', kind: 'listing', id: '<script>', on: true }, { app: 'directory', kind: 'listing', id: 'x', url: 'javascript:alert(1)', on: true }]) assert.equal((await save(a, bad)).status, 400, JSON.stringify(bad));
   assert.equal((await save(a, { app: 'directory', kind: 'listing', id: 'x', on: true }, 'https://evil.example')).status, 401, 'another site cannot use the cookie');
-  assert.equal((await save(null, { app: 'vault', kind: 'song', id: 't1', on: true }, 'https://soulnicolas.com')).status, 401);
-  // soulnicolas.com: sign in through the hop, get an app token, save a liked song with it
-  const loc = new URL((await call('connect?return=' + encodeURIComponent('https://soulnicolas.com/'), { cookie: a })).headers.get('location'));
-  const red = await (await call('redeem', { method: 'POST', origin: 'https://soulnicolas.com', body: { ticket: loc.hash.split('=')[1] } })).json();
-  const bearer = 'Bearer ' + red.token;
-  assert.equal((await save(null, { app: 'vault', kind: 'song', id: 'trk_12', title: 'SIN CITY', on: true }, 'https://soulnicolas.com', bearer)).status, 200);
-  assert.equal((await list(null, 'vault', 'https://soulnicolas.com', bearer)).items[0].title, 'SIN CITY');
-  assert.equal((await save(null, { app: 'vault', kind: 'song', id: 'trk_13', on: true }, 'https://evil.example', bearer)).status, 401, 'the token only works from soulnicolas.com');
-  assert.equal((await save(null, { app: 'vault', kind: 'song', id: 'trk_13', on: true }, 'https://soulnicolas.com', bearer.slice(0, -2) + 'xx')).status, 401, 'forged token');
-  const me = await (await accountRequest({ request: new Request('https://www.nrnszn.com/api/account/me', { headers: { origin: 'https://soulnicolas.com', authorization: bearer } }), env, params: { path: ['me'] } })).json();
-  assert.equal(me.user.email, 'fan@example.com', 'the token also answers who is signed in');
+  assert.equal((await save(a, { app: 'vault', kind: 'song', id: 't1', on: true })).status, 400, 'Soul Vault has no saved items');
   const db = env.ACCOUNTS_DB;
   for (let i = 0; i < SAVED_MAX; i++) await db.prepare("INSERT INTO account_saved (user_id, app, kind, item_id, created_at) SELECT id, 'directory', 'listing', ?, 1 FROM users WHERE email = 'other@x.co'").bind('i' + i).run();
   assert.equal((await save(b, { app: 'directory', kind: 'listing', id: 'one-more', on: true })).status, 400, 'capped');
@@ -338,11 +325,11 @@ test('the dashboard: me?projects=1 adds saved items and luoh projects (names onl
     return new Response(JSON.stringify({ ok: true, listings: [{ title: 'Jo: Open mic', status: 'Live' }] }), { status: 200 });
   };
   const c = pair(cookieOf(await call('google', { method: 'POST', body: { credential: await g.token(good()) } })));
-  await call('saved', { method: 'POST', cookie: c, origin: 'https://www.nrnszn.com', body: { app: 'vault', kind: 'song', id: 'trk_1', title: 'SIN CITY', url: '/vault/2024-x', on: true } });
+  await call('saved', { method: 'POST', cookie: c, origin: 'https://www.nrnszn.com', body: { app: 'directory', kind: 'listing', id: 'shows:1', title: 'Open mic', url: 'https://directory.nrnszn.com/#x', on: true } });
   const db = await accountsDb(env), uid = (await db.prepare('SELECT id FROM users').first()).id;
   await db.prepare('INSERT INTO projects (user_id, id, name, updated_at, data) VALUES (?, ?, ?, ?, ?)').bind(uid, 'p1', 'Lounge recap', 5, '{"secret":"edit"}').run();
   const me = await (await call('me?projects=1', { cookie: c })).json();
-  assert.equal(me.saved.vault[0].title, 'SIN CITY'); assert.deepEqual(me.saved.directory, []);
+  assert.equal(me.saved.directory[0].title, 'Open mic'); assert.equal(me.saved.vault, undefined);
   assert.deepEqual(me.luoh, { count: 1, recent: [{ id: 'p1', name: 'Lounge recap', at: 5 }] });
   assert.equal(JSON.stringify(me).includes('secret'), false, 'the luoh edit itself is never sent');
   const other = await (await call('me?projects=1', { cookie: c, origin: 'https://play.nrnszn.com' })).json();
@@ -401,7 +388,7 @@ test('"Download my data": only the signed-in person, only from this site, only t
   await call('google', { method: 'POST', body: { credential: await g.token(good({ email: 'other@x.co' })) } });
   const db = await accountsDb(env), me = await db.prepare("SELECT id, email FROM users WHERE email != 'other@x.co'").first();
   for (const [u, id, data] of [[me.id, 'p1', '{"shots":[1,2]}'], ['someone-else', 'p9', '{"secret":"theirs"}']]) await db.prepare('INSERT INTO projects (user_id, id, name, updated_at, data) VALUES (?, ?, ?, ?, ?)').bind(u, id, id, 1, data).run();
-  await accountRequest({ request: new Request('https://www.nrnszn.com/api/account/saved', { method: 'POST', body: JSON.stringify({ app: 'vault', kind: 'song', id: 't1', title: 'A song', on: true }), headers: { cookie: a, origin: 'https://www.nrnszn.com', 'content-type': 'application/json' } }), env, params: { path: ['saved'] } });
+  await accountRequest({ request: new Request('https://www.nrnszn.com/api/account/saved', { method: 'POST', body: JSON.stringify({ app: 'directory', kind: 'listing', id: 't1', title: 'A song', on: true }), headers: { cookie: a, origin: 'https://www.nrnszn.com', 'content-type': 'application/json' } }), env, params: { path: ['saved'] } });
 
   assert.equal((await call('export', { method: 'POST', body: {} })).status, 401, 'signed out');
   assert.equal((await call('export', { method: 'POST', body: {}, cookie: a, origin: 'https://evil.example' })).status, 403, 'not from another site');
@@ -411,7 +398,7 @@ test('"Download my data": only the signed-in person, only from this site, only t
   const out = await res.json(), d = out.data;
   assert.equal(out.ok, true); assert.equal(d.account.email, me.email);
   assert.deepEqual(d.luohProjects.map((p) => p.id), ['p1']); assert.equal(d.luohProjects[0].edits, '{"shots":[1,2]}');
-  assert.deepEqual(d.savedItems.vault.map((s) => s.id), ['t1']); assert.deepEqual(d.savedItems.directory, []);
+  assert.deepEqual(d.savedItems.directory.map((s) => s.id), ['t1']); assert.equal(d.savedItems.vault, undefined);
   assert.ok(d.exportedAt && Array.isArray(d.payments) && Array.isArray(d.clientProjects) && Array.isArray(d.notes));
   const text = JSON.stringify(out);
   for (const secret of ['theirs', 'other@x.co', 'someone-else', 'NRN_ACCOUNT_SECRET']) assert.ok(!text.includes(secret), 'must not contain: ' + secret);
