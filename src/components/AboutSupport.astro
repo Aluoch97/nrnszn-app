@@ -58,7 +58,7 @@ const since = 2017, years = new Date().getFullYear() - since;
           </details>
           <details>
             <summary>How do I pay?</summary>
-            <p>By card or Apple Pay (through Stripe), or with PayPal, Cash App, Venmo or Zelle. Clients can pay a balance from their account page. <a href="/support">See all payment options</a>.</p>
+            <p>By card or Apple Pay (through Stripe), or with PayPal, Cash App, Venmo or Zelle. Clients can pay a balance from their account page. <a class="tap" href="/support">See all payment options</a>.</p>
           </details>
         </div>
       </section>
@@ -89,6 +89,7 @@ const since = 2017, years = new Date().getFullYear() - since;
   /* Support: the payment widget sits in the page's column, no extra side padding */
   .support :global(.wf) { padding: 0; max-width: none; }
   .support { scroll-margin-top: 72px; }
+  .tap { display: inline-block; padding: 6px 0; }
   .page {
     max-width: 760px; margin: 0 auto;
     padding: var(--space-4) var(--space-4) var(--space-6);
