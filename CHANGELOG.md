@@ -4,6 +4,10 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.40 · Nov 28, 2026
+- **Home: the "What we do" section is removed.** The page now goes from the welcome and "I'm here for" straight to the trust strip and the latest videos. (The About page still has its own "What we do" story.)
+- **Services on a computer: "See our work" and "Good to know" now sit beside the services** in a right-hand column instead of below them. On a phone they stay underneath, as before.
+
 ## 3.39 · Nov 28, 2026
 - **/admin: the "What visitors send" folder is now called "Connection checks"** (it checks that the survey, recap e-mail, payments and services are connected), so it no longer sounds like the new Submissions folder.
 

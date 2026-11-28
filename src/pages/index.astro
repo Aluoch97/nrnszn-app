@@ -31,14 +31,6 @@ const press = [
     more: [],
   },
 ];
-// What we do: the short version of the Services page, so a first-time visitor knows within a screen.
-const offer = [
-  { name: 'Video production', text: 'Music videos, podcasts, recaps, promos, interviews.' },
-  { name: 'Photography', text: 'Events, artists and brands.' },
-  { name: 'Livestream', text: 'Multi-camera live shows.' },
-  { name: 'Web and design', text: 'Websites, cover art, flyers, logos.' },
-  { name: 'Artist management', text: 'Royalties, playlists, social media.' },
-];
 ---
 <Site
   title="Home | NuRenaissance"
@@ -77,14 +69,6 @@ const offer = [
   </ul>
 
   <div class="page">
-    <section aria-labelledby="offer-h">
-      <h2 id="offer-h" class="band-title">What we do</h2>
-      <ul class="offer">
-        {offer.map((o) => (<li><a href="/services"><b>{o.name}</b><span>{o.text}</span></a></li>))}
-      </ul>
-      <a class="more" href="/services">Prices and booking →</a>
-    </section>
-
     <section class="videos" aria-label="Latest videos">
       <div class="vid">
         <h2 class="band-title">Latest interview</h2>
@@ -205,12 +189,6 @@ const offer = [
   .trust { list-style: none; margin: 0 auto; padding: var(--space-3) var(--space-4) 0; max-width: 1040px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
   .trust li { min-width: 0; display: grid; gap: 2px; padding: var(--space-3); border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; text-align: center; }
   .trust b { color: var(--gold-300); font-size: 15px; } .trust span { color: #b9b0cf; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
-  .offer { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
-  @media (min-width: 760px) { .offer { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-  .offer li { min-width: 0; }
-  .offer a { display: grid; gap: 4px; height: 100%; box-sizing: border-box; padding: var(--space-3); border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; text-decoration: none; min-height: 88px; }
-  .offer a:hover { border-color: var(--gold-500); }
-  .offer b { color: #f3f0fa; font-size: 16px; } .offer span { color: #b9b0cf; font-size: 14px; line-height: 1.4; }
   .press-more { margin: 6px 4px 0; font-size: 14px; color: #b9b0cf; }
   .press-more a { color: var(--gold-300); }
   .hero-text {
