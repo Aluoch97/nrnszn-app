@@ -9,7 +9,7 @@ const PROJECTS = [
   { id: 'a2', title: 'Event photos', service: 'Photography', status: 'done', statusLabel: 'Done', total: 30000, paid: 30000, balance: 0, due: '', note: '', link: '', payments: [] },
 ];
 
-const SAVED = { vault: [{ kind: 'song', id: 'trk_1', title: 'SIN <i>CITY</i>', url: '/vault/2024-sin-city', at: Date.UTC(2026, 10, 3) }], directory: [{ kind: 'listing', id: 'abc-1', title: 'Open mic at Jo\'s', url: '', at: Date.UTC(2026, 10, 4) }] };
+const SAVED = { directory: [{ kind: 'listing', id: 'abc-1', title: 'Open mic at Jo\'s', url: '', at: Date.UTC(2026, 10, 4) }] };
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const LUOH = { count: 2, recent: [{ id: 'p1', name: 'Lounge recap', at: Date.UTC(2026, 10, 10) }, { id: 'p2', name: 'Music video cut', at: Date.UTC(2026, 10, 1) }] };
 
@@ -21,7 +21,7 @@ async function fake(page: Page, opts: { on?: boolean; user?: boolean; email?: bo
   await page.route('**/api/account/**', async (route) => {
     const req = route.request(), path = new URL(req.url()).pathname.replace('/api/account/', '');
     if (path === 'me') return route.fulfill(json({ on: opts.on !== false, google: false, email: opts.email !== false, clientId: '', user: state.signedIn ? { email: 'client@example.com', name: 'Jo Client', since: Date.UTC(2026, 10, 1) } : null, ...(state.signedIn ? { projects: PROJECTS, payments: [{ amount: 40000, currency: 'usd', what: 'Music video', at: Date.UTC(2026, 10, 2) }], payLink: 'https://buy.stripe.com/test_link', saved: JSON.parse(JSON.stringify(SAVED)), luoh: LUOH, avatar: state.avatar } : {}) }));
-    if (path === 'export') { state.exports = (state.exports || 0) + 1; return route.fulfill(json({ ok: true, data: { exportedAt: '2026-11-22T00:00:00.000Z', account: { email: 'client@example.com', name: 'Jo' }, savedItems: { vault: [], directory: [] }, luohProjects: [], clientProjects: [], payments: [], profilePicture: null, notes: [] } })); }
+    if (path === 'export') { state.exports = (state.exports || 0) + 1; return route.fulfill(json({ ok: true, data: { exportedAt: '2026-11-22T00:00:00.000Z', account: { email: 'client@example.com', name: 'Jo' }, savedItems: { directory: [] }, luohProjects: [], clientProjects: [], payments: [], profilePicture: null, notes: [] } })); }
     if (path === 'avatar' && req.method() === 'GET') return route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(PNG, 'base64') });
     if (path === 'avatar') { const b = JSON.parse(req.postData() || '{}'); state.pics.push(b); state.avatar = b.image ? 1700000000000 : null; return route.fulfill(json({ ok: true, avatar: state.avatar })); }
     if (path === 'luoh-delete') { state.unsaved.push({ luoh: JSON.parse(req.postData() || '{}').id }); return route.fulfill(json({ ok: true, luoh: { count: 1, recent: [LUOH.recent[1]] } })); }
@@ -85,19 +85,20 @@ test('signed in: name, projects with total / paid / balance (drawn as text), the
     expect(serious).toEqual([]);
   };
   await check();
-  await page.goBack(); await expect(page.locator('#dash-home')).toBeVisible(); await expect(page.locator('.tile')).toHaveCount(5);
+  await page.goBack(); await expect(page.locator('#dash-home')).toBeVisible(); await expect(page.locator('.tile')).toHaveCount(4);
   if (info.project.name !== 'desktop-1280') await expect(page.locator('[data-app="nrn"]')).toBeFocused();
   await check();
   await page.click('#sign-out');
   await expect(page.locator('#mail-form')).toBeVisible(); expect(st.logouts).toBe(1);
 });
 
-test('already signed in and sent here by an app: it goes straight on through the connect step', async ({ page }, info) => {
+test('already signed in and sent here by an app: it goes straight back to that app (only our own sites; anything else is ignored)', async ({ page }, info) => {
   only(info); await fake(page, { user: true });
-  let hop = '';
-  await page.route('**/api/account/connect**', (route) => { hop = route.request().url(); return route.fulfill({ status: 200, contentType: 'text/html', body: '<title>back</title>' }); });
+  await page.route('https://play.nrnszn.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>back</title>' }));
+  await page.goto('/account/?return=' + encodeURIComponent('https://play.nrnszn.com/?tab=about'));
+  await expect.poll(() => page.url()).toContain('https://play.nrnszn.com/');
   await page.goto('/account/?return=' + encodeURIComponent('https://soulnicolas.com/'));
-  await expect.poll(() => hop).toContain('/api/account/connect?return=' + encodeURIComponent('https://soulnicolas.com/'));
+  await expect(page.locator('#dash-home, #acct-me').first()).toBeVisible(); expect(page.url()).toContain('/account/');   // Soul Vault has no account: it is not a place to return to
 });
 
 test('the dashboard: each app tile shows a summary and opens that app\'s page with its own info (all drawn as text)', async ({ page }, info) => {
@@ -105,7 +106,7 @@ test('the dashboard: each app tile shows a summary and opens that app\'s page wi
   await page.goto('/account/');
   await expect(page.locator('[data-sum="certified"]')).toHaveText('2 Passport stamps');
   await expect(page.locator('[data-sum="directory"]')).toHaveText('1 saved · 2 sent');
-  await expect(page.locator('[data-sum="vault"]')).toHaveText('1 saved song');
+  await expect(page.locator('[data-app="vault"]')).toHaveCount(0);   // Soul Vault is not on the dashboard
   await expect(page.locator('[data-sum="luoh"]')).toHaveText('2 saved projects');
   await expect(page.locator('#me-since')).toContainText('Member since');
 
@@ -121,12 +122,6 @@ test('the dashboard: each app tile shows a summary and opens that app\'s page wi
   await expect(page.locator('#dir-saved a.row-main')).toHaveAttribute('href', 'https://directory.nrnszn.com/?l=abc-1');
   await page.click('#dir-saved .rm');
   await expect(page.locator('#dir-saved .empty')).toBeVisible(); expect(st.unsaved).toEqual([{ app: 'directory', kind: 'listing', id: 'abc-1', on: false }]);
-  await toList(page);
-
-  await page.click('[data-app="vault"]');
-  await expect(page.locator('#vault-saved a.row-main b')).toHaveText('SIN <i>CITY</i>');
-  await expect(page.locator('#vault-saved a.row-main')).toHaveAttribute('href', 'https://soulnicolas.com/vault/2024-sin-city');
-  await expect(page.locator('#app-open')).toHaveAttribute('href', '/api/account/connect?return=' + encodeURIComponent('https://soulnicolas.com/'));
   await toList(page);
 
   await page.click('[data-app="luoh"]');
@@ -177,8 +172,8 @@ test('on a phone the list comes first and one page shows at a time', async ({ pa
   test.skip(info.project.name !== 'phone-390', 'phone only'); await fake(page, { user: true });
   await page.goto('/account/');
   await expect(page.locator('#dash-home')).toBeVisible(); await expect(page.locator('#dash-app')).toBeHidden();
-  await page.click('[data-app="vault"]');
-  await expect(page.locator('#dash-home')).toBeHidden(); await expect(page.locator('#app-name')).toHaveText('Soul Vault');
+  await page.click('[data-app="directory"]');
+  await expect(page.locator('#dash-home')).toBeHidden(); await expect(page.locator('#app-name')).toHaveText('NuDirectory');
   await page.click('#app-back'); await expect(page.locator('#dash-app')).toBeHidden();
 });
 

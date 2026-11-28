@@ -4,6 +4,10 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.37 · Nov 28, 2026
+- **Soul Vault is no longer part of the NuRenaissance account.** It is for fans of Nicólas Soul's music, so signing in here no longer connects to it. The account page no longer has a Soul Vault tile or saved songs, and songs saved there before are removed. Your other apps (Certified, NuDirectory, luoh) are unchanged.
+- The privacy policy now says only NuDirectory listings are saved to the account.
+
 ## 3.36 · Nov 28, 2026
 - **"I'm here for" on the home page**: three cards right under the welcome, so a visitor can go straight to what they came for: hiring NuRenaissance (Services), tools for creatives (Apps) or shows and events (Events).
 

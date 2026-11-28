@@ -1,8 +1,8 @@
 # One NuRenaissance account: setup
 
 What it does: people sign in once (Google, or an e-mail link) at **www.nrnszn.com/account** and are signed in on nrnszn.com,
-Certified (play.nrnszn.com), NuDirectory (directory.nrnszn.com) and luoh (luoh.nrnszn.com). Soul Vault (soulnicolas.com) is a different
-website, so it gets a quick one-time hop through nrnszn.com instead of the shared cookie. Clients see their projects (status, total,
+Certified (play.nrnszn.com), NuDirectory (directory.nrnszn.com) and luoh (luoh.nrnszn.com). Soul Vault (soulnicolas.com) has no account
+(Nov 28, 2026: it is for fans of Nicólas Soul's music, not part of this suite). Clients see their projects (status, total,
 paid, balance); you manage them in /admin > Clients & projects.
 
 The accounts are **luoh's existing accounts database**, so everyone who already made a luoh account keeps it.
@@ -48,5 +48,5 @@ PayPal, Cash App, Venmo and Zelle cannot tell the site anything: mark those paym
 
 ## What is not built yet (honest list)
 - **Certified Passport** (shows you bought tickets for) waits on moving tickets to Stripe checkout.
-- Soul Vault and NuDirectory only show who is signed in for now; nothing there is locked behind an account.
+- NuDirectory only shows who is signed in for now; nothing there is locked behind an account.
 - Nothing here has been tried against the real Google sign-in or on a real phone from this session (it cannot reach Google or Cloudflare).
