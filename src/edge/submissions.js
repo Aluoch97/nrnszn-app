@@ -4,12 +4,16 @@
 //   * Certified submissions: artists who filled in "Perform at Certified" in the Certified app. They live in Certified's own database
 //     (Supabase), so this asks Certified's function for the list (action submissions_list) with the Certified host passcode kept here as the
 //     Cloudflare secret CERTIFIED_HOST_KEY. Only that one read-only action is ever called.
+//   * NuDirectory subscribers (Monday Roundup and "Notify me" alerts): they live in NuDirectory's Supabase, so this asks NuDirectory's read-only
+//     function nu-subscribers with the shared secret DIRECTORY_SUBSCRIBERS_KEY (a 32+ character key that opens only that one list; it is NOT the
+//     service-role key). Setup: docs/admin-setup.md and NuDirectory's docs/ADMIN_SETUP.md.
 // Soul Vault's fan list (Soul Tribe) is NOT here on purpose: it stays in Soul Vault (Settings > Soul Tribe fan list).
 // Each list is independent: one that cannot be read says so and the other still shows. Nothing is written anywhere. The page draws all of it as text.
 import { parseServiceAccount, getAccessToken, SHEETS_SCOPE } from './google.js';
 import { SURVEYS_SHEET_ID, TABS } from './survey-sheets.js';
 
 export const CERTIFIED_WIDGET = 'https://iimeihgrxvtuwcuyuzfh.supabase.co/functions/v1/widget';
+export const DIRECTORY_FN = 'https://fmyvsejwtmrymyvpjhmc.supabase.co/functions/v1/nu-subscribers';
 export const MAX_ROWS = 2000;
 const LISTS = [
   { tab: TABS.subscribers, label: 'Certified Lounge survey' },
@@ -17,6 +21,7 @@ const LISTS = [
 ];
 
 export const surveyReady = (env) => { try { return !!(env && env.SURVEY_SERVICE_ACCOUNT_JSON && parseServiceAccount(env.SURVEY_SERVICE_ACCOUNT_JSON)); } catch { return false; } };
+export const directoryReady = (env) => String((env && env.DIRECTORY_SUBSCRIBERS_KEY) || '').length >= 32;
 export const certifiedReady = (env) => String((env && env.CERTIFIED_HOST_KEY) || '').length >= 8;
 
 const clip = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
@@ -86,7 +91,27 @@ export async function certifiedSubmissions(env, fetchImpl = fetch) {
   } catch (e) { console.error('submissions certified', e); return { ok: false, message: 'Could not reach Certified. Try again in a minute.' }; }
 }
 
+/** NuDirectory's e-mail subscribers, cut down to text fields. */
+export function cleanDirectory(r) {
+  return { email: clip(r.email, 200).toLowerCase(), lists: (Array.isArray(r.lists) ? r.lists : []).slice(0, 20).map((l) => clip(l, 120)), active: !!r.active, since: clip(r.since, 40) };
+}
+
+export async function directorySubscribers(env, fetchImpl = fetch) {
+  if (!directoryReady(env)) return { ok: false, off: true, message: 'Not connected yet: add the shared key as the secret DIRECTORY_SUBSCRIBERS_KEY and deploy NuDirectory\u2019s nu-subscribers function (docs/admin-setup.md).' };
+  try {
+    const res = await fetchImpl(DIRECTORY_FN, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ key: String(env.DIRECTORY_SUBSCRIBERS_KEY) }), signal: AbortSignal.timeout(15000) });
+    if (res.status === 404) return { ok: false, message: 'NuDirectory\u2019s nu-subscribers function is not deployed yet.' };
+    if (res.status === 401) return { ok: false, message: 'NuDirectory refused the key. Check that DIRECTORY_SUBSCRIBERS_KEY matches SUBSCRIBERS_READ_KEY in Supabase.' };
+    if (res.status === 503) return { ok: false, message: 'NuDirectory says the key is not set up on its side (SUBSCRIBERS_READ_KEY in Supabase).' };
+    const j = await res.json().catch(() => null);
+    if (!res.ok || !j || !j.ok) return { ok: false, message: `NuDirectory did not answer properly (${res.status}).` };
+    const rows = (Array.isArray(j.rows) ? j.rows : []).slice(0, MAX_ROWS).map(cleanDirectory).filter((r) => mailOk(r.email));
+    const active = rows.filter((r) => r.active).length;
+    return { ok: true, rows, counts: { active, left: rows.length - active } };
+  } catch (e) { console.error('submissions directory', e); return { ok: false, message: 'Could not reach NuDirectory. Try again in a minute.' }; }
+}
+
 export async function allSubmissions(env, now = Date.now(), fetchImpl = fetch) {
-  const [surveys, certified] = await Promise.all([surveySubscribers(env, now, fetchImpl), certifiedSubmissions(env, fetchImpl)]);
-  return { ok: true, surveys, certified };
+  const [surveys, certified, directory] = await Promise.all([surveySubscribers(env, now, fetchImpl), certifiedSubmissions(env, fetchImpl), directorySubscribers(env, fetchImpl)]);
+  return { ok: true, surveys, certified, directory };
 }

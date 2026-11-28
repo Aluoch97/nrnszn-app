@@ -243,7 +243,8 @@ test('submissions: two read-only lists (survey subscribers, Certified artists), 
           { list: 'Service survey', email: 'ann@example.com', name: 'Ann', since: '2026-10-01 09:00', active: false, status: 'Unsubscribed', left: '2026-11-01' }] },
         certified: connected ? { ok: true, counts: { new: 1, starred: 0, archived: 0 }, rows: [
           { id: 7, at: '2026-11-20T10:00:00Z', artist: 'DJ <i>X</i>', contact: 'Dee', email: 'dee@example.com', phone: '555', city: 'Atlanta', genre: 'Rap', music: 'https://x.example/m', instagram: '@dj', about: 'Hello there', status: 'new' }] }
-          : { ok: false, off: true, message: 'Not connected yet: add the Certified host passcode as the secret CERTIFIED_HOST_KEY (docs/admin-setup.md).' } }));
+          : { ok: false, off: true, message: 'Not connected yet: add the Certified host passcode as the secret CERTIFIED_HOST_KEY (docs/admin-setup.md).' },
+        directory: { ok: true, counts: { active: 1, left: 0 }, rows: [{ email: 'nu@example.com', lists: ['Roundup: shows', 'Alerts: Studios'], active: true, since: '2026-11-03T10:00:00Z' }] } }));
     }
     return route.fallback();
   });
@@ -261,6 +262,10 @@ test('submissions: two read-only lists (survey subscribers, Certified artists), 
   await expect(page.locator('#sb-list .row')).toHaveCount(1); await expect(page.locator('#sb-list .row .name')).toHaveText('DJ <i>X</i>');
   await expect(page.locator('#sb-list')).toContainText('Atlanta'); await expect(page.locator('#sb-msg')).toContainText('New 1');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.click('#sb-tab-directory');
+  await expect(page.locator('#sb-tab-directory')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#sb-list .row')).toHaveCount(1); await expect(page.locator('#sb-list .row .name')).toHaveText('nu@example.com');
+  await expect(page.locator('#sb-list')).toContainText('Roundup: shows · Alerts: Studios'); await expect(page.locator('#sb-msg')).toContainText('1 subscribed, 0 unsubscribed');
   connected = false; await page.reload(); await page.locator('details[data-folder="submissions"]').evaluate((d) => { (d as HTMLDetailsElement).open = true; }); await page.click('#sb-tab-certified');
   await expect(page.locator('#sb-msg')).toContainText('CERTIFIED_HOST_KEY');
 });

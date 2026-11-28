@@ -12,7 +12,7 @@
 //   GET  /api/admin?section=push  + token                   how many phones have notifications on, how many were sent today.
 //   POST /api/admin {action:'push-auto', auto:{events,videos,services,gallery,cinema}}  + token   switch the automatic notifications on or off (src/edge/autopush.js).
 //   POST /api/admin {action:'push-send', push:{title, body, url}}  + token   send one phone notification to everyone (at most 3 a day).
-//   GET  /api/admin?section=submissions  + token            the two submission lists: survey subscribers (Google Sheet) and Certified artist submissions (Certified's server, secret CERTIFIED_HOST_KEY). Read-only. src/edge/submissions.js
+//   GET  /api/admin?section=submissions  + token            the submission lists: survey subscribers (Google Sheet), Certified artist submissions (Certified's server, secret CERTIFIED_HOST_KEY) and NuDirectory subscribers (NuDirectory's nu-subscribers function, secret DIRECTORY_SUBSCRIBERS_KEY). Read-only. src/edge/submissions.js
 //   GET  /api/admin?section=clients  + token                client projects, their payments and totals (accounts database ACCOUNTS_DB, src/edge/accounts.js).
 //   POST /api/admin {action:'client-save', project} | {action:'client-delete', id} | {action:'client-pay', payment} | {action:'client-pay-delete', id}  + token
 //
@@ -77,6 +77,7 @@ export function setupChecklist(env) {
       { name: 'SURVEY_SERVICE_ACCOUNT_JSON', label: 'Survey sheet key', present: has('SURVEY_SERVICE_ACCOUNT_JSON') },
       { name: 'RESEND_API_KEY', label: 'E-mail sending key (Resend)', present: has('RESEND_API_KEY') },
       { name: 'SURVEY_UNSUB_SECRET', label: 'Unsubscribe link secret', present: has('SURVEY_UNSUB_SECRET') },
+      { name: 'DIRECTORY_SUBSCRIBERS_KEY', label: 'NuDirectory subscriber list key (lets Submissions read NuDirectory\u2019s subscribers)', present: has('DIRECTORY_SUBSCRIBERS_KEY') },
       { name: 'CERTIFIED_HOST_KEY', label: 'Certified host passcode (lets Submissions read the Perform at Certified list)', present: has('CERTIFIED_HOST_KEY') },
       { name: 'RECAP_CRON_TOKEN', label: 'Daily recap job password', present: has('RECAP_CRON_TOKEN') },
     ] },

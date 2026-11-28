@@ -181,11 +181,12 @@ import Site from '../layouts/Site.astro';
         </div>
       </details>
       <details class="folder" data-folder="submissions">
-        <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span class="ft"><b>Submissions</b><span>Survey subscribers and Certified artists (read only)</span></span><span class="badge" id="b-subs">…</span></summary>
+        <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span class="ft"><b>Submissions</b><span>Survey and NuDirectory subscribers, Certified artists (read only)</span></span><span class="badge" id="b-subs">…</span></summary>
         <div id="sb-box">
           <div class="sbtabs" role="group" aria-label="Which list">
             <button type="button" class="btn small" id="sb-tab-surveys" aria-pressed="true">Survey subscribers</button>
             <button type="button" class="btn small" id="sb-tab-certified" aria-pressed="false">Certified submissions</button>
+            <button type="button" class="btn small" id="sb-tab-directory" aria-pressed="false">NuDirectory subscribers</button>
           </div>
           <label for="sb-search" class="inline">Search this list</label>
           <input id="sb-search" type="text" maxlength="80" autocomplete="off" placeholder="Name, e-mail, city…" />
@@ -635,15 +636,15 @@ import Site from '../layouts/Site.astro';
   // ---- submissions: survey subscribers + Certified artists (read only; src/edge/submissions.js) -----------------------------------
   type SurveyRow = { list: string; email: string; name: string; since: string; active: boolean; status: string; left: string };
   type CertRow = { id: number; at: string; artist: string; contact: string; email: string; phone: string; city: string; genre: string; music: string; instagram: string; about: string; status: string };
-  let subsData: any = null, subsTab: 'surveys' | 'certified' = 'surveys';
+  let subsData: any = null, subsTab: 'surveys' | 'certified' | 'directory' = 'surveys';
   const day = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
   function drawSubs() {
     const ul = $('sb-list'), msg = $('sb-msg'), q = fld('sb-search').value.trim().toLowerCase(); ul.textContent = '';
-    ($('sb-tab-surveys') as HTMLElement).setAttribute('aria-pressed', String(subsTab === 'surveys')); ($('sb-tab-certified') as HTMLElement).setAttribute('aria-pressed', String(subsTab === 'certified'));
+    ($('sb-tab-surveys') as HTMLElement).setAttribute('aria-pressed', String(subsTab === 'surveys')); ($('sb-tab-certified') as HTMLElement).setAttribute('aria-pressed', String(subsTab === 'certified')); ($('sb-tab-directory') as HTMLElement).setAttribute('aria-pressed', String(subsTab === 'directory'));
     if (!subsData) { msg.textContent = 'Loading…'; return; }
     const part = subsData[subsTab];
-    const sA = subsData.surveys && subsData.surveys.ok ? subsData.surveys.counts.active : 0, cN = subsData.certified && subsData.certified.ok ? subsData.certified.counts.new : 0;
-    const badge = $('b-subs'); badge.textContent = `${sA} + ${cN}`; badge.dataset.tone = cN ? 'warn' : 'ok';
+    const sA = subsData.surveys && subsData.surveys.ok ? subsData.surveys.counts.active : 0, cN = subsData.certified && subsData.certified.ok ? subsData.certified.counts.new : 0, dA = subsData.directory && subsData.directory.ok ? subsData.directory.counts.active : 0;
+    const badge = $('b-subs'); badge.textContent = `${sA + dA} + ${cN}`; badge.dataset.tone = cN ? 'warn' : 'ok';
     if (!part || !part.ok) { msg.textContent = (part && part.message) || 'Could not load this list.'; return; }
     const hit = (...t: string[]) => !q || t.join(' ').toLowerCase().includes(q);
     if (subsTab === 'surveys') {
@@ -655,6 +656,17 @@ import Site from '../layouts/Site.astro';
         const [nm, tag, note] = [...li.children] as HTMLElement[];
         nm.textContent = r.name || r.email; tag.textContent = r.active ? 'Subscribed' : 'Unsubscribed';
         note.textContent = `${r.name ? r.email + ' · ' : ''}${r.list}${r.since ? ' · since ' + day(r.since) : ''}${!r.active && r.left ? ' · left ' + day(r.left) : ''}`;
+        ul.appendChild(li);
+      }
+    } else if (subsTab === 'directory') {
+      const rows = (part.rows as { email: string; lists: string[]; active: boolean; since: string }[]).filter((r) => hit(r.email, r.lists.join(' ')));
+      msg.textContent = `${part.counts.active} subscribed, ${part.counts.left} unsubscribed${q ? ` · ${rows.length} match` : ''}.`;
+      for (const r of rows) {
+        const li = document.createElement('li'); li.className = 'row'; li.dataset.tone = r.active ? 'ok' : 'old';
+        li.innerHTML = '<span class="name"></span><span class="tag"></span><span class="note"></span>';
+        const [nm, tag, note] = [...li.children] as HTMLElement[];
+        nm.textContent = r.email; tag.textContent = r.active ? 'Subscribed' : 'Unsubscribed';
+        note.textContent = `${r.lists.join(' · ')}${r.since ? ' · since ' + day(r.since) : ''}`;
         ul.appendChild(li);
       }
     } else {
@@ -678,12 +690,13 @@ import Site from '../layouts/Site.astro';
       const res = await api(undefined, '?section=submissions');
       if (res.status === 401) { signedOut('Please sign in again.'); return; }
       const j = await res.json().catch(() => ({}));
-      subsData = j.ok ? j : { surveys: { ok: false, message: j.message || 'Could not load.' }, certified: { ok: false, message: j.message || 'Could not load.' } };
-    } catch { subsData = { surveys: { ok: false, message: 'Could not reach the site.' }, certified: { ok: false, message: 'Could not reach the site.' } }; }
+      subsData = j.ok ? j : { surveys: { ok: false, message: j.message || 'Could not load.' }, certified: { ok: false, message: j.message || 'Could not load.' }, directory: { ok: false, message: j.message || 'Could not load.' } };
+    } catch { subsData = { surveys: { ok: false, message: 'Could not reach the site.' }, certified: { ok: false, message: 'Could not reach the site.' }, directory: { ok: false, message: 'Could not reach the site.' } }; }
     drawSubs();
   }
   $('sb-tab-surveys').addEventListener('click', () => { subsTab = 'surveys'; drawSubs(); });
   $('sb-tab-certified').addEventListener('click', () => { subsTab = 'certified'; drawSubs(); });
+  $('sb-tab-directory').addEventListener('click', () => { subsTab = 'directory'; drawSubs(); });
   $('sb-search').addEventListener('input', drawSubs);
   async function clientPost(body: unknown, errId = 'cl-msg') {
     try {
