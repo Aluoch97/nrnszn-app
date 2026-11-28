@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.41 · Nov 28, 2026
+- **/admin Setup checklist explains a missing secret.** When a secret is "Missing", the row now says why in plain words: the variable exists but its value is empty, a differently spelled name reaches the site, or no variable with that name reaches it. It shows names only, never values.
+
 ## 3.40 · Nov 28, 2026
 - **Home: the "What we do" section is removed.** The page now goes from the welcome and "I'm here for" straight to the trust strip and the latest videos. (The About page still has its own "What we do" story.)
 - **Services on a computer: "See our work" and "Good to know" now sit beside the services** in a right-hand column instead of below them. On a phone they stay underneath, as before.
