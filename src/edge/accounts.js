@@ -195,7 +195,7 @@ const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<'
  *  the button, the link written out in case the button is blocked, and a footer that says who sent it and why. Plain-text copy too. */
 export function signInEmail(link, origin = 'https://www.nrnszn.com') {
   const site = /^https:\/\/[\w.-]+$/.test(origin) ? origin : 'https://www.nrnszn.com';
-  const L = escHtml(link), apps = 'Certified, NuDirectory, luoh and The Artist Bible';
+  const L = escHtml(link), apps = 'Certified, NuDirectory and luoh';
   const subject = 'Sign in to NuRenaissance';
   const text = `Sign in to NuRenaissance\n\nUse this link to sign in:\n${link}\n\nIt works once, for the next ${LINK_MINUTES} minutes, and signs you in to every NuRenaissance app (${apps}).\n\nDidn't ask for this? Ignore this e-mail: nobody can sign in without the link.\n\nNuRenaissance Media\n${site.replace('https://', '')}`;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><title>${subject}</title></head>
