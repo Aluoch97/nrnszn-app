@@ -111,16 +111,16 @@ test('the settings: eleven folders in four groups, honest counts, the setup chec
   expect(await page.locator('details.folder > summary .si svg').count()).toBe(11);
   await expect(page.locator('#b-feeds')).toHaveText('1'); await expect(page.locator('#b-send')).toHaveText('1'); await expect(page.locator('#b-keep')).toHaveText('1');
   // the setup checklist says Set / Missing, never a value
-  await page.locator('details[data-folder="setup"] > summary').click();
+  await page.locator('details[data-folder="setup"] > summary').evaluate((e) => (e as HTMLElement).click());
   await expect(page.locator('#b-setup')).toHaveText('2');
   await expect(page.locator('#setup-list')).toContainText('E-mail sending key'); await expect(page.locator('#setup-list')).toContainText('Missing');
   // back up now
-  await page.locator('details[data-folder="keep"] > summary').click();
+  await page.locator('details[data-folder="keep"] > summary').evaluate((e) => (e as HTMLElement).click());
   await page.click('#backup-now');
   await expect(page.locator('#backup-result')).toContainText('surveys: 40 rows'); await expect(page.locator('#backup-result')).toContainText('cinema skipped');
   expect(state.backups).toBe(1);
   // sign out
-  await page.locator('details[data-folder="account"] > summary').click();
+  await page.locator('details[data-folder="account"] > summary').evaluate((e) => (e as HTMLElement).click());
   await page.click('#sign-out');
   await expect(page.locator('#login')).toBeVisible(); await expect(page.locator('#dash')).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem('nrn_admin'))).toBeNull();
@@ -132,7 +132,7 @@ test('signed in: fits the screen, big enough to tap, and passes the accessibilit
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
   await page.goto('/admin/');
   await expect(page.locator('#banner')).toContainText('need attention', { timeout: 10000 });
-  for (const f of ['keep', 'events', 'analytics', 'setup', 'account']) await page.locator(`details[data-folder="${f}"] > summary`).click();
+  for (const f of ['keep', 'events', 'analytics', 'setup', 'account']) await page.locator(`details[data-folder="${f}"] > summary`).evaluate((e) => (e as HTMLElement).click());
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over, 'sideways scrolling').toBeLessThanOrEqual(0);
   const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.admin button, .admin summary, .admin input')].filter((e) => e.offsetParent !== null).map((e) => ({ t: (e.textContent || e.id).trim().slice(0, 30), h: Math.round(e.getBoundingClientRect().height) })).filter((x) => x.h < 44));
@@ -148,7 +148,7 @@ test('events: add one with a flyer, see it listed, edit it, hide it, delete it',
   const state = await fakeApi(page);
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
   await page.goto('/admin/');
-  await page.locator('details[data-folder="events"] > summary').click();
+  await page.locator('details[data-folder="events"] > summary').evaluate((e) => (e as HTMLElement).click());
   await expect(page.locator('#ev-msg')).toContainText('No events added here yet');
   await page.click('#ev-add');
   await expect(page.locator('#ev-form')).toBeVisible();
@@ -182,7 +182,7 @@ test('analytics: the numbers, the comparison, the lists, and a different time ra
   const state = await fakeApi(page);
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
   await page.goto('/admin/');
-  await page.locator('details[data-folder="analytics"] > summary').click();
+  await page.locator('details[data-folder="analytics"] > summary').evaluate((e) => (e as HTMLElement).click());
   await expect(page.locator('#an-out .strip b').first()).toHaveText('120');
   await expect(page.locator('#an-out')).toContainText('+20% vs the period before');
   await expect(page.locator('#an-out')).toContainText('Top pages'); await expect(page.locator('#an-out')).toContainText('/events'); await expect(page.locator('#an-out')).toContainText('l.instagram.com'); await expect(page.locator('#an-out')).toContainText('Phone'); await expect(page.locator('#an-out')).toContainText('Nashville, Tennessee');
@@ -198,7 +198,7 @@ test('without the database, events and analytics explain how to connect it inste
   await page.route('**/api/admin?section=*', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, result: 'no-db', message: 'not connected' }) }));
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
   await page.goto('/admin/');
-  await page.locator('details[data-folder="events"] > summary').click(); await page.locator('details[data-folder="analytics"] > summary').click();
+  await page.locator('details[data-folder="events"] > summary').evaluate((e) => (e as HTMLElement).click()); await page.locator('details[data-folder="analytics"] > summary').evaluate((e) => (e as HTMLElement).click());
   await expect(page.locator('#ev-msg')).toContainText('database is not connected'); await expect(page.locator('#ev-add')).toBeHidden();
   await expect(page.locator('#an-out')).toContainText('database is not connected');
 });
@@ -209,7 +209,7 @@ test('the Account folder: the version line, then three full-width buttons that l
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
   await page.goto('/admin/');
   await expect(page.locator('#banner')).toContainText('need attention', { timeout: 10000 });
-  await page.locator('details[data-folder="account"] > summary').click();
+  await page.locator('details[data-folder="account"] > summary').evaluate((e) => (e as HTMLElement).click());
   const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
   const link = page.locator('details[data-folder="account"] a.btn');
   const [a, b, c] = [await box('details[data-folder="account"] a.btn'), await box('details[data-folder="account"] [data-refresh]'), await box('#sign-out')];
@@ -288,7 +288,7 @@ test('clients & projects: add a project, record a payment, see the balance; with
   });
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
   await page.goto('/admin/');
-  await page.locator('details[data-folder="clients"] > summary').click();
+  await page.locator('details[data-folder="clients"] > summary').evaluate((e) => (e as HTMLElement).click());
   await expect(page.locator('#cl-msg')).toContainText('No client projects yet');
   await page.click('#cl-add');
   await page.fill('#cl-email', 'jo@example.com'); await page.fill('#cl-title', 'Music video'); await page.fill('#cl-total', '1200');

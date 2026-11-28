@@ -48,6 +48,7 @@ import Site from '../layouts/Site.astro';
         <div><b id="n-todo">0</b><span>To do</span></div>
       </div>
 
+      <nav class="anav" id="anav" aria-label="Admin sections"></nav>
       <section class="grp g-create">
         <h2>Create &amp; send</h2>
       <details class="folder hero" data-folder="events">
@@ -367,6 +368,34 @@ import Site from '../layouts/Site.astro';
       d.addEventListener('toggle', () => { d.open ? open.add(d.dataset.folder || '') : open.delete(d.dataset.folder || ''); try { sessionStorage.setItem(OPEN, JSON.stringify([...open])); } catch { /* ignore */ } });
     });
   } catch { /* leave the defaults */ }
+
+
+  // Computer layout (Nov 28, 2026, Nick: like the account page): a list of settings on the left, the open one on the right.
+  // The folders are unchanged; on a wide screen only OPEN folders show, and a list button opens one and closes the rest.
+  try {
+    const nav = $('anav'), folders = [...document.querySelectorAll<HTMLDetailsElement>('details.folder')];
+    let group = '';
+    folders.forEach((d) => {
+      const g = d.closest('.grp'); const gh = g && g.querySelector('h2'); const gt = gh ? (gh.textContent || '') : '';
+      if (gt !== group) { group = gt; const h = document.createElement('p'); h.className = 'anav-h'; h.textContent = gt; if (g) h.dataset.g = [...g.classList].find((c) => c.startsWith('g-')) || ''; nav.appendChild(h); }
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'anav-i'; b.dataset.go = d.dataset.folder || '';
+      if (g) b.dataset.g = [...g.classList].find((c) => c.startsWith('g-')) || '';
+      const si = d.querySelector('summary .si'); const ft = d.querySelector('summary .ft b'); const bd = d.querySelector('summary .badge');
+      const ic = document.createElement('span'); ic.className = 'si'; ic.innerHTML = si ? si.innerHTML : ''; ic.setAttribute('aria-hidden', 'true');
+      const t = document.createElement('span'); t.className = 'anav-t'; t.textContent = ft ? (ft.textContent || '') : (d.dataset.folder || '');
+      const bg = document.createElement('span'); bg.className = 'badge'; bg.setAttribute('aria-hidden', 'true');
+      b.append(ic, t, bg);
+      const sync = () => { if (bd) { bg.textContent = bd.textContent || ''; bg.dataset.tone = (bd as HTMLElement).dataset.tone || ''; } b.setAttribute('aria-current', d.open ? 'page' : 'false'); if (!d.open) b.removeAttribute('aria-current'); };
+      if (bd) new MutationObserver(sync).observe(bd, { childList: true, characterData: true, subtree: true, attributes: true });
+      d.addEventListener('toggle', sync); sync();
+      b.addEventListener('click', () => { folders.forEach((o) => { o.open = o === d; }); window.scrollTo({ top: 0 }); });
+      nav.appendChild(b);
+    });
+    // wide screens always show one folder: if none is open, open the first
+    const wide = matchMedia('(min-width: 900px)');
+    const ensure = () => { if (wide.matches && !folders.some((f) => f.open) && folders[0]) folders[0].open = true; };
+    wide.addEventListener('change', ensure); ensure();
+  } catch { /* the folders still work as a list */ }
 
   $('login').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1094,4 +1123,30 @@ import Site from '../layouts/Site.astro';
   .admin .bar-list .bv { color: #cfc7e0; font-size: 14px; }
   .admin .bar-list .bb { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: #2c2440; overflow: hidden; }
   .admin .bar-list .bb i { display: block; height: 100%; background: #c8175f; }
+  /* Computer: the list of settings on the left, the open one on the right (like /account) */
+  .admin .anav { display: none; }
+  @media (min-width: 900px) {
+    .admin { max-width: 1100px; }
+    .admin #dash { display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: var(--space-5); align-items: start; }
+    .admin #dash > .banner, .admin #dash > .strip, .admin #dash > .foot-note { grid-column: 1 / -1; }
+    .admin .anav { display: grid; gap: 6px; grid-column: 1; grid-row: 3 / span 8; position: sticky; top: var(--space-4); align-content: start; }
+    .admin .anav-h { margin: var(--space-3) 0 2px; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #b9b0cf; }
+    .admin .anav-h:first-child { margin-top: 0; }
+    .admin .anav-i { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; width: 100%; box-sizing: border-box; padding: var(--space-2) var(--space-3); border-radius: 14px; background: #1a1526; border: 1px solid #2e2640; color: #fff; font: inherit; text-align: left; cursor: pointer; --acc: #3ddc84; }
+    .admin .anav-i[data-g='g-create'] { --acc: #f5c542; } .admin .anav-i[data-g='g-people'] { --acc: #5eb6ff; } .admin .anav-i[data-g='g-acc'] { --acc: #a0a0ab; }
+    .admin .anav-i:hover { border-color: #5a4c78; }
+    .admin .anav-i:focus-visible { outline: 3px solid var(--gold-300); outline-offset: 2px; }
+    .admin .anav-i[aria-current='page'] { background: #2c2040; border-color: #c8175f; box-shadow: inset 3px 0 0 #c8175f; }
+    .admin .anav-i .si { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--acc); background: color-mix(in srgb, var(--acc) 14%, #0b0b0f); border: 1px solid color-mix(in srgb, var(--acc) 30%, transparent); }
+    .admin .anav-i .si svg { width: 18px; height: 18px; }
+    .admin .anav-t { flex: 1; min-width: 0; font-weight: 600; }
+    .admin .anav-i .badge { flex: none; color: var(--acc); background: color-mix(in srgb, var(--acc) 22%, transparent); }
+    .admin .anav-i .badge:empty { display: none; }
+    .admin .grp { grid-column: 2; margin: 0; }
+    .admin .grp > h2 { display: none; }
+    .admin .folder:not([open]) { display: none; }
+    .admin .folder { padding: 0; margin: 0 0 var(--space-3); }
+    .admin .folder > summary { display: none; }
+    .admin .folder > div, .admin .folder .rows { border-top: 0; }
+  }
 </style>

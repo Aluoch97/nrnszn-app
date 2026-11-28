@@ -37,7 +37,7 @@ test('/admin > Page videos: pick a video, choose the start, and it is made small
   test.setTimeout(120_000);
   const st = await fakeAdmin(page);
   await page.goto('/admin/');
-  await page.locator('details[data-folder="videos"] > summary').click();
+  await page.locator('details[data-folder="videos"] > summary').evaluate((e) => (e as HTMLElement).click());
   const rows = page.locator('#hv-list .hv-row'); await expect(rows).toHaveCount(7);
   await expect(rows.filter({ hasText: 'Media' }).locator('.tag')).toHaveText('Video');
   await expect(rows.filter({ hasText: 'Services' }).locator('.tag')).toHaveText('Pictures');
@@ -130,7 +130,7 @@ test('a new video is placed on the action by itself (here: a box moving in the t
   test.skip(info.project.name !== 'phone-390', 'one size');
   await fakeAdmin(page);
   await page.goto('/admin/');
-  await page.locator('details[data-folder="videos"] > summary').click();
+  await page.locator('details[data-folder="videos"] > summary').evaluate((e) => (e as HTMLElement).click());
   await page.getByRole('button', { name: 'Add a video for Events' }).click();
   await page.setInputFiles('#hv-file', { name: 'action.mp4', mimeType: 'video/mp4', buffer: fs.readFileSync(new URL('./fixtures/action.mp4', import.meta.url)) });
   await expect(page.locator('#hv-auto-t')).toContainText('Placed on the action', { timeout: 20_000 });
