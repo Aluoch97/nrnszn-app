@@ -67,6 +67,14 @@ When Nick says "full check", do all four on the LIVE site and answer in plain la
 4. **Professional check**: same header and footer on every page, consistent wording and tone, no emoji in headings or on Services, nothing looks unfinished.
 Answer: what passed, a short list of problems by importance (fix the clear ones in the same go, then open a pull request), and what could not be checked from the session.
 
+## "nucheck" (Nick's name for the full check, Nov 28, 2026, same in all apps)
+When Nick says "nucheck" (or "full check"), run ALL of these and report each as its own row, saying what was run now versus only judged from the code:
+1. **Scripted case check**: the CASE and SCRIPTED lists (compliance, accessibility, security, efficiency; search/SEO, cross-device, regression, content integrity, performance, third-party audit, error tracking, data privacy and legal).
+2. **Does this make sense**: use it like a first-time visitor. Is each screen's purpose clear, the order sensible, the words true to what the button does, nothing contradicting itself?
+3. **Trust pass**: honest claims, privacy text matching what really happens, clear before asking for money, data or permissions, errors that say what went wrong, nothing that looks broken or half-finished.
+4. **Professional pass**: consistent spelling, wording and spacing; no placeholder or test text; icons, favicons and share previews right; nothing unfinished next to Nick's other apps.
+5. **Redundancy check**: a feature, text or idea lives in ONE place and everything else links to it. Look for duplicate screens, settings, buttons, copy and code paths, and two ways to do the same thing.
+
 ## "Status check" (Nick's standing preference, same in all five apps)
 When Nick says "status check", answer in this shape, in plain language:
 1. A table, one row per app (nrnszn site, CERTIFIED, NuDirectory, Soul Vault, PODI): grade, why, what would move it up. Say how confident the grade is, and what was run just now versus only known from earlier.
