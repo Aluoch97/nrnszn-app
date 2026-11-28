@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.35 · Nov 28, 2026
+- **Soul Vault is no longer listed with the creative apps in the account text**: the account page, the sign-in e-mail, the privacy policy and the terms now say Certified, NuDirectory, luoh and The Artist Bible. Soul Vault is for fans of Nicólas Soul's music, so the Apps page description no longer groups it with the tools for artists.
+
 ## 3.34 · Nov 25, 2026
 - **The Artist Bible is on the Apps page**: free guides and studio tools for independent artists (release plans, royalties, split sheets, contract red flags), with its own Add to Home Screen button. It opens bible.nrnszn.com in a new tab.
 
