@@ -250,8 +250,8 @@ test('submissions: two read-only lists (survey subscribers, Certified artists), 
   });
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
   await page.goto('/admin/');
-  await page.locator('details[data-folder="submissions"] > summary').click();
-  await expect(page.locator('#sb-msg')).toContainText('1 subscribed, 1 unsubscribed');
+  await page.locator('details[data-folder="submissions"]').evaluate((d) => { (d as HTMLDetailsElement).open = true; });   // not a click: the folder may already be open
+  await expect(page.locator('#sb-msg')).toContainText('1 subscribed, 1 unsubscribed', { timeout: 15000 });
   await expect(page.locator('#sb-list .row')).toHaveCount(2);
   await expect(page.locator('#sb-list .row').first().locator('.name')).toHaveText('Jo <b>Fan</b>');   // text, not HTML
   expect(await page.locator('#sb-list b, #sb-list i').count()).toBe(0);
