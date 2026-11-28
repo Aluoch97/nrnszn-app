@@ -4,7 +4,7 @@
 Nobody who is not signed in sees anything except the password box (the page is also kept out of search results).
 
 Inside, once signed in:
-- **What visitors see** and **What visitors send**: a live check of the gallery, cinema, services, latest videos, survey, recap e-mail, payment taps,
+- **What visitors see** and **Connection checks** (was "What visitors send"): a live check of the gallery, cinema, services, latest videos, survey, recap e-mail, payment taps,
   service clicks and service requests, each marked **New** (the site itself does the job) or **Old fallback** (the previous Google script still does).
 - **Backups**: whether the nightly sheet backup ran, and a **Back up now** button.
 - **Setup checklist**: which secrets and connections exist (yes or no, never the value).

@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.39 · Nov 28, 2026
+- **/admin: the "What visitors send" folder is now called "Connection checks"** (it checks that the survey, recap e-mail, payments and services are connected), so it no longer sounds like the new Submissions folder.
+
 ## 3.38 · Nov 28, 2026
 - **/admin has a Submissions page**: three read-only lists in one place, with a **NuDirectory subscribers** tab too (the Monday Roundup and "Notify me" alerts, switched on with one shared key). **Survey subscribers** (the people who asked to be kept posted after the Certified Lounge or service surveys, with who has since unsubscribed) and **Certified submissions** (artists who used "Perform at Certified"). Both can be searched. Soul Vault's fan list stays in Soul Vault. The Certified list switches on when the Certified host passcode is added as a Cloudflare secret (steps in docs/admin-setup.md); until then it says it is not connected.
 

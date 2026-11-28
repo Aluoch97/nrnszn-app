@@ -42,7 +42,7 @@ So card / Apple Pay payments show in people's accounts, and "Pay by card" on a p
 2. Endpoint URL: `https://www.nrnszn.com/api/stripe-webhook`. Events: **checkout.session.completed** and **checkout.session.async_payment_succeeded** → **Add endpoint**.
 3. On the new endpoint, **Signing secret** → **Reveal** → copy it (starts with `whsec_`).
 4. Cloudflare → nrnszn-app → Settings → Variables and Secrets → **Add** → type **Secret**, name `STRIPE_WEBHOOK_SECRET`, value = that → Save → retry the deployment.
-5. /admin → What visitors send → "Stripe payments" should say On.
+5. /admin → Connection checks → "Stripe payments" should say On.
 "Pay by card" uses the same Stripe link as the Support page's Apple Pay button. If that link has a fixed price, set it to "Let customers choose what to pay" in Stripe (Payment Links → the link → Edit), or clients cannot pay a balance with it.
 PayPal, Cash App, Venmo and Zelle cannot tell the site anything: mark those payments by hand in /admin → Clients & projects.
 
