@@ -61,6 +61,15 @@ const offer = [
     </div>
   </section>
 
+  <section class="here" aria-labelledby="here-h">
+    <h2 id="here-h" class="band-title">I'm here for</h2>
+    <ul class="here-list">
+      <li><a href="/services"><b>Hiring NuRenaissance</b><span>Video, photo, streaming and web work for artists and brands.</span></a></li>
+      <li><a href="/apps"><b>Tools for creatives</b><span>The Artist Bible, luoh, NuDirectory and Certified, made for artists.</span></a></li>
+      <li><a href="/events"><b>Shows and events</b><span>Renaissance Certified, upcoming nights and past recaps.</span></a></li>
+    </ul>
+  </section>
+
   <ul class="trust" aria-label="At a glance">
     <li><b>Since 2017</b><span>an independent studio</span></li>
     <li><b>{pastEvents.length} showcases</b><span>and screenings hosted</span></li>
@@ -185,6 +194,14 @@ const offer = [
   .cta-main { background: #c8175f; border-color: #c8175f; }
   .cta:hover { filter: brightness(1.1); }
   .cta:focus-visible { outline: 3px solid var(--gold-300); outline-offset: 2px; }
+  .here { max-width: 1040px; margin: 0 auto; padding: var(--space-4) var(--space-4) 0; }
+  .here .band-title { margin-bottom: var(--space-2); }
+  .here-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  @media (min-width: 760px) { .here-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .here-list li { min-width: 0; }
+  .here-list a { display: grid; gap: 4px; height: 100%; box-sizing: border-box; padding: var(--space-3); border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; text-decoration: none; min-height: 88px; }
+  .here-list a:hover { border-color: var(--gold-500); }
+  .here-list b { color: var(--gold-300); font-size: 16px; } .here-list span { color: #b9b0cf; font-size: 14px; line-height: 1.4; }
   .trust { list-style: none; margin: 0 auto; padding: var(--space-3) var(--space-4) 0; max-width: 1040px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
   .trust li { min-width: 0; display: grid; gap: 2px; padding: var(--space-3); border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; text-align: center; }
   .trust b { color: var(--gold-300); font-size: 15px; } .trust span { color: #b9b0cf; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
