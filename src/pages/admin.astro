@@ -331,7 +331,7 @@ import Site from '../layouts/Site.astro';
         .catch(() => done({ tone: 'bad', text: 'Could not be reached', note: 'Try again in a minute' }));
     });
   }
-  function drawSetup(groups: { group: string; items: { name: string; label: string; present: boolean }[] }[]) {
+  function drawSetup(groups: { group: string; items: { name: string; label: string; present: boolean; hint?: string }[] }[]) {
     const box = $('setup-list'); box.textContent = '';
     let missing = 0;
     for (const g of groups) {
@@ -343,7 +343,7 @@ import Site from '../layouts/Site.astro';
         li.innerHTML = '<span class="name"></span><span class="tag"></span><span class="note"></span>';
         (li.querySelector('.name') as HTMLElement).textContent = it.label;
         (li.querySelector('.tag') as HTMLElement).textContent = it.present ? 'Set' : 'Missing';
-        (li.querySelector('.note') as HTMLElement).textContent = it.name;
+        (li.querySelector('.note') as HTMLElement).textContent = it.hint && !it.present ? `${it.name} · ${it.hint}` : it.name;
         ul.appendChild(li);
       }
       box.appendChild(ul);

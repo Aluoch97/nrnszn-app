@@ -79,3 +79,14 @@ test('the admin API gives the lists only to a signed-in admin, and the checklist
   const item = setupChecklist(e).flatMap((g) => g.items).find((i) => i.name === 'CERTIFIED_HOST_KEY');
   assert.equal(item.present, true); assert.equal(JSON.stringify(setupChecklist(e)).includes('host-passcode-123'), false, 'never the value'); assert.equal(JSON.stringify(setupChecklist(e)).includes('ddddd'), false);
 });
+
+test('the setup checklist says why a secret is missing: a similar name, an empty value, or no such variable (names only, never values)', () => {
+  const find = (e) => setupChecklist(e).flatMap((g) => g.items).find((i) => i.name === 'DIRECTORY_SUBSCRIBERS_KEY');
+  assert.equal(find({ ADMIN_PASSWORD: 'x' }).present, false);
+  assert.match(find({ DIRECTORY_SUBSCRIBER_KEY: 'secretvalue-123' }).hint, /not the same name/);
+  assert.match(find({ DIRECTORY_SUBSCRIBERS_KEY: '   ' }).hint, /value is empty/);
+  assert.match(find({}).hint, /no variable with this name/);
+  assert.equal(find({ DIRECTORY_SUBSCRIBERS_KEY: 'd'.repeat(40) }).present, true);
+  assert.equal(find({ DIRECTORY_SUBSCRIBERS_KEY: 'd'.repeat(40) }).hint, undefined);
+  assert.equal(JSON.stringify(setupChecklist({ DIRECTORY_SUBSCRIBER_KEY: 'secretvalue-123' })).includes('secretvalue-123'), false, 'never a value');
+});

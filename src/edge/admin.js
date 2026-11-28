@@ -72,7 +72,7 @@ function wrong(ip, now) {
 /** Which secrets and bindings exist. Yes/no only. */
 export function setupChecklist(env) {
   const has = (k) => !!String(env[k] || '').trim();
-  return [
+  const groups = [
     { group: 'Survey and e-mails', items: [
       { name: 'SURVEY_SERVICE_ACCOUNT_JSON', label: 'Survey sheet key', present: has('SURVEY_SERVICE_ACCOUNT_JSON') },
       { name: 'RESEND_API_KEY', label: 'E-mail sending key (Resend)', present: has('RESEND_API_KEY') },
@@ -112,6 +112,17 @@ export function setupChecklist(env) {
       { name: 'ADMIN_PASSWORD', label: 'Admin password (this page)', present: adminReady(env) },
     ] },
   ];
+  // For anything missing, say why in plain words, using variable NAMES only (never a value): the name exists but is empty, or a similarly spelled name exists.
+  const norm = (n) => String(n).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const keys = Object.keys(env || {});
+  for (const g of groups) for (const it of g.items) {
+    if (it.present || !/^[A-Z][A-Z0-9_]+$/.test(it.name) || it.name === 'DB') continue;
+    if (keys.includes(it.name)) { it.hint = 'the variable exists but its value is empty'; continue; }
+    const near = keys.filter((k) => norm(k) === norm(it.name) || (norm(it.name).length > 8 && (norm(k).startsWith(norm(it.name).slice(0, 10)) || norm(it.name).startsWith(norm(k).slice(0, 10))) && k !== it.name)).slice(0, 3);
+    if (near.length) it.hint = `the site sees a variable named ${near.map((k) => JSON.stringify(k)).join(' or ')}, which is not the same name`;
+    else if (it.name.endsWith('_KEY') || it.name.endsWith('_SECRET') || it.name.endsWith('_JSON') || it.name.endsWith('_TOKEN') || it.name.endsWith('_ID')) it.hint = 'no variable with this name reaches the site (check the name, the Production list and a fresh deployment)';
+  }
+  return groups;
 }
 
 async function authed(request, env) {
