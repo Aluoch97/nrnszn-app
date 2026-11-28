@@ -180,6 +180,21 @@ import Site from '../layouts/Site.astro';
           </form>
         </div>
       </details>
+      <details class="folder" data-folder="submissions">
+        <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span class="ft"><b>Submissions</b><span>Survey and NuDirectory subscribers, Certified artists (read only)</span></span><span class="badge" id="b-subs">…</span></summary>
+        <div id="sb-box">
+          <div class="sbtabs" role="group" aria-label="Which list">
+            <button type="button" class="btn small" id="sb-tab-surveys" aria-pressed="true">Survey subscribers</button>
+            <button type="button" class="btn small" id="sb-tab-certified" aria-pressed="false">Certified submissions</button>
+            <button type="button" class="btn small" id="sb-tab-directory" aria-pressed="false">NuDirectory subscribers</button>
+          </div>
+          <label for="sb-search" class="inline">Search this list</label>
+          <input id="sb-search" type="text" maxlength="80" autocomplete="off" placeholder="Name, e-mail, city…" />
+          <p id="sb-msg" class="result" role="status" aria-live="polite"></p>
+          <ul class="rows" id="sb-list"></ul>
+          <p class="hint">Read only. To star, archive or delete a Certified submission use Certified &rarr; Admin &rarr; Settings &rarr; Fans. Soul Vault&rsquo;s fan list stays in Soul Vault (Settings &rarr; Soul Tribe fan list).</p>
+        </div>
+      </details>
       <details class="folder" data-folder="analytics">
         <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><span class="ft"><b>Website analytics</b><span>Visitors, pages, where people come from</span></span><span class="badge" id="b-analytics">…</span></summary>
         <div id="an-box">
@@ -340,7 +355,7 @@ import Site from '../layouts/Site.astro';
   async function openDash(data: any) {
     show('dash');
     drawSetup(data.setup || []);
-    runChecks(); loadEvents(); loadAnalytics(); loadPush(); loadClients(); loadVideos();
+    runChecks(); loadEvents(); loadAnalytics(); loadPush(); loadClients(); loadSubs(); loadVideos();
     fetch('/version.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { $('ver-line').textContent = j && j.version ? `Version: ${j.release || String(j.version).replace(/^nrn-/, '')} (build ${String(j.version).replace(/^nrn-/, '')})` : 'Version: unknown'; }).catch(() => { $('ver-line').textContent = 'Version: unknown'; });
   }
 
@@ -618,6 +633,71 @@ import Site from '../layouts/Site.astro';
       else { $('cl-msg').textContent = j.result === 'no-db' ? 'The accounts database is not connected yet. See docs/accounts-setup.md and the Setup checklist below.' : (j.message || 'Could not load the projects.'); $('cl-add').hidden = true; $('b-clients').textContent = '!'; $('b-clients').dataset.tone = 'warn'; }
     } catch { $('cl-msg').textContent = 'Could not reach the site. Reload this page to try again.'; }
   }
+  // ---- submissions: survey subscribers + Certified artists (read only; src/edge/submissions.js) -----------------------------------
+  type SurveyRow = { list: string; email: string; name: string; since: string; active: boolean; status: string; left: string };
+  type CertRow = { id: number; at: string; artist: string; contact: string; email: string; phone: string; city: string; genre: string; music: string; instagram: string; about: string; status: string };
+  let subsData: any = null, subsTab: 'surveys' | 'certified' | 'directory' = 'surveys';
+  const day = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
+  function drawSubs() {
+    const ul = $('sb-list'), msg = $('sb-msg'), q = fld('sb-search').value.trim().toLowerCase(); ul.textContent = '';
+    ($('sb-tab-surveys') as HTMLElement).setAttribute('aria-pressed', String(subsTab === 'surveys')); ($('sb-tab-certified') as HTMLElement).setAttribute('aria-pressed', String(subsTab === 'certified')); ($('sb-tab-directory') as HTMLElement).setAttribute('aria-pressed', String(subsTab === 'directory'));
+    if (!subsData) { msg.textContent = 'Loading…'; return; }
+    const part = subsData[subsTab];
+    const sA = subsData.surveys && subsData.surveys.ok ? subsData.surveys.counts.active : 0, cN = subsData.certified && subsData.certified.ok ? subsData.certified.counts.new : 0, dA = subsData.directory && subsData.directory.ok ? subsData.directory.counts.active : 0;
+    const badge = $('b-subs'); badge.textContent = `${sA + dA} + ${cN}`; badge.dataset.tone = cN ? 'warn' : 'ok';
+    if (!part || !part.ok) { msg.textContent = (part && part.message) || 'Could not load this list.'; return; }
+    const hit = (...t: string[]) => !q || t.join(' ').toLowerCase().includes(q);
+    if (subsTab === 'surveys') {
+      const rows = (part.rows as SurveyRow[]).filter((r) => hit(r.name, r.email, r.list));
+      msg.textContent = `${part.counts.active} subscribed, ${part.counts.left} unsubscribed${q ? ` · ${rows.length} match` : ''}.${part.message ? ' ' + part.message : ''}`;
+      for (const r of rows) {
+        const li = document.createElement('li'); li.className = 'row'; li.dataset.tone = r.active ? 'ok' : 'old';
+        li.innerHTML = '<span class="name"></span><span class="tag"></span><span class="note"></span>';
+        const [nm, tag, note] = [...li.children] as HTMLElement[];
+        nm.textContent = r.name || r.email; tag.textContent = r.active ? 'Subscribed' : 'Unsubscribed';
+        note.textContent = `${r.name ? r.email + ' · ' : ''}${r.list}${r.since ? ' · since ' + day(r.since) : ''}${!r.active && r.left ? ' · left ' + day(r.left) : ''}`;
+        ul.appendChild(li);
+      }
+    } else if (subsTab === 'directory') {
+      const rows = (part.rows as { email: string; lists: string[]; active: boolean; since: string }[]).filter((r) => hit(r.email, r.lists.join(' ')));
+      msg.textContent = `${part.counts.active} subscribed, ${part.counts.left} unsubscribed${q ? ` · ${rows.length} match` : ''}.`;
+      for (const r of rows) {
+        const li = document.createElement('li'); li.className = 'row'; li.dataset.tone = r.active ? 'ok' : 'old';
+        li.innerHTML = '<span class="name"></span><span class="tag"></span><span class="note"></span>';
+        const [nm, tag, note] = [...li.children] as HTMLElement[];
+        nm.textContent = r.email; tag.textContent = r.active ? 'Subscribed' : 'Unsubscribed';
+        note.textContent = `${r.lists.join(' · ')}${r.since ? ' · since ' + day(r.since) : ''}`;
+        ul.appendChild(li);
+      }
+    } else {
+      const rows = (part.rows as CertRow[]).filter((r) => hit(r.artist, r.contact, r.email, r.city, r.genre, r.about));
+      msg.textContent = `New ${part.counts.new} · Starred ${part.counts.starred} · Archived ${part.counts.archived}${q ? ` · ${rows.length} match` : ''}.`;
+      for (const r of rows) {
+        const li = document.createElement('li'); li.className = 'row'; li.dataset.tone = r.status === 'new' ? 'todo' : r.status === 'archived' ? 'old' : 'ok';
+        li.innerHTML = '<span class="name"></span><span class="tag"></span><span class="note"></span><span class="note"></span><span class="note"></span>';
+        const [nm, tag, n1, n2, n3] = [...li.children] as HTMLElement[];
+        nm.textContent = r.artist; tag.textContent = r.status;
+        n1.textContent = [r.contact, r.email, r.phone, r.city, r.genre].filter(Boolean).join(' · ');
+        n2.textContent = [r.music && 'Music: ' + r.music, r.instagram && 'Instagram: ' + r.instagram, r.at && 'sent ' + day(r.at)].filter(Boolean).join(' · ');
+        n3.textContent = r.about;
+        ul.appendChild(li);
+      }
+    }
+    if (!ul.children.length && !msg.textContent) msg.textContent = 'Nothing here yet.';
+  }
+  async function loadSubs() {
+    try {
+      const res = await api(undefined, '?section=submissions');
+      if (res.status === 401) { signedOut('Please sign in again.'); return; }
+      const j = await res.json().catch(() => ({}));
+      subsData = j.ok ? j : { surveys: { ok: false, message: j.message || 'Could not load.' }, certified: { ok: false, message: j.message || 'Could not load.' }, directory: { ok: false, message: j.message || 'Could not load.' } };
+    } catch { subsData = { surveys: { ok: false, message: 'Could not reach the site.' }, certified: { ok: false, message: 'Could not reach the site.' }, directory: { ok: false, message: 'Could not reach the site.' } }; }
+    drawSubs();
+  }
+  $('sb-tab-surveys').addEventListener('click', () => { subsTab = 'surveys'; drawSubs(); });
+  $('sb-tab-certified').addEventListener('click', () => { subsTab = 'certified'; drawSubs(); });
+  $('sb-tab-directory').addEventListener('click', () => { subsTab = 'directory'; drawSubs(); });
+  $('sb-search').addEventListener('input', drawSubs);
   async function clientPost(body: unknown, errId = 'cl-msg') {
     try {
       const res = await api({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -990,6 +1070,8 @@ import Site from '../layouts/Site.astro';
   .admin .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
   .admin .result { margin: 0; flex: 1 1 100%; font-size: 14px; color: #cfc7e0; } .result:empty { display: none; }
   .admin .foot-note { margin: var(--space-4) 0 0; font-size: 14px; color: #b9b0cf; }
+  .admin .sbtabs { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+  .admin .sbtabs .btn[aria-pressed='true'] { background: #c8175f; border-color: #c8175f; }
   .admin .evform { display: grid; gap: var(--space-2); margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid #2e2640; }
   .admin .evform h3 { margin-top: 0; }
   .admin .hint { font-weight: 400; color: #b9b0cf; font-size: 14px; }

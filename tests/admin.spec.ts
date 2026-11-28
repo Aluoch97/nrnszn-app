@@ -96,7 +96,7 @@ test('a session the server no longer accepts sends you back to the password box'
   expect(await page.evaluate(() => localStorage.getItem('nrn_admin'))).toBeNull();
 });
 
-test('the settings: ten folders in four groups, honest counts, the setup checklist, back up now, and sign out', async ({ page }, info) => {
+test('the settings: eleven folders in four groups, honest counts, the setup checklist, back up now, and sign out', async ({ page }, info) => {
   only(info);
   const state = await fakeApi(page);
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
@@ -104,11 +104,11 @@ test('the settings: ten folders in four groups, honest counts, the setup checkli
   await expect(page.locator('#banner')).toContainText('3 of 12 need attention', { timeout: 10000 });
   await expect(page.locator('#banner')).toContainText('Services, Service requests, Nightly sheet backup');
   await expect.poll(async () => page.locator('#n-ok, #n-old, #n-todo').allTextContents()).toEqual(['9', '2', '1']);   // new, old fallback, to do
-  expect(await page.locator('details.folder').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.folder))).toEqual(['events', 'videos', 'push', 'clients', 'analytics', 'send', 'feeds', 'keep', 'setup', 'account']);   // in the order of their groups
+  expect(await page.locator('details.folder').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.folder))).toEqual(['events', 'videos', 'push', 'clients', 'submissions', 'analytics', 'send', 'feeds', 'keep', 'setup', 'account']);   // in the order of their groups
   // laid out like Soul Vault's Settings: coloured groups, one hero folder, an icon tile on every folder
   expect(await page.locator('.grp > h2').allTextContents()).toEqual(['Create & send', 'Visitors & activity', 'Health & data', 'Account']);
   expect(await page.locator('details.folder.hero').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.folder))).toEqual(['events']);
-  expect(await page.locator('details.folder > summary .si svg').count()).toBe(10);
+  expect(await page.locator('details.folder > summary .si svg').count()).toBe(11);
   await expect(page.locator('#b-feeds')).toHaveText('1'); await expect(page.locator('#b-send')).toHaveText('1'); await expect(page.locator('#b-keep')).toHaveText('1');
   // the setup checklist says Set / Missing, never a value
   await page.locator('details[data-folder="setup"] > summary').click();
@@ -228,6 +228,47 @@ test('the Account folder: the version line, then three full-width buttons that l
   await expect(page).toHaveURL(/\/admin\/?$/);
 });
 
+
+test('submissions: two read-only lists (survey subscribers, Certified artists), search, drawn as text; a list that is not connected says so', async ({ page }, info) => {
+  only(info);
+  await fakeApi(page);
+  const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  let connected = true;
+  await page.route('**/api/admin**', async (route) => {
+    const url = new URL(route.request().url());
+    if (route.request().method() === 'GET' && url.searchParams.get('section') === 'submissions') {
+      return route.fulfill(json({ ok: true,
+        surveys: { ok: true, counts: { active: 1, left: 1 }, rows: [
+          { list: 'Certified Lounge survey', email: 'jo@example.com', name: 'Jo <b>Fan</b>', since: '2026-11-02 10:00', active: true, status: 'Subscribed', left: '' },
+          { list: 'Service survey', email: 'ann@example.com', name: 'Ann', since: '2026-10-01 09:00', active: false, status: 'Unsubscribed', left: '2026-11-01' }] },
+        certified: connected ? { ok: true, counts: { new: 1, starred: 0, archived: 0 }, rows: [
+          { id: 7, at: '2026-11-20T10:00:00Z', artist: 'DJ <i>X</i>', contact: 'Dee', email: 'dee@example.com', phone: '555', city: 'Atlanta', genre: 'Rap', music: 'https://x.example/m', instagram: '@dj', about: 'Hello there', status: 'new' }] }
+          : { ok: false, off: true, message: 'Not connected yet: add the Certified host passcode as the secret CERTIFIED_HOST_KEY (docs/admin-setup.md).' },
+        directory: { ok: true, counts: { active: 1, left: 0 }, rows: [{ email: 'nu@example.com', lists: ['Roundup: shows', 'Alerts: Studios'], active: true, since: '2026-11-03T10:00:00Z' }] } }));
+    }
+    return route.fallback();
+  });
+  await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
+  await page.goto('/admin/');
+  await page.locator('details[data-folder="submissions"] > summary').click();
+  await expect(page.locator('#sb-msg')).toContainText('1 subscribed, 1 unsubscribed');
+  await expect(page.locator('#sb-list .row')).toHaveCount(2);
+  await expect(page.locator('#sb-list .row').first().locator('.name')).toHaveText('Jo <b>Fan</b>');   // text, not HTML
+  expect(await page.locator('#sb-list b, #sb-list i').count()).toBe(0);
+  await page.fill('#sb-search', 'ann'); await expect(page.locator('#sb-list .row')).toHaveCount(1);
+  await page.fill('#sb-search', '');
+  await page.click('#sb-tab-certified');
+  await expect(page.locator('#sb-tab-certified')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#sb-list .row')).toHaveCount(1); await expect(page.locator('#sb-list .row .name')).toHaveText('DJ <i>X</i>');
+  await expect(page.locator('#sb-list')).toContainText('Atlanta'); await expect(page.locator('#sb-msg')).toContainText('New 1');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.click('#sb-tab-directory');
+  await expect(page.locator('#sb-tab-directory')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#sb-list .row')).toHaveCount(1); await expect(page.locator('#sb-list .row .name')).toHaveText('nu@example.com');
+  await expect(page.locator('#sb-list')).toContainText('Roundup: shows · Alerts: Studios'); await expect(page.locator('#sb-msg')).toContainText('1 subscribed, 0 unsubscribed');
+  connected = false; await page.reload(); await page.locator('details[data-folder="submissions"]').evaluate((d) => { (d as HTMLDetailsElement).open = true; }); await page.click('#sb-tab-certified');
+  await expect(page.locator('#sb-msg')).toContainText('CERTIFIED_HOST_KEY');
+});
 
 test('clients & projects: add a project, record a payment, see the balance; without the accounts database it explains', async ({ page }, info) => {
   only(info);
