@@ -62,6 +62,13 @@ Each event (old and new) has its own page at `/events/<name>/`. Events you add i
 
 
 
+## Submissions (survey subscribers and Certified artists)
+/admin > **Submissions** has two read-only lists. Nothing here changes anything.
+- **Survey subscribers** need nothing new: they come from the survey sheet with the survey key that already exists (`SURVEY_SERVICE_ACCOUNT_JSON`).
+- **Certified submissions** (artists who used "Perform at Certified") live in Certified's own server, so this site asks it for the list. For that: Cloudflare > Workers & Pages > nrnszn-app > Settings > Variables and Secrets > Add > type **Secret**, name `CERTIFIED_HOST_KEY`, value = the Certified host passcode (the same one you type in Certified > Admin). Save, then Deployments > Retry deployment.
+- Honest note: that passcode lets Certified's server do anything the Certified host can. This site only ever sends the one "list submissions" request, and the passcode is only kept as a Cloudflare secret (never in the code or shown on a page). If you would rather not keep it here, leave the secret out: the survey list still works and the Certified list says it is not connected.
+- To star, archive or delete a Certified submission, use Certified > Admin > Settings > Fans. Soul Vault's fan list stays in Soul Vault.
+
 ## Forgot the admin password?
 Two ways back in:
 1. **With your NuRenaissance account** (set this up now, before you need it): Cloudflare > Workers & Pages > nrnszn-app > Settings > Variables and Secrets > Add > type **Text**, name `ADMIN_EMAILS`, value = your e-mail (the one you sign in with at nrnszn.com/account; several can be separated by commas) > Save, then Deployments > latest > ⋯ > Retry deployment. From then on, /admin lets you in without the password whenever you are signed in to that account (Forgot your password? > Sign in with my account). Only e-mails on that list get in.

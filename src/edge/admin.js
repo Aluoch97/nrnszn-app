@@ -12,6 +12,7 @@
 //   GET  /api/admin?section=push  + token                   how many phones have notifications on, how many were sent today.
 //   POST /api/admin {action:'push-auto', auto:{events,videos,services,gallery,cinema}}  + token   switch the automatic notifications on or off (src/edge/autopush.js).
 //   POST /api/admin {action:'push-send', push:{title, body, url}}  + token   send one phone notification to everyone (at most 3 a day).
+//   GET  /api/admin?section=submissions  + token            the two submission lists: survey subscribers (Google Sheet) and Certified artist submissions (Certified's server, secret CERTIFIED_HOST_KEY). Read-only. src/edge/submissions.js
 //   GET  /api/admin?section=clients  + token                client projects, their payments and totals (accounts database ACCOUNTS_DB, src/edge/accounts.js).
 //   POST /api/admin {action:'client-save', project} | {action:'client-delete', id} | {action:'client-pay', payment} | {action:'client-pay-delete', id}  + token
 //
@@ -25,6 +26,7 @@ import { listAll, saveEvent, deleteEvent } from './events.js';
 import { summary } from './analytics.js';
 import { pushStatus, pushSend } from './push.js';
 import { getAutoSettings, setAutoSettings, maybeAuto } from './autopush.js';
+import { allSubmissions } from './submissions.js';
 import { currentAccount, accountsDb, hasAccountsDb, accountsOn, allProjects, saveProject, deleteProject, addPayment, deletePayment } from './accounts.js';
 
 const reply = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json;charset=utf-8', 'cache-control': 'no-store' } });
@@ -75,6 +77,7 @@ export function setupChecklist(env) {
       { name: 'SURVEY_SERVICE_ACCOUNT_JSON', label: 'Survey sheet key', present: has('SURVEY_SERVICE_ACCOUNT_JSON') },
       { name: 'RESEND_API_KEY', label: 'E-mail sending key (Resend)', present: has('RESEND_API_KEY') },
       { name: 'SURVEY_UNSUB_SECRET', label: 'Unsubscribe link secret', present: has('SURVEY_UNSUB_SECRET') },
+      { name: 'CERTIFIED_HOST_KEY', label: 'Certified host passcode (lets Submissions read the Perform at Certified list)', present: has('CERTIFIED_HOST_KEY') },
       { name: 'RECAP_CRON_TOKEN', label: 'Daily recap job password', present: has('RECAP_CRON_TOKEN') },
     ] },
     { group: 'Payments and services', items: [
@@ -123,6 +126,9 @@ export async function adminGet({ request, env }) {
   if (section === 'push') {
     if (!hasDb(env)) return reply({ ok: false, result: 'no-db', message: 'The site database is not connected yet (see docs/admin-setup.md).' }, 503);
     try { return reply({ ok: true, ...(await pushStatus(env.DB, env)), auto: await getAutoSettings(env.DB) }); } catch (e) { console.error('admin push', e); return reply({ ok: false, message: 'The database did not answer. Try again in a minute.' }, 502); }
+  }
+  if (section === 'submissions') {
+    try { return reply(await allSubmissions(env)); } catch (e) { console.error('admin submissions', e); return reply({ ok: false, message: 'Could not load the submissions. Try again in a minute.' }, 502); }
   }
   if (section === 'clients') {
     if (!hasAccountsDb(env)) return reply({ ok: false, result: 'no-db', message: 'The accounts database is not connected yet (see docs/accounts-setup.md).' }, 503);

@@ -1,0 +1,92 @@
+// /admin > Submissions (Nov 28, 2026, Nick): ONE place to read what people have sent NuRenaissance, in two lists.
+//   * Survey subscribers: the people who ticked "keep me posted" on the Certified Lounge show survey or the service survey (Google Sheet
+//     "NuRenaissance Surveys", tabs Subscribers and Service_Subscribers), read with the survey service account, READ-ONLY.
+//   * Certified submissions: artists who filled in "Perform at Certified" in the Certified app. They live in Certified's own database
+//     (Supabase), so this asks Certified's function for the list (action submissions_list) with the Certified host passcode kept here as the
+//     Cloudflare secret CERTIFIED_HOST_KEY. Only that one read-only action is ever called.
+// Soul Vault's fan list (Soul Tribe) is NOT here on purpose: it stays in Soul Vault (Settings > Soul Tribe fan list).
+// Each list is independent: one that cannot be read says so and the other still shows. Nothing is written anywhere. The page draws all of it as text.
+import { parseServiceAccount, getAccessToken, SHEETS_SCOPE } from './google.js';
+import { SURVEYS_SHEET_ID, TABS } from './survey-sheets.js';
+
+export const CERTIFIED_WIDGET = 'https://iimeihgrxvtuwcuyuzfh.supabase.co/functions/v1/widget';
+export const MAX_ROWS = 2000;
+const LISTS = [
+  { tab: TABS.subscribers, label: 'Certified Lounge survey' },
+  { tab: TABS.serviceSubscribers, label: 'Service survey' },
+];
+
+export const surveyReady = (env) => { try { return !!(env && env.SURVEY_SERVICE_ACCOUNT_JSON && parseServiceAccount(env.SURVEY_SERVICE_ACCOUNT_JSON)); } catch { return false; } };
+export const certifiedReady = (env) => String((env && env.CERTIFIED_HOST_KEY) || '').length >= 8;
+
+const clip = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
+const mailOk = (e) => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(e);
+
+/** Rows of one subscriber tab, read by heading name (Timestamp, Name, Email, Status, Unsubscribed Date). */
+export function parseSubscribers(values, label) {
+  const rows = Array.isArray(values) ? values : [];
+  if (!rows.length) return [];
+  const head = rows[0].map((h) => String(h || '').trim().toLowerCase());
+  const col = (name) => head.indexOf(name);
+  const [cT, cN, cE, cS, cU] = [col('timestamp'), col('name'), col('email'), col('status'), col('unsubscribed date')];
+  if (cE < 0) return [];
+  const out = [];
+  for (const r of rows.slice(1)) {
+    const email = clip(r[cE], 200).toLowerCase();
+    if (!mailOk(email)) continue;
+    const status = clip(cS >= 0 ? r[cS] : '', 40);
+    out.push({
+      list: label, email, name: clip(cN >= 0 ? r[cN] : '', 120), since: clip(cT >= 0 ? r[cT] : '', 40),
+      active: !/^unsub/i.test(status), status: status || 'Subscribed', left: clip(cU >= 0 ? r[cU] : '', 40),
+    });
+    if (out.length >= MAX_ROWS) break;
+  }
+  return out;
+}
+
+export async function surveySubscribers(env, now = Date.now(), fetchImpl = fetch) {
+  if (!surveyReady(env)) return { ok: false, off: true, message: 'The survey connection is not set up yet (the Setup checklist shows what is missing).' };
+  try {
+    const token = await getAccessToken(parseServiceAccount(env.SURVEY_SERVICE_ACCOUNT_JSON), now, SHEETS_SCOPE);
+    const sheetId = /^[A-Za-z0-9_-]{20,100}$/.test(String(env.SURVEYS_SHEET_ID || '')) ? env.SURVEYS_SHEET_ID : SURVEYS_SHEET_ID;
+    const q = new URLSearchParams();
+    LISTS.forEach((l) => q.append('ranges', `'${l.tab}'!A:E`));
+    q.set('majorDimension', 'ROWS'); q.set('valueRenderOption', 'FORMATTED_VALUE');
+    const res = await fetchImpl(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values:batchGet?${q}`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20000) });
+    if (res.status === 400) return { ok: true, rows: [], counts: { active: 0, left: 0 }, message: 'No subscribers yet (the tabs are made when the first person subscribes).' };
+    if (!res.ok) return { ok: false, message: `Google did not answer (${res.status}). Try again in a minute.` };
+    const data = await res.json();
+    const rows = LISTS.flatMap((l, i) => parseSubscribers(data.valueRanges && data.valueRanges[i] && data.valueRanges[i].values, l.label));
+    rows.sort((a, b) => String(b.since).localeCompare(String(a.since)));
+    const active = rows.filter((r) => r.active).length;
+    return { ok: true, rows, counts: { active, left: rows.length - active } };
+  } catch (e) { console.error('submissions surveys', e); return { ok: false, message: 'Could not read the survey sheet. Try again in a minute.' }; }
+}
+
+/** What Certified sends for each artist, cut down to the fields we show (text only, clipped). */
+export function cleanCertified(r) {
+  return {
+    id: Number(r.id) || 0, at: clip(r.created_at, 40), artist: clip(r.artist, 160), contact: clip(r.contact_name, 120), email: clip(r.email, 200),
+    phone: clip(r.phone, 60), city: clip(r.city, 120), genre: clip(r.genre, 120), music: clip(r.music_link, 400), instagram: clip(r.instagram, 200),
+    about: clip(r.about, 2000), status: ['new', 'starred', 'archived'].includes(r.status) ? r.status : 'new',
+  };
+}
+
+export async function certifiedSubmissions(env, fetchImpl = fetch) {
+  if (!certifiedReady(env)) return { ok: false, off: true, message: 'Not connected yet: add the Certified host passcode as the secret CERTIFIED_HOST_KEY (docs/admin-setup.md).' };
+  try {
+    const res = await fetchImpl(CERTIFIED_WIDGET, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ action: 'submissions_list', key: String(env.CERTIFIED_HOST_KEY) }), signal: AbortSignal.timeout(15000) });
+    if (res.status === 402) return { ok: false, message: 'Certified’s server is paused (Supabase asks for the Pro plan).' };
+    const j = await res.json().catch(() => null);
+    if (!j) return { ok: false, message: `Certified did not answer properly (${res.status}).` };
+    if (!j.ok) return { ok: false, message: /host|key|auth|forbidden|unauthor/i.test(String(j.error || '')) ? 'Certified refused the passcode. Check CERTIFIED_HOST_KEY.' : `Certified said: ${clip(j.error || 'an error', 120)}` };
+    const rows = (Array.isArray(j.data) ? j.data : []).slice(0, MAX_ROWS).map(cleanCertified);
+    const c = j.counts && typeof j.counts === 'object' ? j.counts : {};
+    return { ok: true, rows, counts: { new: Number(c.new) || 0, starred: Number(c.starred) || 0, archived: Number(c.archived) || 0 } };
+  } catch (e) { console.error('submissions certified', e); return { ok: false, message: 'Could not reach Certified. Try again in a minute.' }; }
+}
+
+export async function allSubmissions(env, now = Date.now(), fetchImpl = fetch) {
+  const [surveys, certified] = await Promise.all([surveySubscribers(env, now, fetchImpl), certifiedSubmissions(env, fetchImpl)]);
+  return { ok: true, surveys, certified };
+}
