@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.54 · Nov 29, 2026
+Each client comment on the Services page now links to their work: Yonna Jones and Dorian Balis to their websites, Foundation Mecca to the music video we shot. The links open in a new tab.
+
 ## 3.53 · Nov 29, 2026
 The three client comments on the Services page are now their own words in quotation marks. Each client approved the wording before it went up.
 
