@@ -4,6 +4,7 @@
 //   services : a new service appears in the NuServices sheet
 //   gallery  : new photos in NuGallery (Google Drive), grouped by album
 //   cinema   : a new film, show or episode in the NuCinema sheet
+//   tonight  : a reminder on the day of a published event ("Tonight: ..."), sent from noon Central, once per event
 // Each kind is its own switch in /admin > Phone notifications > Automatic, all OFF until Nick turns them on. There is no timer: normal page views
 // (the cookieless /api/hit beacon) run a quick check at most every 10 minutes, and saving an event in /admin runs one at once. It sends only between 9 AM
 // and 9 PM Central, shares the 3-a-day limit with manual sends, and when several kinds have news at once it sends ONE digest. Every item is "claimed" in
@@ -12,7 +13,8 @@ import { ensurePush, pushSend } from './push.js';
 import { listPublic } from './events.js';
 import { FEEDS } from './feeds.js';
 
-export const KINDS = ['events', 'videos', 'services', 'gallery', 'cinema'];
+export const KINDS = ['events', 'videos', 'services', 'gallery', 'cinema', 'tonight'];
+export const TONIGHT_FROM = 12;   // the reminder goes out from noon Central (never in the morning)
 export const QUIET_START = 9, QUIET_END = 21;
 const TZ = 'America/Chicago';
 const DDL = ['CREATE TABLE IF NOT EXISTS push_auto_seen (kind TEXT NOT NULL, key TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (kind, key))',
@@ -46,6 +48,12 @@ export const SOURCES = {
   async events(env, now) {
     const today = centralToday(now);
     return (await listPublic(env.DB)).filter((e) => e.day >= today).map((e) => ({ key: e.id, title: e.title, day: e.day, where: e.where, slug: e.slug }));
+  },
+  async tonight(env, now) {
+    // Events dated TODAY (Central). Before noon nothing is listed (so nothing is claimed early). The key includes the date so a renamed or repeating event gets its own reminder.
+    if (centralHour(now) < TONIGHT_FROM) return [];
+    const today = centralToday(now);
+    return (await listPublic(env.DB)).filter((e) => e.day === today).map((e) => ({ key: e.id + '@' + today, title: e.title, day: e.day, where: e.where, slug: e.slug }));
   },
   async videos(env, now, origin) {
     const d = JSON.parse(await feedText('latest', env, origin)), out = [];
@@ -92,6 +100,9 @@ export async function setAutoSettings(db, want, env, now = Date.now(), sources =
 
 function batchFor(kind, items) {
   const n = items.length;
+  if (kind === 'tonight') return n === 1
+    ? { title: 'Tonight', body: clean([items[0].title, items[0].where].filter(Boolean).join(' · '), 140), url: '/events/' + items[0].slug + '/', short: 'Tonight: ' + items[0].title }
+    : { title: 'Tonight: ' + n + ' events', body: clean(items.map((i) => i.title).join(' · '), 140), url: '/events', short: 'Tonight: ' + n + ' events' };
   if (kind === 'events') return n === 1
     ? { title: 'New event', body: clean([items[0].title, pretty(items[0].day), items[0].where].filter(Boolean).join(' · '), 140), url: '/events/' + items[0].slug + '/', short: 'New event: ' + items[0].title }
     : { title: n + ' new events', body: clean(items.map((i) => i.title).join(' · '), 140), url: '/events', short: n + ' new events' };
