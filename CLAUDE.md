@@ -82,3 +82,5 @@ When Nick says "status check", answer in this shape, in plain language:
 3. A recommendation for the next hour, in order, with rough time estimates.
 4. Anything to watch (for example the Resend free tier: 100 e-mails a day, shared by NuDirectory and the newsletters).
 Be honest about what is untested or could not be run from the session.
+
+- Home clarity (Nov 29, 2026, Nick, after an "outsider's view" of the brand): the line under the Home headline is one plain sentence saying what NuRenaissance is (studio + Certified + free tools; no city, see Moving to Atlanta). Client quotes live in `src/data/testimonials.js` (`{ quote, name, work }`); the "What clients say" section on Home is HIDDEN while the list is empty, and only real quotes with the client's OK may go in (never write one for them).
