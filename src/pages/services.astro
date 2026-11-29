@@ -2,6 +2,7 @@
 import Site from '../layouts/Site.astro';
 import PageHero from '../components/PageHero.astro';
 import { SERVICES_API_URL } from '../data/services.js';
+import { testimonials } from '../data/testimonials.js';
 
 // Ported from the Wix "Service Select Screen" embed. The pricing, booking
 // and intake logic below is unchanged; only the styling and page layout
@@ -71,6 +72,17 @@ const SCRIPT_URL = SERVICES_API_URL;
     <!-- Nov 25, 2026 (Nick, "high ethos"): ... Nov 28, 2026 (Nick): on a computer these two sections sit BESIDE the services (right column), on a phone they stay below. real work and the terms people ask about, right where they decide. Every promise here
          is from the service agreements quoted in apps-script/services/Code.gs; keep the two in step. -->
     <aside class="sv-side" aria-label="Our work and good to know">
+    {testimonials.length > 0 && (
+      <section class="sv-more" aria-labelledby="say-h">
+        <h2 id="say-h" class="sv-title">What clients told us</h2>
+        <ul class="say">
+          {testimonials.map((t) => (
+            <li><blockquote><p>{t.quote ? `\u201c${t.quote}\u201d` : t.said}</p><footer><b>{t.name}</b>{t.work && <span>, {t.work}</span>}</footer></blockquote></li>
+          ))}
+        </ul>
+      </section>
+    )}
+
     <section class="sv-more" aria-labelledby="work-h">
       <h2 id="work-h" class="sv-title">See our work</h2>
       <ul class="sv-work">
@@ -1501,6 +1513,9 @@ const SCRIPT_URL = SERVICES_API_URL;
   .nrn-card.suggested { border-color: var(--gold-500); }
   .nrn-card-row { display: flex; align-items: center; gap: 12px; }
   .nrn-check { flex-shrink: 0; display: inline-flex; }
+  .say { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+  .say li { min-width: 0; } .say blockquote { margin: 0; padding: var(--space-3); border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; display: grid; gap: var(--space-2); }
+  .say p { margin: 0; color: #e8e2f5; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; } .say footer { color: #b9b0cf; font-size: 14px; } .say b { color: var(--gold-300); }
   .sv-more { max-width: 760px; margin: var(--space-6) auto 0; }
   .sv-title { margin: 0 0 var(--space-3); font-family: var(--font-poster); font-weight: 800; text-transform: uppercase; font-size: clamp(26px, 7vw, 36px); letter-spacing: 0.03em; color: var(--pink-300); }
   .sv-work { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }

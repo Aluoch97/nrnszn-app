@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.52 · Nov 29, 2026
+The "What clients told us" feedback moved from Home to the **Services** page, next to the prices and the booking steps, where people decide whether to hire us. Home keeps the clearer one-line description.
+
 ## 3.51 · Nov 29, 2026
 **A clearer Home page.** The line under the headline now says plainly what NuRenaissance is: an independent creative studio that makes video, photos and websites, hosts the Renaissance Certified showcases and builds free tools for creatives. There is also a "What clients told us" section with short write-ups of feedback from three clients (Yonna Jones, Dorian Balis and Foundation Mecca).
 

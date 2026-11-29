@@ -7,7 +7,6 @@ import VideoCard from '../components/VideoCard.astro';
 import { playlists, playlistUrl } from '../data/portal.js';
 import { getLatestVideos, API_URL } from '../lib/api.js';
 import { pastEvents } from '../data/events.js';
-import { testimonials } from '../data/testimonials.js';
 
 const latest = await getLatestVideos();
 // Press (Nov 25, 2026): the three reviews of the same album are one card, so the section isn't the same story three times.
@@ -70,16 +69,6 @@ const press = [
   </ul>
 
   <div class="page">
-    {testimonials.length > 0 && (
-      <section aria-labelledby="say-h">
-        <h2 id="say-h" class="band-title">What clients told us</h2>
-        <ul class="say">
-          {testimonials.map((t) => (
-            <li><blockquote><p>{t.quote ? `\u201c${t.quote}\u201d` : t.said}</p><footer><b>{t.name}</b>{t.work && <span>, {t.work}</span>}</footer></blockquote></li>
-          ))}
-        </ul>
-      </section>
-    )}
     <section class="videos" aria-label="Latest videos">
       <div class="vid">
         <h2 class="band-title">Latest interview</h2>
@@ -197,9 +186,6 @@ const press = [
   .here-list a { display: grid; gap: 4px; height: 100%; box-sizing: border-box; padding: var(--space-3); border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; text-decoration: none; min-height: 88px; }
   .here-list a:hover { border-color: var(--gold-500); }
   .here-list b { color: var(--gold-300); font-size: 16px; } .here-list span { color: #b9b0cf; font-size: 14px; line-height: 1.4; }
-  .say { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-3); }
-  .say li { min-width: 0; } .say blockquote { margin: 0; height: 100%; padding: var(--space-3); border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; display: grid; gap: var(--space-2); align-content: start; }
-  .say p { margin: 0; color: #e8e2f5; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; } .say footer { color: #b9b0cf; font-size: 14px; } .say b { color: var(--gold-300); }
   .trust { list-style: none; margin: 0 auto; padding: var(--space-3) var(--space-4) 0; max-width: 1040px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
   .trust li { min-width: 0; display: grid; gap: 2px; padding: var(--space-3); border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; text-align: center; }
   .trust b { color: var(--gold-300); font-size: 15px; } .trust span { color: #b9b0cf; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
