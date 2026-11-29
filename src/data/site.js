@@ -40,6 +40,7 @@ export const apps = [
 export const footer = [
   { label: 'About', href: '/about', main: true },          // main: the bold first row of the footer
   { label: 'Add to Home Screen', href: '/install', main: true },   // Nov 25, 2026 (Nick): took the account's place; the account is the header button
+  { label: 'Give feedback', href: '/survey' },   // Nov 29, 2026 (Nick): the same survey CERTIFIED's "Give us feedback" button opens
   { label: 'Privacy policy', href: '/privacy-policy' },
   { label: 'Terms', href: '/terms' },
 ];
