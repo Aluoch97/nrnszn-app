@@ -30,6 +30,7 @@ import '../styles/event-page.css';
   </article>
 </Site>
 
+<script is:inline src="/add-to-calendar.js"></script>
 <script>
   import { mountRecap, parseYouTube } from '../lib/recap';
   // Draws the event from the JSON copy that the server put in the page. Everything is set as plain text.
@@ -54,6 +55,8 @@ import '../styles/event-page.css';
     const acts = $('evp-actions'); acts.textContent = '';
     const add = (label: string, href: string, cls: string, ext: boolean) => { const a = document.createElement('a'); a.className = 'evp-btn' + (cls ? ' ' + cls : ''); a.textContent = label; a.href = href; if (ext) { a.target = '_blank'; a.rel = 'noopener'; } acts.appendChild(a); };
     if (upcoming && https(e.tickets)) add('Get tickets', e.tickets, '', true);
+    // Add to calendar: a small .ics made right here, only for events still ahead
+    if (upcoming && (window as any).nrnCal) acts.appendChild((window as any).nrnCal.button({ title: e.title, day: e.day, time: e.time, where: e.where, details: e.details, tickets: e.tickets, url: location.href }, 'evp-btn alt', 'Add to calendar'));
     // A YouTube recap plays right on the page (the Recap section below); any other link opens in a new tab.
     const recap = https(e.video) && parseYouTube(e.video) ? (document.getElementById('recap') as HTMLElement) : null;
     if (recap && mountRecap(recap, e.video)) add('Watch the recap ↓', '#recap', upcoming && https(e.tickets) ? 'alt' : '', false);

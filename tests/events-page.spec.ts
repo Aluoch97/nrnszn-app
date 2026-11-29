@@ -23,8 +23,8 @@ test('events from /admin appear: upcoming as cards, past on the flyer wall in da
   await expect(cards.nth(0)).toContainText('Doors at 6.'); await expect(cards.nth(0).locator('a', { hasText: 'Get tickets' })).toHaveAttribute('href', 'https://www.nrnszn.com/support');
   await expect(cards.nth(1)).toContainText('No Flyer Night');
   await expect(cards.nth(0).locator('a', { hasText: 'Details & tickets' })).toHaveAttribute('href', '/events/spring-showcase-2099-aaaaaaaaaaaa/');
-  expect(await cards.nth(1).locator('a').count(), 'only the details link: a javascript: tickets link and a //other-site watch link are dropped').toBe(1);
-  await expect(cards.nth(1).locator('a')).toHaveAttribute('href', '/events/no-flyer-night-bbbbbbbbbbbb/');
+  expect(await cards.nth(1).locator('a:not([role="button"])').count(), 'only the details link (and the calendar button): a javascript: tickets link and a //other-site watch link are dropped').toBe(1);
+  await expect(cards.nth(1).locator('a:not([role="button"])')).toHaveAttribute('href', '/events/no-flyer-night-bbbbbbbbbbbb/');
   // past wall: static events keep their order, the added ones slot in by date, newest first
   const days = await page.locator('#ev-past > li').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.day));
   expect(days.filter(Boolean)).toEqual([...days.filter(Boolean)].sort().reverse());
@@ -38,6 +38,22 @@ test('events from /admin appear: upcoming as cards, past on the flyer wall in da
   await expect(page.locator('#ev-past li[data-day="2025-01-01"] a')).toHaveAttribute('href', '/events/plain-old-show-dddddddddddd/');
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); expect(over).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
+});
+
+test('Add to calendar: an upcoming event downloads an .ics with its date, time and place; past events have no button', async ({ page }, info) => {
+  only(info);
+  await page.route('**/api/events', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, events }) }));
+  await page.route('**/api/flyer**', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
+  await page.goto('/events/');
+  const cards = page.locator('#ev-more .ev-dyn-card');
+  await expect(cards).toHaveCount(2);
+  const [dl] = await Promise.all([page.waitForEvent('download'), cards.nth(0).getByRole('button', { name: 'Add to calendar' }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/\.ics$/);
+  const text = (await (await import('node:fs')).promises.readFile((await dl.path())!, 'utf8'));
+  expect(text).toContain('BEGIN:VCALENDAR'); expect(text).toContain('DTSTART:20990404T190000'); expect(text).toContain('SUMMARY:Spring Showcase <i>2099</i>'); expect(text).toContain('LOCATION:HOME Studios');
+  const [dl2] = await Promise.all([page.waitForEvent('download'), cards.nth(1).getByRole('button', { name: 'Add to calendar' }).click()]);
+  expect(await (await import('node:fs')).promises.readFile((await dl2.path())!, 'utf8')).toContain('DTSTART;VALUE=DATE:20990505');
+  expect(await page.locator('#ev-past').getByText('Add to calendar').count(), 'no button on past events').toBe(0);
 });
 
 test('with no added events (or no database) the page is exactly as before', async ({ page }, info) => {

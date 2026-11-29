@@ -69,7 +69,7 @@ test('a past admin event page has no ticket button but shows the recap and the s
   await expect(page.locator('.evp-btn', { hasText: 'Watch the recap' })).toHaveAttribute('href', 'https://www.youtube.com/watch?v=abc'); await expect(page.locator('.evp-btn', { hasText: 'Watch on this site' })).toHaveAttribute('href', '/cinema');
   await expect(page.locator('#evp-flyer')).toBeHidden(); await expect(page.locator('#evp-note')).toContainText('has passed');
   const bad = await serveEvent(page, ev({ title: 'Bad Links', id: 'c1c2c3c4c5c6', video: 'javascript:alert(1)', watch: '//evil.example', tickets: 'javascript:alert(1)', flyer: '' }));
-  await page.goto(bad); await expect(page.locator('#evp-actions')).toBeHidden(); await expect(page.locator('#evp-note')).toContainText('Instagram');
+  await page.goto(bad); await expect(page.locator('#evp-actions .evp-btn')).toHaveCount(1); await expect(page.locator('#evp-actions .evp-btn')).toHaveText('Add to calendar'); await expect(page.locator('#evp-note')).toContainText('Instagram');   // the unsafe ticket, recap and watch links are all dropped; only the calendar button is left
 });
 
 test('the template page opened directly says the event was not found and stays out of search', async ({ page }, info) => {
