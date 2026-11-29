@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.48 · Nov 29, 2026
+**Deposit when you book.** After you book a consultation on Services, the page now offers the deposit right there: "Hold your date with the $50 deposit" with a card button (your e-mail is filled in) and a link to other ways to pay. The deposit counts toward your total; it is never an extra fee. Services with no deposit (graphic design is paid in full upfront) show no deposit card.
+
 ## 3.47 · Nov 29, 2026
 **Files to review.** For a client project, we can now add a file (a link to a video, photos or a document) for you to review. In your account, each file has **Approve** and **Request changes** (with a note about what to fix). You get an e-mail when a file is ready, and we get one when you answer. The file stays a link to wherever it is stored (Drive, Dropbox, YouTube); nothing is uploaded to this site.
 

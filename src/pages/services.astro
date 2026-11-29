@@ -928,6 +928,24 @@ const SCRIPT_URL = SERVICES_API_URL;
     }, 0);
   }
 
+  function selectionDeposit() {
+    return Object.keys(selected).reduce(function (sum, id) {
+      var s = services.find(function (x) { return x.id === id; });
+      return sum + ((s && computePrice(s, selected[id]).deposit) || 0);
+    }, 0);
+  }
+  // After a call is booked: the deposit is offered right there. It counts toward the total (never extra) and the payment is matched to the
+  // e-mail used for booking (Stripe link, same one as the Support page and Your account).
+  var DEPOSIT_LINK = 'https://buy.stripe.com/fZueVf0nt4Ws4fl7GPd3i01';
+  function depositCard(email) {
+    var dep = selectionDeposit();
+    if (!(dep > 0)) return '';
+    return '<div class="nrn-deposit" id="nrn-deposit"><h3>Hold your date with the $' + dep + ' deposit</h3>' +
+      '<p>It counts toward your total (it is not an extra fee). You can also pay it later from your account, or after we talk. When the card page asks for an amount, enter ' + dep + '.</p>' +
+      '<a class="nrn-deposit-btn" id="nrn-deposit-pay" target="_blank" rel="noopener noreferrer" href="' + DEPOSIT_LINK + '?prefilled_email=' + encodeURIComponent(email) + '">Pay $' + dep + ' deposit by card</a> ' +
+      '<a class="nrn-link-btn" href="/support" target="_blank" rel="noopener noreferrer">Other ways to pay</a></div>';
+  }
+
   function renderLoadout() {
     var panel = document.getElementById('nrn-loadout');
     var estimateBox = document.getElementById('nrn-estimate');
@@ -1313,7 +1331,7 @@ const SCRIPT_URL = SERVICES_API_URL;
       if (res.success) {
         document.getElementById('nrn-booking').innerHTML =
           '<div class="nrn-booking-panel"><div id="nrn-book-status">Booked for ' + escapeHtml(res.time) +
-          '. Check your email for the Google Meet link.</div></div>';
+          '. Check your email for the Google Meet link.</div></div>' + depositCard(email);
       } else {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Confirm ' + chosenSlot.label;
@@ -1389,6 +1407,9 @@ const SCRIPT_URL = SERVICES_API_URL;
     margin: 0 auto var(--space-6);
     padding: 0 var(--space-3);
   }
+  .nrn-deposit { margin-top: var(--space-3); padding: var(--space-3); border-radius: 14px; background: #fff; color: #1d1528; border: 1px solid #e4dcef; }
+  .nrn-deposit h3 { margin: 0 0 6px; font-size: 17px; } .nrn-deposit p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: #3d3450; }
+  .nrn-deposit-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #c8175f; color: #fff; font-weight: 700; text-decoration: none; margin-right: 8px; }
   .sv-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
   .sv-main { min-width: 0; }
   .sv-side { min-width: 0; }
