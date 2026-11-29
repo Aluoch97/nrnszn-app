@@ -46,6 +46,7 @@ const backdrop = pastEvents[0]?.img ? `/img/events/${pastEvents[0].img}-480.webp
   </div>
 </Site>
 
+<script is:inline src="/add-to-calendar.js"></script>
 <script is:inline define:vars={{ initial, SHOW_GUIDE_URL, pastDays }}>
   (function () {
     var box = document.getElementById('ev-show');
@@ -126,6 +127,10 @@ const backdrop = pastEvents[0]?.img ? `/img/events/${pastEvents[0].img}-480.webp
         var app = el('a', 'ev-btn ev-btn-alt', 'Show guide & play along');
         app.href = '/play';
         acts.appendChild(app);
+        if (starts && starts > new Date() && window.nrnCal) {
+          var dd = showDay(g.date);
+          acts.appendChild(window.nrnCal.button({ title: 'Certified Lounge', day: dd.getFullYear() + '-' + String(dd.getMonth() + 1).padStart(2, '0') + '-' + String(dd.getDate()).padStart(2, '0'), time: String(g.date).split('\u00b7')[1] || '', where: [g.venue, g.address].filter(Boolean).join(', '), details: 'Renaissance Certified Lounge: a live show with a game you play on your phone. Show guide and play along: ' + location.origin + '/play', url: location.origin + '/events' }, 'ev-btn ev-btn-alt', 'Add to calendar'));
+        }
         card.appendChild(acts);
       }
       if (g.parking) { var know = el('div', 'ev-know'); know.appendChild(el('h3', '', 'Know before you go')); know.appendChild(el('p', '', g.parking)); card.appendChild(know); }
@@ -200,6 +205,8 @@ const backdrop = pastEvents[0]?.img ? `/img/events/${pastEvents[0].img}-480.webp
     function links(e, cls) {
       var box = el('div', cls);
       if (https(e.tickets)) { var t = el('a', 'ev-btn', 'Get tickets'); t.href = e.tickets; t.target = '_blank'; t.rel = 'noopener'; box.appendChild(t); }
+      // Add to calendar (a small .ics made in the page), for events that have not happened yet
+      if (e.day >= today && window.nrnCal) box.appendChild(window.nrnCal.button({ title: e.title, day: e.day, time: e.time, where: e.where, details: e.details, tickets: e.tickets, url: location.origin + pageOf(e) }, 'ev-btn ev-btn-alt', 'Add to calendar'));
       // A YouTube recap is watched on the event's own page; any other link opens in a new tab.
       if (https(e.video)) { var yt = playable(e.video); var v = el('a', 'ev-btn ev-btn-alt', yt ? 'Watch the recap \u2192' : 'Watch the recap \u2197'); v.href = yt ? pageOf(e) + '#recap' : e.video; if (!yt) { v.target = '_blank'; v.rel = 'noopener'; } box.appendChild(v); }
       if (local(e.watch)) { var w = el('a', 'ev-btn ev-btn-alt', 'Watch on this site →'); w.href = e.watch; box.appendChild(w); }

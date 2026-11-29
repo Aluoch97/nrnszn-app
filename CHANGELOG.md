@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.46 · Nov 29, 2026
+**Add to calendar** on events. Upcoming events on the Events page (the next Certified Lounge and any event added in /admin) and each event's own page now have an **Add to calendar** button. It downloads a small calendar file (.ics) with the date, time, place, a link back and a reminder a day before. A time like "7–11 PM" becomes that time; an event with no time is an all-day entry. Nothing is sent anywhere.
+
 ## 3.45 · Nov 29, 2026
 The footer on every page now has a **Give feedback** link to the feedback survey (the same survey CERTIFIED's feedback button opens).
 
