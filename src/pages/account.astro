@@ -212,6 +212,34 @@ const SHOW_NAMES = Object.fromEntries(pastEvents.map((e) => [e.day, e.title]));
         a.target = '_blank'; a.rel = 'noopener noreferrer'; card.appendChild(a);
         const o = el('a', 'btn small', 'Other ways to pay') as HTMLAnchorElement; o.href = '/support'; card.appendChild(o);
       }
+      if ((p.deliverables || []).length) {
+        const sec = el('div', 'files'); sec.appendChild(el('h4', 'sec', 'Files to review'));
+        for (const f of p.deliverables) {
+          const row = el('div', 'file'); row.dataset.state = f.state;
+          const head = el('div', 'file-head'); head.append(el('strong', '', f.title), el('span', 'chip', f.state === 'approved' ? 'Approved' : f.state === 'changes' ? 'Changes requested' : 'Waiting for you')); row.appendChild(head);
+          if (f.note) row.appendChild(el('p', 'small', f.note));
+          if (f.reply) row.appendChild(el('p', 'note', `Your note: ${f.reply}`));
+          const a = el('a', 'btn small', 'Open the file') as HTMLAnchorElement; a.href = f.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; row.appendChild(a);
+          if (f.state !== 'approved') {
+            const msg = el('p', 'error'); msg.setAttribute('role', 'alert');
+            const ta = document.createElement('textarea'); ta.rows = 2; ta.maxLength = 1000; ta.placeholder = 'What should we change? (needed to request changes)'; ta.setAttribute('aria-label', `What to change on ${f.title}`);
+            const send = async (state: string, btn: HTMLButtonElement) => {
+              msg.textContent = ''; btn.disabled = true;
+              try {
+                const r = await fetch('/api/account/deliverable', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: f.id, state, reply: ta.value }) });
+                const j = await r.json().catch(() => ({}));
+                if (!r.ok || !j.ok) { msg.textContent = j.message || 'That did not save. Try again.'; btn.disabled = false; return; }
+                drawProjects(j.projects || []);
+              } catch { msg.textContent = 'Could not reach the site. Check your connection.'; btn.disabled = false; }
+            };
+            const ok = el('button', 'btn small primary', 'Approve') as HTMLButtonElement; ok.type = 'button'; ok.addEventListener('click', () => send('approved', ok));
+            const no = el('button', 'btn small', 'Request changes') as HTMLButtonElement; no.type = 'button'; no.addEventListener('click', () => send('changes', no));
+            const acts = el('div', 'file-acts'); acts.append(ok, no); row.append(ta, acts, msg);
+          }
+          sec.appendChild(row);
+        }
+        card.appendChild(sec);
+      }
       if (p.payments.length) {
         const d = el('details', 'pays'); d.appendChild(el('summary', '', `${p.payments.length} ${p.payments.length === 1 ? 'payment' : 'payments'}`));
         const ul = el('ul'); for (const x of p.payments) ul.appendChild(el('li', '', `${niceDay(x.paidOn)} · ${usd(x.amount)} · ${METHOD[x.method] || x.method}${x.note ? ' · ' + x.note : ''}`)); d.appendChild(ul); card.appendChild(d);
@@ -516,6 +544,11 @@ const SHOW_NAMES = Object.fromEntries(pastEvents.map((e) => [e.day, e.title]));
   .acct .bar { height: 8px; border-radius: 4px; background: #2c2440; overflow: hidden; } .acct .bar i { display: block; height: 100%; background: #3ddc84; }
   .acct .note { margin: var(--space-3) 0 0; white-space: pre-line; overflow-wrap: anywhere; }
   .acct .pays { margin-top: var(--space-3); } .acct .pays summary, .acct .more summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; color: #fff; }
+  .acct .files { margin-top: var(--space-3); display: grid; gap: var(--space-2); } .acct .files .sec { margin: 0; font-size: 15px; }
+  .acct .file { border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 12px; display: grid; gap: 8px; min-width: 0; }
+  .acct .file[data-state='approved'] { border-color: #3fae6a; } .acct .file-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .acct .file textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.25); color: #fff; }
+  .acct .file-acts { display: flex; gap: 8px; flex-wrap: wrap; }
   .acct .pays ul { margin: 0; padding-left: 1.1em; font-size: 14px; color: #cfc7e0; }
   .acct .apps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
   .acct .apps a { display: flex; align-items: center; gap: var(--space-3); min-height: 64px; padding: var(--space-2) var(--space-3); border-radius: 16px; background: #1a1526; border: 1px solid #2e2640; color: #fff; text-decoration: none; }

@@ -179,6 +179,15 @@ import Site from '../layouts/Site.astro';
             <p id="cp-error" class="error" role="alert"></p>
             <div class="actions"><button type="submit" class="btn primary">Save payment</button><button type="button" class="btn" id="cp-cancel">Cancel</button></div>
           </form>
+          <form id="cf-form" class="evform" hidden>
+            <h3 id="cf-title">Add a file to review</h3>
+            <label for="cf-name">File name <span class="hint">(for example Final cut v2)</span></label><input id="cf-name" type="text" maxlength="120" autocomplete="off" required />
+            <label for="cf-link">Link <span class="hint">(starts with https://; a Drive, Dropbox or YouTube link works)</span></label><input id="cf-link" type="url" maxlength="500" autocomplete="off" required />
+            <label for="cf-note">Note for the client <span class="hint">(optional)</span></label><input id="cf-note" type="text" maxlength="1000" autocomplete="off" />
+            <p id="cf-error" class="error" role="alert"></p>
+            <label class="check"><input id="cf-notify" type="checkbox" checked /> E-mail the client that it is ready</label>
+            <div class="actions"><button type="submit" class="btn primary">Save file</button><button type="button" class="btn" id="cf-cancel">Cancel</button></div>
+          </form>
         </div>
       </details>
       <details class="folder" data-folder="submissions">
@@ -627,7 +636,9 @@ import Site from '../layouts/Site.astro';
 
   // ---- clients & projects (accounts database; src/edge/accounts.js) ----------------------------------------------------------------
   type Pay = { id: string; amount: number; method: string; paidOn: string; note: string };
-  type Proj = { id: string; email: string; clientName: string; title: string; service: string; status: string; statusLabel: string; total: number; paid: number; balance: number; due: string; note: string; link: string; hasAccount: boolean; payments: Pay[] };
+  type Proj = { id: string; email: string; clientName: string; title: string; service: string; status: string; statusLabel: string; total: number; paid: number; balance: number; due: string; note: string; link: string; hasAccount: boolean; payments: Pay[]; deliverables: { id: string; title: string; link: string; note: string; state: string; reply: string }[] };
+  let fileFor: Proj | null = null, fileEdit: { id: string } | null = null;
+  const FSTATE: Record<string, string> = { waiting: 'waiting for review', approved: 'approved', changes: 'changes requested' };
   let projects: Proj[] = [], editingP: Proj | null = null, payFor: Proj | null = null;
   const usd = (c: number) => (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   const PMETHOD: Record<string, string> = { stripe: 'Card (Stripe)', 'apple-pay': 'Apple Pay', paypal: 'PayPal', 'cash-app': 'Cash App', venmo: 'Venmo', zelle: 'Zelle', cash: 'Cash', check: 'Check', other: 'Other' };
@@ -643,7 +654,15 @@ import Site from '../layouts/Site.astro';
       n2.textContent = `Total ${usd(p.total)} · Paid ${usd(p.paid)} · Balance ${usd(p.balance)}${p.payments.length ? ' · last paid ' + p.payments[0].paidOn + ' by ' + (PMETHOD[p.payments[0].method] || p.payments[0].method) : ''}`;
       const b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'btn small'; b1.textContent = 'Edit'; b1.setAttribute('aria-label', `Edit ${p.title}`); b1.addEventListener('click', () => openProj(p));
       const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'btn small'; b2.textContent = 'Add payment'; b2.setAttribute('aria-label', `Add a payment to ${p.title}`); b2.addEventListener('click', () => openPay(p));
-      act.append(b1, b2);
+      const b3 = document.createElement('button'); b3.type = 'button'; b3.className = 'btn small'; b3.textContent = 'Add file to review'; b3.setAttribute('aria-label', `Add a file to review on ${p.title}`); b3.addEventListener('click', () => openFile(p, null));
+      act.append(b1, b2, b3);
+      for (const f of p.deliverables || []) {
+        const line = document.createElement('span'); line.className = 'note'; line.textContent = `File: ${f.title}: ${FSTATE[f.state] || f.state}${f.reply ? ' · "' + f.reply + '"' : ''}`; li.insertBefore(line, act);
+        const be = document.createElement('button'); be.type = 'button'; be.className = 'btn small'; be.textContent = `Edit ${f.title}`; be.addEventListener('click', () => openFile(p, f));
+        const bd = document.createElement('button'); bd.type = 'button'; bd.className = 'btn small danger'; bd.textContent = `Remove ${f.title}`;
+        bd.addEventListener('click', async () => { if (!confirm(`Remove the file "${f.title}"?`)) return; await clientPost({ action: 'file-delete', id: f.id }); });
+        act.append(be, bd);
+      }
       for (const x of p.payments) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small danger'; b.textContent = `Remove ${usd(x.amount)} (${x.paidOn})`;
         b.addEventListener('click', async () => { if (!confirm(`Remove the ${usd(x.amount)} payment from ${x.paidOn}?`)) return; await clientPost({ action: 'client-pay-delete', id: x.id }); });
@@ -750,6 +769,18 @@ import Site from '../layouts/Site.astro';
     $('cp-title').textContent = `Add a payment: ${p.title}`; fld('cp-amount').value = p.balance ? String(p.balance / 100) : ''; fld('cp-day').value = todayIso(); fld('cp-note').value = '';
     fld('cp-amount').focus();
   }
+  function openFile(p: Proj, f: { id: string; title: string; link: string; note: string } | null) {
+    fileFor = p; fileEdit = f; $('cl-form').hidden = true; $('cp-form').hidden = true; $('cf-form').hidden = false; $('cf-error').textContent = '';
+    $('cf-title').textContent = f ? `Edit file: ${f.title}` : `Add a file to review: ${p.title}`;
+    fld('cf-name').value = f ? f.title : ''; fld('cf-link').value = f ? f.link : ''; fld('cf-note').value = f ? f.note : ''; fld('cf-notify').checked = !f; fld('cf-name').focus();
+  }
+  $('cf-cancel').addEventListener('click', () => { $('cf-form').hidden = true; fileFor = null; fileEdit = null; });
+  $('cf-form').addEventListener('submit', async (e) => {
+    e.preventDefault(); if (!fileFor) return;
+    const file = { id: fileEdit ? fileEdit.id : undefined, projectId: fileFor.id, title: fld('cf-name').value, link: fld('cf-link').value, note: fld('cf-note').value, notify: fld('cf-notify').checked };
+    const j: any = await clientPost({ action: 'file-save', file }, 'cf-error');
+    if (j) { $('cf-form').hidden = true; fileFor = null; fileEdit = null; $('cl-msg').textContent = j.emailed ? 'File saved, and the client was e-mailed.' : 'File saved. The client sees it in their account.'; }
+  });
   $('cl-add').addEventListener('click', () => openProj(null));
   $('cl-cancel').addEventListener('click', closeProj);
   $('cp-cancel').addEventListener('click', () => { $('cp-form').hidden = true; payFor = null; });

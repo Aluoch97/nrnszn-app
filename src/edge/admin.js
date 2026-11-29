@@ -21,13 +21,13 @@
 import { sameToken } from './survey-recap-api.js';
 import { runBackup, backupStatus } from './backup.js';
 import { hasDb } from './db.js';
-import { sendMail, statusEmail } from './client-mail.js';
+import { sendMail, statusEmail, fileEmail } from './client-mail.js';
 import { listAll, saveEvent, deleteEvent } from './events.js';
 import { summary } from './analytics.js';
 import { pushStatus, pushSend } from './push.js';
 import { getAutoSettings, setAutoSettings, maybeAuto } from './autopush.js';
 import { allSubmissions } from './submissions.js';
-import { currentAccount, accountsDb, hasAccountsDb, accountsOn, allProjects, saveProject, deleteProject, addPayment, deletePayment } from './accounts.js';
+import { currentAccount, accountsDb, hasAccountsDb, accountsOn, allProjects, saveProject, deleteProject, addPayment, deletePayment, saveDeliverable, deleteDeliverable } from './accounts.js';
 
 const reply = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json;charset=utf-8', 'cache-control': 'no-store' } });
 export const SESSION_MS = 30 * 24 * 3600 * 1000;
@@ -190,12 +190,12 @@ export async function adminPost({ request, env, waitUntil }) {
       return reply(out, out.ok ? 200 : 400);
     } catch (e) { console.error('admin event', e); return reply({ ok: false, message: 'The database did not answer. Try again in a minute.' }, 502); }
   }
-  if (body && ['client-save', 'client-delete', 'client-pay', 'client-pay-delete'].includes(body.action)) {
+  if (body && ['client-save', 'client-delete', 'client-pay', 'client-pay-delete', 'file-save', 'file-delete'].includes(body.action)) {
     if (!hasAccountsDb(env)) return reply({ ok: false, result: 'no-db', message: 'The accounts database is not connected yet (see docs/accounts-setup.md).' }, 503);
     try {
       const db = await accountsDb(env), a = body.action;
       const before = a === 'client-save' && body.project && body.project.id ? await db.prepare('SELECT status FROM client_projects WHERE id = ?').bind(String(body.project.id)).first() : null;
-      const out = a === 'client-save' ? await saveProject(db, body.project) : a === 'client-delete' ? await deleteProject(db, body.id) : a === 'client-pay' ? await addPayment(db, body.payment) : await deletePayment(db, body.id);
+      const out = a === 'client-save' ? await saveProject(db, body.project) : a === 'client-delete' ? await deleteProject(db, body.id) : a === 'client-pay' ? await addPayment(db, body.payment) : a === 'file-save' ? await saveDeliverable(db, body.file) : a === 'file-delete' ? await deleteDeliverable(db, body.id) : await deletePayment(db, body.id);
       // A new project, or a status change, e-mails the client what it means (unless "E-mail the client" was turned off).
       if (a === 'client-save' && out.ok && body.project.notify !== false && (!before || before.status !== body.project.status)) {
         const row = await db.prepare('SELECT * FROM client_projects WHERE id = ?').bind(out.id).first();
@@ -204,6 +204,11 @@ export async function adminPost({ request, env, waitUntil }) {
           const r = await sendMail(env, row.email, statusEmail({ status: row.status, title: row.title, clientName: row.client_name, due: row.due, note: row.note, link: row.link, totalCents: row.total_cents, balanceCents: Math.max(0, row.total_cents - Number(paid && paid.n || 0)) }));
           out.emailed = r.sent; if (!r.sent) out.emailNote = r.reason;
         }
+      }
+      // A NEW file to review e-mails the client (unless "E-mail the client" was turned off).
+      if (a === 'file-save' && out.ok && !body.file.id && body.file.notify !== false) {
+        const row = await db.prepare('SELECT email, client_name, title FROM client_projects WHERE id = ?').bind(String(body.file.projectId)).first();
+        if (row) { const r = await sendMail(env, row.email, fileEmail({ clientName: row.client_name, projectTitle: row.title, title: body.file.title, note: body.file.note })); out.emailed = r.sent; if (!r.sent) out.emailNote = r.reason; }
       }
       return reply(out, out.ok ? 200 : 400);
     } catch (e) { console.error('admin client', e); return reply({ ok: false, message: 'The database did not answer. Try again in a minute.' }, 502); }

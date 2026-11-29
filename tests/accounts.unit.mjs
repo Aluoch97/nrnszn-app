@@ -404,3 +404,40 @@ test('"Download my data": only the signed-in person, only from this site, only t
   for (const secret of ['theirs', 'other@x.co', 'someone-else', 'NRN_ACCOUNT_SECRET']) assert.ok(!text.includes(secret), 'must not contain: ' + secret);
   assert.ok(!/token|password|secret/i.test(Object.keys(d.account).join(',')), 'the account block has no credential fields');
 });
+
+test('files to review: Nick adds a link, only the owner of the project can approve or ask for changes, and Nick is e-mailed', async () => {
+  const g = await googleKit(), { call, env, mails } = setup(); env.__googleCerts = g.certs; env.LEADS_NOTIFY_EMAIL = 'nick@example.com';
+  const { saveDeliverable, deleteDeliverable } = await import('../src/edge/accounts.js');
+  const db = await accountsDb(env);
+  const proj = await saveProject(db, { email: 'fan@example.com', clientName: 'Fan One', title: 'Music video', total: 500 });
+  assert.equal((await saveDeliverable(db, { projectId: 'missing', title: 'x', link: 'https://a.co' })).ok, false);
+  assert.equal((await saveDeliverable(db, { projectId: proj.id, title: '', link: 'https://a.co' })).ok, false);
+  assert.equal((await saveDeliverable(db, { projectId: proj.id, title: 'Cut', link: 'javascript:alert(1)' })).ok, false);
+  assert.equal((await saveDeliverable(db, { projectId: proj.id, title: 'Cut', link: 'http://a.co' })).ok, false, 'https only');
+  const f = await saveDeliverable(db, { projectId: proj.id, title: '<b>Final cut v1</b>', link: 'https://drive.google.com/x', note: 'Watch the intro' });
+  assert.equal(f.ok, true);
+  const signIn = async (email) => pair(cookieOf(await call('google', { method: 'POST', body: { credential: await g.token(good({ email })) } })));
+  const mine = await signIn('fan@example.com'), other = await signIn('stranger@example.com');
+  const answer = (cookie, body, origin) => call('deliverable', { method: 'POST', cookie, body, origin });
+  assert.equal((await answer(null, { id: f.id, state: 'approved' })).status, 401);
+  assert.equal((await answer(other, { id: f.id, state: 'approved' })).status, 404, 'not their file');
+  assert.equal((await answer(mine, { id: f.id, state: 'approved' }, 'https://evil.example')).status, 403, 'another site cannot answer');
+  const noNote = await answer(mine, { id: f.id, state: 'changes', reply: '' });
+  assert.equal(noNote.status, 400);
+  mails.length = 0;
+  const ch = await answer(mine, { id: f.id, state: 'changes', reply: 'Make the logo bigger' });
+  assert.equal(ch.status, 200);
+  let shown = (await ch.json()).projects[0].deliverables[0];
+  assert.equal(shown.state, 'changes'); assert.equal(shown.reply, 'Make the logo bigger');
+  assert.equal(mails.length, 1); assert.deepEqual(mails[0].to, ['nick@example.com']);
+  assert.ok(mails[0].html.includes('&lt;b&gt;Final cut v1&lt;/b&gt;') && !mails[0].html.includes('<b>Final cut'), 'text typed by people is escaped in the e-mail');
+  assert.ok(mails[0].html.includes('Make the logo bigger'));
+  // editing the link puts it back to "waiting"
+  await saveDeliverable(db, { id: f.id, projectId: proj.id, title: 'Final cut v2', link: 'https://drive.google.com/y' });
+  assert.equal((await projectsFor(db, 'fan@example.com'))[0].deliverables[0].state, 'waiting');
+  const ap = await (await answer(mine, { id: f.id, state: 'approved' })).json();
+  assert.equal(ap.projects[0].deliverables[0].state, 'approved');
+  assert.equal((await allProjects(db)).projects[0].deliverables.length, 1, 'the owner view lists it too');
+  await deleteDeliverable(db, f.id);
+  assert.equal((await projectsFor(db, 'fan@example.com'))[0].deliverables.length, 0);
+});
