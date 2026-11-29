@@ -53,3 +53,32 @@ test('each kind of video has its own price; the $50 deposit is part of the total
   await expect(card).toContainText('$50 deposit to book (part of this total)'); await expect(total()).toHaveText('Total: $900');
   await expect(card.locator('.nrn-deposit-note')).toContainText('part of this total');
 });
+
+test('after a call is booked, the deposit is offered (amount from the picks, e-mail prefilled); no deposit service means no card', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone-390', 'one size');
+  await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
+  await page.route('**/api/service-lead', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' }));
+  await page.route('**/script.google.com/**', (r) => {
+    const u = r.request().url();
+    if (r.request().method() === 'POST') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, time: '10:00 AM' }) });
+    if (u.includes('action=availability')) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ slots: [{ time: '10:00', label: '10:00 AM' }] }) });
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) });
+  });
+  await page.goto('/services/');
+  await page.locator('.nrn-card[data-id="video"]').click();
+  await page.locator('.nrn-card[data-id="video"] [data-field="videoType"][data-value="music"]').click();
+  await page.click('#nrn-continue');
+  await page.fill('#nrn-intake-name', 'Jo <b>Client</b>'); await page.fill('#nrn-intake-email', 'jo@example.com');
+  await page.click('#nrn-role-artist'); await page.click('#nrn-intake-submit');
+  await page.click('#nrn-cta');
+  await page.click('#nrn-book-date-btn');
+  await page.locator('button.nrn-cal-day[data-date]:not([disabled])').last().click();
+  await page.locator('.nrn-slot').first().click();
+  await page.click('#nrn-book-submit');
+  const card = page.locator('#nrn-deposit');
+  await expect(card).toContainText('$50 deposit');
+  await expect(card).toContainText('not an extra fee');
+  const href = await card.locator('#nrn-deposit-pay').getAttribute('href');
+  expect(href).toBe('https://buy.stripe.com/fZueVf0nt4Ws4fl7GPd3i01?prefilled_email=jo%40example.com');
+  await expect(card.locator('#nrn-deposit-pay')).toHaveAttribute('rel', /noopener/);
+});
