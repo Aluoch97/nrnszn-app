@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.45 · Nov 29, 2026
+The footer on every page now has a **Give feedback** link to the feedback survey (the same survey CERTIFIED's feedback button opens).
+
 ## 3.44 · Nov 28, 2026
 Small fixes from the full check: "See all payment options" on About is easier to tap, and the Privacy, Terms, Install and Media pages have fuller descriptions for search results and link previews.
 
