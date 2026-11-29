@@ -131,3 +131,16 @@ export function statusEmail(p) {
     footnote: 'You can follow every project at nrnszn.com/account (sign in with this e-mail address). Reply to this e-mail to reach us.',
   });
 }
+
+// ---- 5. a file is ready to review (Nov 29, 2026) --------------------------------------------------------------------------------
+export function fileEmail(p) {
+  return branded({
+    subject: `A file is ready for your review: ${one(p.title, 80)} · NuRenaissance Media`,
+    preheader: 'Take a look and approve it or ask for changes.',
+    heading: 'A file is ready for your review',
+    paragraphs: [`Hi ${one(p.clientName, 60).split(' ')[0] || 'there'},`, `We added "${one(p.title, 120)}" to your project "${one(p.projectTitle, 120)}". Open your account to watch or download it, then approve it or tell us what to change. Two rounds of changes are included.`],
+    rows: p.note ? [['Note from us', String(p.note).slice(0, 1000)]] : [],
+    button: { label: 'Review it', url: `${SITE}/account` },
+    footnote: 'Sign in at nrnszn.com/account with this e-mail address. Reply to this e-mail to reach us.',
+  });
+}

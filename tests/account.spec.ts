@@ -5,8 +5,8 @@ import AxeBuilder from '@axe-core/playwright';
 const only = (info: { project: { name: string } }) => test.skip(info.project.name !== 'phone-320' && info.project.name !== 'phone-390' && info.project.name !== 'desktop-1280', 'two phones and one desktop size');
 const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
 const PROJECTS = [
-  { id: 'a1', title: 'Music video: <b>SIN CITY</b>', service: 'Music video', status: 'in-progress', statusLabel: 'In progress', total: 120000, paid: 40000, balance: 80000, due: '2026-12-15', note: 'Rough cut next week.', link: 'https://drive.google.com/x', payments: [{ id: 'p1', amount: 40000, method: 'cash-app', paidOn: '2026-11-02', note: 'Deposit' }] },
-  { id: 'a2', title: 'Event photos', service: 'Photography', status: 'done', statusLabel: 'Done', total: 30000, paid: 30000, balance: 0, due: '', note: '', link: '', payments: [] },
+  { id: 'a1', title: 'Music video: <b>SIN CITY</b>', service: 'Music video', status: 'in-progress', statusLabel: 'In progress', total: 120000, paid: 40000, balance: 80000, due: '2026-12-15', note: 'Rough cut next week.', link: 'https://drive.google.com/x', payments: [{ id: 'p1', amount: 40000, method: 'cash-app', paidOn: '2026-11-02', note: 'Deposit' }], deliverables: [{ id: 'f1', title: 'Final cut <i>v1</i>', link: 'https://drive.google.com/f1', note: 'Watch the intro', state: 'waiting', reply: '', at: 1 }] },
+  { id: 'a2', title: 'Event photos', service: 'Photography', status: 'done', statusLabel: 'Done', total: 30000, paid: 30000, balance: 0, due: '', note: '', link: '', payments: [], deliverables: [] },
 ];
 
 const SAVED = { directory: [{ kind: 'listing', id: 'abc-1', title: 'Open mic at Jo\'s', url: '', at: Date.UTC(2026, 10, 4) }] };
@@ -25,6 +25,11 @@ async function fake(page: Page, opts: { on?: boolean; user?: boolean; email?: bo
     if (path === 'avatar' && req.method() === 'GET') return route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(PNG, 'base64') });
     if (path === 'avatar') { const b = JSON.parse(req.postData() || '{}'); state.pics.push(b); state.avatar = b.image ? 1700000000000 : null; return route.fulfill(json({ ok: true, avatar: state.avatar })); }
     if (path === 'luoh-delete') { state.unsaved.push({ luoh: JSON.parse(req.postData() || '{}').id }); return route.fulfill(json({ ok: true, luoh: { count: 1, recent: [LUOH.recent[1]] } })); }
+    if (path === 'deliverable') {
+      const b = JSON.parse(req.postData() || '{}'); state.unsaved.push({ deliverable: b });
+      if (b.state === 'changes' && !b.reply) return route.fulfill(json({ ok: false, message: 'Tell us what to change so we can fix it.' }, 400));
+      return route.fulfill(json({ ok: true, state: b.state, projects: [{ ...PROJECTS[0], deliverables: [{ ...PROJECTS[0].deliverables[0], state: b.state, reply: b.reply || '' }] }, PROJECTS[1]] }));
+    }
     if (path === 'passport') return route.fulfill(json({ ok: true, linked: true, stamps: [{ day: '2025-04-26', method: 'game' }, { day: '2025-11-08', method: 'door' }], today: null }));
     if (path === 'listings') return route.fulfill(json({ ok: true, listings: [{ title: 'Jo: <b>Live</b> set', kind: 'Show', status: 'Live', sent: '2026-11-05T12:00:00Z' }, { title: 'New studio', kind: 'Feature', status: 'Waiting for review', sent: '2026-11-20T12:00:00Z' }] }));
     if (path === 'saved') { state.unsaved.push(JSON.parse(req.postData() || '{}')); return route.fulfill(json({ ok: true, on: false })); }
@@ -70,7 +75,7 @@ test('signed in: name, projects with total / paid / balance (drawn as text), the
   const cards = page.locator('.proj'); await expect(cards).toHaveCount(2);
   await expect(cards.first().locator('h3')).toHaveText('Music video: <b>SIN CITY</b>');   // text, not HTML
   await expect(cards.first().locator('.nums')).toContainText('$1,200'); await expect(cards.first().locator('.nums')).toContainText('$400'); await expect(cards.first().locator('.owe dd')).toHaveText('$800');
-  await expect(cards.first().locator('.chip')).toHaveText('In progress');
+  await expect(cards.first().locator('.proj-top .chip')).toHaveText('In progress');
   await expect(cards.first().locator('a', { hasText: 'Open the files' })).toHaveAttribute('rel', /noopener/);
   await expect(cards.nth(1).locator('a', { hasText: 'Pay by card' })).toHaveCount(0);
   const pay = cards.first().locator('a', { hasText: 'Pay by card' });
@@ -189,4 +194,23 @@ test('Account settings: Download my data saves one JSON file with the account de
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const serious = (await new AxeBuilder({ page }).include('.acct').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(serious.map((v) => v.id)).toEqual([]);
+});
+
+test('signed in: files to review can be opened, approved, or sent back with a note (drawn as text)', async ({ page }, info) => {
+  only(info); const st = await fake(page, { user: true });
+  await page.goto('/account/#nrn');
+  const file = page.locator('.file').first();
+  await expect(file.locator('strong')).toHaveText('Final cut <i>v1</i>');
+  await expect(file.locator('.chip')).toHaveText('Waiting for you');
+  await expect(file.locator('a', { hasText: 'Open the file' })).toHaveAttribute('rel', /noopener/);
+  await file.getByRole('button', { name: 'Request changes' }).click();
+  await expect(file.locator('.error')).toHaveText('Tell us what to change so we can fix it.');
+  await file.locator('textarea').fill('Bigger logo');
+  await file.getByRole('button', { name: 'Request changes' }).click();
+  await expect(page.locator('.file').first().locator('.chip')).toHaveText('Changes requested');
+  await expect(page.locator('.file').first()).toContainText('Your note: Bigger logo');
+  await page.locator('.file').first().getByRole('button', { name: 'Approve' }).click();
+  await expect(page.locator('.file').first().locator('.chip')).toHaveText('Approved');
+  await expect(page.locator('.file').first().getByRole('button', { name: 'Approve' })).toHaveCount(0);
+  expect(st.unsaved.filter((x: any) => x.deliverable).map((x: any) => x.deliverable.state)).toEqual(['changes', 'changes', 'approved']);
 });

@@ -18,6 +18,8 @@
 // verified e-mail) and a one-time e-mail link (30 minutes, stored hashed, through Resend). E-mail is capped so the shared Resend
 // free tier (100 a day, also used by NuDirectory and the newsletters) is never used up by sign-ins: 3 links per address per 10 minutes,
 // LINKS_PER_DAY in total per 24 hours (luoh's links count too, they are in the same table).
+import { branded, sendMail } from './client-mail.js';
+import { NOTIFY_EMAIL } from './survey.js';
 
 export const COOKIE = 'nrn_session';
 export const DAYS = 180;
@@ -52,6 +54,10 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS client_projects_email ON client_projects (email)`,
   `CREATE TABLE IF NOT EXISTS client_payments (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, amount_cents INTEGER NOT NULL, method TEXT NOT NULL DEFAULT 'other', paid_on TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS client_payments_project ON client_payments (project_id)`,
+  // Files to review (Nov 29, 2026): Nick posts a link (Drive, Dropbox, YouTube...) on a project; the client approves it or asks for changes.
+  `CREATE TABLE IF NOT EXISTS client_deliverables (id TEXT PRIMARY KEY, project_id TEXT NOT NULL, title TEXT NOT NULL, link TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT 'waiting',
+    reply TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, responded_at INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS client_deliverables_project ON client_deliverables (project_id)`,
   // Things a person saves in an app (NuDirectory favorites), so they follow the account to any device.
   // Profile pictures (Nov 21, 2026): one small square picture per account, resized on the phone, kept as base64 here.
   `CREATE TABLE IF NOT EXISTS account_avatars (user_id TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
@@ -384,7 +390,7 @@ export async function setSaved(db, userId, x, now = Date.now()) {
 }
 
 // ---- client projects ------------------------------------------------------------------------------------------------------------
-function shapeProjects(rows, pays, { admin = false } = {}) {
+function shapeProjects(rows, pays, { admin = false, files = [] } = {}) {
   const by = new Map(rows.map((p) => [p.id, []]));
   for (const x of pays) if (by.has(x.project_id)) by.get(x.project_id).push({ id: x.id, amount: x.amount_cents, method: x.method, paidOn: x.paid_on, note: x.note });
   return rows.map((p) => {
@@ -392,6 +398,7 @@ function shapeProjects(rows, pays, { admin = false } = {}) {
     return {
       id: p.id, title: p.title, service: p.service, status: p.status, statusLabel: STATUS_LABEL[p.status] || p.status, total: p.total_cents, paid,
       balance: Math.max(0, p.total_cents - paid), due: p.due, note: p.note, link: p.link, updatedAt: p.updated_at, payments,
+      deliverables: files.filter((f) => f.project_id === p.id).sort((a, b) => b.created_at - a.created_at).map((f) => ({ id: f.id, title: f.title, link: f.link, note: f.note, state: f.state, reply: f.reply, at: f.created_at, respondedAt: f.responded_at || null })),
       ...(admin ? { email: p.email, clientName: p.client_name, createdAt: p.created_at } : {}),
     };
   });
@@ -401,12 +408,16 @@ export async function projectsFor(db, email) {
   const rows = (await db.prepare(`SELECT * FROM client_projects WHERE email = ? ORDER BY ${ORDER}`).bind(email).all()).results || [];
   if (!rows.length) return [];
   const pays = (await db.prepare(`SELECT * FROM client_payments WHERE project_id IN (${rows.map(() => '?').join(',')})`).bind(...rows.map((r) => r.id)).all()).results || [];
-  return shapeProjects(rows, pays);
+  return shapeProjects(rows, pays, { files: await filesFor(db, rows.map((r) => r.id)) });
+}
+async function filesFor(db, ids) {
+  if (!ids.length) return [];
+  return (await db.prepare(`SELECT * FROM client_deliverables WHERE project_id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results || [];
 }
 export async function allProjects(db) {
   const rows = (await db.prepare(`SELECT * FROM client_projects ORDER BY ${ORDER}`).all()).results || [];
   const pays = (await db.prepare('SELECT * FROM client_payments').all()).results || [];
-  const list = shapeProjects(rows, pays, { admin: true });
+  const list = shapeProjects(rows, pays, { admin: true, files: (await db.prepare('SELECT * FROM client_deliverables').all()).results || [] });
   const accounts = new Set(((await db.prepare(`SELECT email FROM users WHERE email IN (SELECT email FROM client_projects)`).all()).results || []).map((r) => r.email));
   const open = list.filter((p) => p.status !== 'done' && p.status !== 'cancelled');
   const users = await db.prepare('SELECT COUNT(*) AS n FROM users').first();
@@ -437,7 +448,7 @@ export async function saveProject(db, p, now = Date.now()) {
   return { ok: true, id };
 }
 export async function deleteProject(db, id) {
-  await db.batch([db.prepare('DELETE FROM client_payments WHERE project_id = ?').bind(String(id || '')), db.prepare('DELETE FROM client_projects WHERE id = ?').bind(String(id || ''))]);
+  await db.batch([db.prepare('DELETE FROM client_deliverables WHERE project_id = ?').bind(String(id || '')), db.prepare('DELETE FROM client_payments WHERE project_id = ?').bind(String(id || '')), db.prepare('DELETE FROM client_projects WHERE id = ?').bind(String(id || ''))]);
   return { ok: true };
 }
 export async function addPayment(db, x, now = Date.now()) {
@@ -454,6 +465,44 @@ export async function addPayment(db, x, now = Date.now()) {
   return { ok: true, id };
 }
 export async function deletePayment(db, id) { await db.prepare('DELETE FROM client_payments WHERE id = ?').bind(String(id || '')).run(); return { ok: true }; }
+
+// ---- files to review ------------------------------------------------------------------------------------------------------------
+export const FILE_STATES = ['waiting', 'approved', 'changes'];
+/** Nick adds (or edits) a file for a project to review. https links only. A changed link or note puts it back to "waiting". */
+export async function saveDeliverable(db, x, now = Date.now()) {
+  x = x || {};
+  const p = await db.prepare('SELECT id FROM client_projects WHERE id = ?').bind(String(x.projectId || '')).first();
+  if (!p) return { ok: false, message: 'That project is not there any more. Reload the page.' };
+  const title = text(x.title, 120), link = text(x.link, 500), note = text(x.note, 1000);
+  if (!title) return { ok: false, message: 'Give the file a name, like "Final cut v2".' };
+  if (!link || !httpsOk(link)) return { ok: false, message: 'The link must start with https:// (a Drive, Dropbox or YouTube link works).' };
+  if (x.id) {
+    const r = await db.prepare("UPDATE client_deliverables SET title=?, link=?, note=?, state='waiting', reply='', responded_at=NULL WHERE id=? AND project_id=?").bind(title, link, note, String(x.id), p.id).run();
+    if (!r.meta || !r.meta.changes) return { ok: false, message: 'That file is not there any more. Reload the page.' };
+    await db.prepare('UPDATE client_projects SET updated_at = ? WHERE id = ?').bind(now, p.id).run();
+    return { ok: true, id: String(x.id) };
+  }
+  const n = await db.prepare('SELECT COUNT(*) AS n FROM client_deliverables WHERE project_id = ?').bind(p.id).first();
+  if (Number(n && n.n) >= 30) return { ok: false, message: 'A project can hold up to 30 files. Remove an old one first.' };
+  const id = id12();
+  await db.prepare('INSERT INTO client_deliverables (id, project_id, title, link, note, created_at) VALUES (?,?,?,?,?,?)').bind(id, p.id, title, link, note, now).run();
+  await db.prepare('UPDATE client_projects SET updated_at = ? WHERE id = ?').bind(now, p.id).run();
+  return { ok: true, id, projectId: p.id };
+}
+export async function deleteDeliverable(db, id) { await db.prepare('DELETE FROM client_deliverables WHERE id = ?').bind(String(id || '')).run(); return { ok: true }; }
+/** The signed-in client answers: approve, or ask for changes (with a note). Only their own project's files; only while waiting or re-answering. */
+export async function respondDeliverable(db, user, x, now = Date.now()) {
+  x = x || {};
+  const row = await db.prepare('SELECT d.*, p.email AS owner_email, p.title AS project_title, p.client_name AS client_name FROM client_deliverables d JOIN client_projects p ON p.id = d.project_id WHERE d.id = ?').bind(String(x.id || '')).first();
+  if (!row || String(row.owner_email).toLowerCase() !== String(user.email || '').toLowerCase()) return { ok: false, status: 404, message: 'That file is not on your account.' };
+  const state = x.state === 'approved' ? 'approved' : x.state === 'changes' ? 'changes' : null;
+  if (!state) return { ok: false, status: 400, message: 'Choose Approve or Request changes.' };
+  const reply = text(x.reply, 1000);
+  if (state === 'changes' && !reply) return { ok: false, status: 400, message: 'Tell us what to change so we can fix it.' };
+  await db.prepare('UPDATE client_deliverables SET state=?, reply=?, responded_at=? WHERE id=?').bind(state, state === 'approved' ? reply : reply, now, row.id).run();
+  await db.prepare('UPDATE client_projects SET updated_at = ? WHERE id = ?').bind(now, row.project_id).run();
+  return { ok: true, state, file: { id: row.id, title: row.title, projectTitle: row.project_title, clientName: row.client_name || user.name || '', email: row.owner_email, reply } };
+}
 
 /** Card / Apple Pay payments Stripe reported for this e-mail (src/edge/stripe.js), newest first. */
 export async function paymentsFor(db, email) {
@@ -599,6 +648,20 @@ export async function accountRequest({ request, env, params }) {
       const u = await currentAccount(request, env);
       if (!u) return reply({ ok: false, message: 'Please sign in first.' }, 401);
       return reply({ ok: true, next: safeReturn(body.return) });
+    }
+    if (what === 'deliverable') {   // a client approves a file or asks for changes: this site's own page only (origin checked above)
+      const u = await currentAccount(request, env);
+      if (!u) return reply({ ok: false, message: 'Please sign in first.' }, 401);
+      const out = await respondDeliverable(db, u, body);
+      if (!out.ok) return reply(out, out.status || 400);
+      const f = out.file, ok = out.state === 'approved';
+      const mail = branded({
+        subject: `${f.clientName || f.email} ${ok ? 'approved' : 'asked for changes on'}: ${f.title}`, preheader: f.reply || '', heading: ok ? 'A file was approved' : 'Changes requested',
+        paragraphs: [ok ? `${f.clientName || f.email} approved "${f.title}" on ${f.projectTitle}.` : `${f.clientName || f.email} asked for changes to "${f.title}" on ${f.projectTitle}.`],
+        rows: [['Project', f.projectTitle], ['File', f.title], ...(f.reply ? [[ok ? 'Note' : 'What to change', f.reply]] : [])], button: { label: 'Open Clients & projects', url: `${url.origin}/admin` },
+      });
+      const sent = await sendMail(env, env.LEADS_NOTIFY_EMAIL || env.NOTIFY_EMAIL || NOTIFY_EMAIL, mail);
+      return reply({ ok: true, state: out.state, notified: sent.sent, projects: await projectsFor(db, u.email) });
     }
     // Remove a luoh project saved on the account (the same as Delete in luoh's My projects).
     if (what === 'export') {   // "Download my data": this site's own account page only, never another site's script
