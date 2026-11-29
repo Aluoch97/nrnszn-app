@@ -86,7 +86,7 @@ test('/admin: the Send form shows the numbers, asks first, and sends what was wr
   await page.goto('/admin/'); await page.locator('details[data-folder="push"] summary').evaluate((e) => (e as HTMLElement).click());
   await expect(page.locator('#push-msg')).toContainText('2 phones have notifications on. You have sent 0 of 3');
   await expect(page.locator('#push-send')).toHaveText('Send to 2 phones');
-  await expect(page.locator('[data-auto]')).toHaveCount(5); expect(await page.locator('[data-auto]:checked').count()).toBe(0);
+  await expect(page.locator('[data-auto]')).toHaveCount(6); expect(await page.locator('[data-auto]:checked').count()).toBe(0);
   await page.check('[data-auto="events"]'); await page.check('[data-auto="gallery"]');
   await expect(page.locator('#push-auto-st')).toContainText('On: events'); await expect(page.locator('#push-auto-st')).toContainText('Could not switch on gallery');
   expect(autos.at(-1)).toMatchObject({ events: true, gallery: true }); await expect(page.locator('[data-auto="gallery"]')).not.toBeChecked(); await expect(page.locator('[data-auto="events"]')).toBeChecked();

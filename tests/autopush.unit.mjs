@@ -38,7 +38,7 @@ const ev = (id, title, day = '2026-12-01', where = 'The Hive') => ({ key: id, ti
 
 test('everything is off by default: nothing is sent and nothing remembered', async () => {
   const env = await world();
-  assert.deepEqual(await A.getAutoSettings(env.DB), { events: false, videos: false, services: false, gallery: false, cinema: false });
+  assert.deepEqual(await A.getAutoSettings(env.DB), { events: false, videos: false, services: false, gallery: false, cinema: false, tonight: false });
   assert.equal((await run(env, { events: [ev('a', 'Show')] })).skipped, 'off'); assert.equal(pushed.length, 0);
   assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM push_auto_seen').first()).n, 0);
 });
@@ -130,5 +130,19 @@ test('the admin switches: owner only, saved, shown in the status, and a kind who
   const r = await post({ events: true, services: true });   // events reads our own database; services needs Google, which this test cannot reach
   assert.deepEqual([r.status, r.auto.events, r.auto.services], [200, true, false]);
   const st = await (await adminGet({ request: new Request('https://www.nrnszn.com/api/admin?section=push', { headers: { authorization: 'Bearer ' + token } }), env })).json();
-  assert.deepEqual(st.auto, { events: true, videos: false, services: false, gallery: false, cinema: false });
+  assert.deepEqual(st.auto, { events: true, videos: false, services: false, gallery: false, cinema: false, tonight: false });
+});
+
+test('"Tonight" reminders: only on the day of a published event, only from noon Central, once per event, never for other days or drafts', async () => {
+  const env = await world(); const sources = { ...A.SOURCES };
+  const NOON = Date.UTC(2026, 10, 18, 18, 30), EVENING = Date.UTC(2026, 10, 19, 1, 30);   // 12:30 PM and 7:30 PM Central on Nov 18
+  await A.setAutoSettings(env.DB, { tonight: true }, env, TEN_AM, sources);
+  await saveEvent(env.DB, { title: 'Certified Lounge', day: '2026-11-18', time: '7 PM', where: 'The Basement', published: true }, TEN_AM);
+  await saveEvent(env.DB, { title: 'Tomorrow Show', day: '2026-11-19', published: true }, TEN_AM);
+  await saveEvent(env.DB, { title: 'Secret Draft', day: '2026-11-18', published: false }, TEN_AM);
+  assert.deepEqual((await A.maybeAuto(env, { force: true, now: TEN_AM, sources, fetchFn: globalThis.fetch })).sent, [], 'not before noon');
+  const r = await A.maybeAuto(env, { force: true, now: NOON, sources, fetchFn: globalThis.fetch });
+  assert.deepEqual(r.sent.map((x) => x.kinds), [['tonight']]);
+  const l = (await log(env))[0]; assert.equal(l.title, 'Tonight'); assert.match(l.body, /Certified Lounge · The Basement/); assert.ok(!/Draft|Tomorrow/.test(l.body)); assert.match(l.url, /^\/events\/certified-lounge-[a-z0-9]+\/$/);
+  assert.deepEqual((await A.maybeAuto(env, { force: true, now: EVENING, sources, fetchFn: globalThis.fetch })).sent, [], 'once per event');
 });
