@@ -72,10 +72,10 @@ const press = [
   <div class="page">
     {testimonials.length > 0 && (
       <section aria-labelledby="say-h">
-        <h2 id="say-h" class="band-title">What clients say</h2>
+        <h2 id="say-h" class="band-title">What clients told us</h2>
         <ul class="say">
           {testimonials.map((t) => (
-            <li><blockquote><p>{t.quote}</p><footer><b>{t.name}</b>{t.work && <span>, {t.work}</span>}</footer></blockquote></li>
+            <li><blockquote><p>{t.quote ? `\u201c${t.quote}\u201d` : t.said}</p><footer><b>{t.name}</b>{t.work && <span>, {t.work}</span>}</footer></blockquote></li>
           ))}
         </ul>
       </section>

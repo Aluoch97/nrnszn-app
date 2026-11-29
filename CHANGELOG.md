@@ -5,7 +5,7 @@ The newest version is on top, and it is the number shown in /admin (Account). Th
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
 ## 3.51 · Nov 29, 2026
-**A clearer Home page.** The line under the headline now says plainly what NuRenaissance is: an independent creative studio that makes video, photos and websites, hosts the Renaissance Certified showcases and builds free tools for creatives. There is also a "What clients say" section that appears as soon as real client quotes are added (it stays hidden until then).
+**A clearer Home page.** The line under the headline now says plainly what NuRenaissance is: an independent creative studio that makes video, photos and websites, hosts the Renaissance Certified showcases and builds free tools for creatives. There is also a "What clients told us" section with short write-ups of feedback from three clients (Yonna Jones, Dorian Balis and Foundation Mecca).
 
 ## 3.50 · Nov 29, 2026
 The privacy policy now says what is kept when we share a file with you to review (its name, the link, our note and your answer) and that you get an e-mail when one is ready.
