@@ -5,7 +5,7 @@ The newest version is on top, and it is the number shown in /admin (Account). Th
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
 ## 3.54 · Nov 29, 2026
-Each client comment on the Services page now links to their work: Yonna Jones and Dorian Balis to their websites, Foundation Mecca to the music video we shot. The links open in a new tab.
+Each client comment on the Services page now links to their work: Yonna Jones and Dorian Balis to the websites we built for them, Foundation Mecca to the music video we shot. The links open in a new tab.
 
 ## 3.53 · Nov 29, 2026
 The three client comments on the Services page are now their own words in quotation marks. Each client approved the wording before it went up.

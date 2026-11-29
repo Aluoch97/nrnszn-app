@@ -5,7 +5,7 @@
 //   said  = a short write-up of what a client told us, shown WITHOUT quotation marks (use it if there is no approved wording).
 // The section stays hidden while this list is empty.
 export const testimonials = [
-  { name: 'Yonna Jones', work: 'videos and social media management', quote: 'They made our videos and handled my social media. Very professional and easy to work with.', link: 'https://www.yonnamovement.com', linkLabel: 'Visit yonnamovement.com' },
+  { name: 'Yonna Jones', work: 'videos, social media management and website', quote: 'They made our videos and handled my social media. Very professional and easy to work with.', link: 'https://www.yonnamovement.com', linkLabel: 'Visit yonnamovement.com' },
   { name: 'Dorian Balis', work: 'landing page for his music', quote: 'They built my music landing page, and the process was so simple. I got a great deal for the quality of work.', link: 'https://www.dorianbalis.com', linkLabel: 'Visit dorianbalis.com' },
   { name: 'Foundation Mecca', work: 'music video', quote: 'I was surprised how high quality the video was for such a quick turnaround. Truly professional.', link: 'https://youtu.be/ZvIHhsVKQmA', linkLabel: 'Watch the video' },
 ];
