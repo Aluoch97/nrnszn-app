@@ -1,3 +1,7 @@
+// The city search engines are told (Nov 30, 2026, Nick: "use Nashville, TN"). No street address on purpose.
+// Used on Home (structured data) and Services (text + description). Change it here at the April 2027 move.
+export const place = { city: 'Nashville', region: 'TN' };
+
 // Main-site navigation.
 // Computers: every `nav` link shows in the top bar.
 // Phones: the `tabs` show as an app-style bar along the bottom (five; Home is the bigger,

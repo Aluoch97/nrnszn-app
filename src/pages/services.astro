@@ -3,6 +3,7 @@ import Site from '../layouts/Site.astro';
 import PageHero from '../components/PageHero.astro';
 import { SERVICES_API_URL } from '../data/services.js';
 import { testimonials } from '../data/testimonials.js';
+import { place } from '../data/site.js';
 
 // Ported from the Wix "Service Select Screen" embed. The pricing, booking
 // and intake logic below is unchanged; only the styling and page layout
@@ -12,12 +13,12 @@ const SCRIPT_URL = SERVICES_API_URL;
 ---
 <Site
   title="Services | NuRenaissance"
-  description="Video production, photography, web design, livestream, graphic design and artist management. Live pricing and booking."
+  description={`Video production, photography, web design, livestream, graphic design and artist management in ${place.city}, ${place.region}. Live pricing and booking.`}
 >
   <PageHero
     title="Services"
     kicker="Book NuRenaissance"
-    text="Video, photo, livestream, web, design and artist management. Pick what you need and see the price as you go."
+    text={`Video, photo, livestream, web, design and artist management, based in ${place.city}, ${place.region}. Pick what you need and see the price as you go.`}
     images={[
       { src: '/img/cinema/certified-tour-800.webp', srcset: '/img/cinema/certified-tour-800.webp 800w, /img/cinema/certified-tour.webp 1600w' },
       { src: '/img/home-hero-640.webp', srcset: '/img/home-hero-640.webp 640w, /img/home-hero.webp 1280w' },

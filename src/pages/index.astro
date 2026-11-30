@@ -7,6 +7,8 @@ import VideoCard from '../components/VideoCard.astro';
 import { playlists, playlistUrl } from '../data/portal.js';
 import { getLatestVideos, API_URL } from '../lib/api.js';
 import { pastEvents } from '../data/events.js';
+import { place } from '../data/site.js';
+import { socials } from '../data/portal.js';
 
 const latest = await getLatestVideos();
 // Press (Nov 25, 2026): the three reviews of the same album are one card, so the section isn't the same story three times.
@@ -31,11 +33,27 @@ const press = [
     more: [],
   },
 ];
+// Who the business is, in the form search engines read (schema.org).
+const business = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfessionalService',
+  name: 'NuRenaissance Media',
+  alternateName: 'NuRenaissance',
+  url: 'https://www.nrnszn.com/',
+  logo: 'https://www.nrnszn.com/icons/icon-512.png',
+  image: 'https://www.nrnszn.com/img/share.jpg',
+  description: 'Video, photography, livestreams, web and graphic design and artist management for artists, brands and events.',
+  foundingDate: '2017',
+  address: { '@type': 'PostalAddress', addressLocality: place.city, addressRegion: place.region, addressCountry: 'US' },
+  sameAs: socials.filter((s) => s.icon !== 'web' && s.href.startsWith('https://')).map((s) => s.href),
+};
 ---
 <Site
   title="Home | NuRenaissance"
   description="NuRenaissance Media: video, photography, livestreams, web and graphic design and artist management for artists, brands and events. Home of Renaissance Certified."
 >
+  <script type="application/ld+json" set:html={JSON.stringify(business)} />
+
   <section class="hero">
     <video class="hero-bg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"
       poster="/img/portal-poster-640.webp" width="1280" height="720">

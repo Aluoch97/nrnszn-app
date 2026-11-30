@@ -9,6 +9,13 @@
 /certified-era-two  /play?certified  301
 # Old Wix pages (kept working after the move off Wix)
 /latest  /  301
+# Artist addresses still linked from interviews and social profiles
+/soulnicolas  https://soulnicolas.com/  301
+/soulnicolas/  https://soulnicolas.com/  301
+/nicolassoul  https://soulnicolas.com/  301
+/nicolassoul/  https://soulnicolas.com/  301
+# The old Wix sitemap address (search engines may still ask for it)
+/sitemap.xml  /sitemap-index.xml  301
 # The old link-in-bio page (removed Nov 21, 2026, Nick): the home page has everything it had
 /portal  /  301
 /portal/  /  301

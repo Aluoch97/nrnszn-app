@@ -80,7 +80,7 @@ await (async () => {
       const bad = [[/certified (since|in) 2017/i, 'says Certified since 2017'], [/lorem ipsum|TODO|FIXME|\bundefined\b|\bNaN\b|\[object Object\]/, 'placeholder/garbage text'], [/\$\s?0(\.00)?\b(?! deposit)/, '$0 shown'], [/\s{2,}\./, 'stray space before period']];
       for (const [re, m] of bad) { const x = t.match(re); if (x) note('high', path, `${m}: "${t.slice(Math.max(0, x.index - 40), x.index + 40).replace(/\s+/g, ' ')}"`); }
       const nash = (t.match(/[^.\n]*Nashville[^.\n]*/g) || []);
-      if (nash.length && !/privacy|terms|events\/|about|directory|survey|apps|whats-new/.test(path)) nash.forEach((s) => note('low', path, `Nashville mention: "${s.trim().slice(0, 100)}"`));
+      if (nash.length && !/privacy|terms|services|events\/|about|directory|survey|apps|whats-new/.test(path)) nash.forEach((s) => note('low', path, `Nashville mention: "${s.trim().slice(0, 100)}"`));
       if (/\p{Emoji_Presentation}/u.test(t) && path === '/services/') note('low', path, 'emoji on Services: ' + (t.match(/.{0,20}\p{Emoji_Presentation}.{0,20}/u) || [''])[0]);
     }
     await ctx.close();
