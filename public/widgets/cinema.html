@@ -283,6 +283,10 @@
     transition:transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
   }
   .show-card img{ width:100%; height:100%; object-fit:cover; display:block; }
+  /* YouTube's standard thumbnails (hqdefault/sddefault/0.jpg) are 4:3 pictures with black bars baked in above and below
+     the 16:9 video. In these tall cards they showed as black lines; zooming by 4/3 crops exactly the bars away (Nov 30, 2026, Nick). */
+  .poster-card img[src*="/hqdefault.jpg"], .poster-card img[src*="/sddefault.jpg"], .poster-card img[src*="/0.jpg"],
+  .show-card img[src*="/hqdefault.jpg"], .show-card img[src*="/sddefault.jpg"], .show-card img[src*="/0.jpg"]{ transform:scale(1.334); }
   .show-card:hover, .show-card:focus-visible{
     transform:translateY(-4px); border-color:var(--gold-bright); z-index:2;
     box-shadow:0 14px 28px -10px rgba(0,0,0,0.7), 0 0 22px rgba(108,43,217,0.4);
