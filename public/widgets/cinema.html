@@ -386,6 +386,43 @@
   .lightbox-close:hover, .lightbox-close:focus-visible{ background:var(--purple); border-color:var(--purple); }
   .lightbox-wrap{ position:relative; }
 
+  /* ---------- autoplay: "Up next" + "Are you still watching?" (Nov 30, 2026, Nick: "like Netflix") ---------- */
+  .upnext{
+    position:absolute; inset:0; z-index:2; display:flex; align-items:center; justify-content:center; padding:16px;
+    background:linear-gradient(180deg, rgba(6,4,12,0.55), rgba(6,4,12,0.92));
+  }
+  .upnext[hidden]{ display:none; }
+  .upnext-card{ display:flex; gap:14px; align-items:center; max-width:520px; width:100%; }
+  .upnext-thumb{ position:relative; flex-shrink:0; width:clamp(96px, 30%, 180px); aspect-ratio:16/9; border-radius:4px; overflow:hidden; background:#000; border:1px solid rgba(243,234,217,0.2); }
+  .upnext-thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .upnext-text{ min-width:0; flex:1; }
+  .upnext-kicker{ margin:0 0 4px; font-size:12px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--gold-bright); }
+  .upnext-title{
+    margin:0 0 10px; font-family:'Big Shoulders Display', sans-serif; font-weight:800; font-size:clamp(16px, 4.4vw, 22px);
+    text-transform:uppercase; line-height:1.1; color:var(--cream);
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .upnext-actions{ display:flex; flex-wrap:wrap; gap:8px; }
+  .upnext-btn{
+    min-height:40px; padding:0 14px; border-radius:3px; font:inherit; font-size:14px; font-weight:700; cursor:pointer;
+    border:1px solid rgba(243,234,217,0.4); background:transparent; color:var(--cream);
+  }
+  .upnext-btn.main{ background:var(--purple); border-color:var(--purple); }
+  .upnext-btn:hover, .upnext-btn:focus-visible{ border-color:var(--gold-bright); }
+  .upnext-btn:focus-visible{ outline:3px solid var(--focus); outline-offset:2px; }
+  .upnext.ask .upnext-thumb{ display:none; }
+  .upnext.ask .upnext-card{ flex-direction:column; text-align:center; }
+  .upnext.ask .upnext-actions{ justify-content:center; }
+  /* the question has its own "I'm done" (closes), so the round close button steps aside instead of covering the words */
+  .lightbox-wrap:has(.upnext.ask:not([hidden])) .lightbox-close{ display:none; }
+  .lightbox-episodes-top{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; }
+  .lightbox-episodes-top .lightbox-episodes-heading{ margin:0; }
+  .autoplay-toggle{ display:inline-flex; align-items:center; gap:8px; min-height:32px; font-size:13px; color:var(--muted); cursor:pointer; }
+  .autoplay-toggle input{ width:18px; height:18px; accent-color:var(--purple); cursor:pointer; margin:0; }
+  @media (max-width: 420px){
+    .upnext-thumb{ display:none; }
+  }
+
   @media (max-width: 420px){
     .lightbox-links{ flex-direction:column; }
     .link-btn{ width:100%; }
@@ -479,7 +516,21 @@
   <div class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
     <div class="lightbox-wrap">
       <button class="lightbox-close" id="lbClose" aria-label="Close">&times;</button>
-      <div class="lightbox-player"><div id="lbPlayerMount"></div></div>
+      <div class="lightbox-player"><div id="lbPlayerMount"></div>
+        <div class="upnext" id="lbNext" hidden role="dialog" aria-labelledby="lbNextTitle">
+          <div class="upnext-card">
+            <div class="upnext-thumb"><img id="lbNextImg" alt=""></div>
+            <div class="upnext-text">
+              <p class="upnext-kicker" id="lbNextKicker" aria-live="polite"></p>
+              <p class="upnext-title" id="lbNextTitle"></p>
+              <div class="upnext-actions">
+                <button type="button" class="upnext-btn main" id="lbNextGo"></button>
+                <button type="button" class="upnext-btn" id="lbNextStop"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
     <div class="lightbox-body">
       <span class="lightbox-badge" id="lbBadge" style="display:none;"></span>
@@ -496,7 +547,10 @@
         </a>
       </div>
       <div class="lightbox-episodes" id="lbEpisodes" style="display:none;">
-        <p class="lightbox-episodes-heading">Episodes</p>
+        <div class="lightbox-episodes-top">
+          <p class="lightbox-episodes-heading">Episodes</p>
+          <label class="autoplay-toggle"><input type="checkbox" id="lbAutoplay" checked> Autoplay next</label>
+        </div>
         <div class="episode-list-inline" id="lbEpisodeList"></div>
       </div>
     </div>
@@ -630,7 +684,7 @@
   function toEmbedUrl(url){
     if(!url) return "";
     let m = url.match(/(?:youtu\.be\/|watch\?v=)([\w-]{6,})/);
-    if(m) return "https://www.youtube.com/embed/" + m[1] + "?autoplay=1&rel=0";
+    if(m) return "https://www.youtube.com/embed/" + m[1] + "?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=" + encodeURIComponent(location.origin);
     m = url.match(/[?&]list=([\w-]+)/);
     if(m) return "https://www.youtube.com/embed/videoseries?list=" + m[1] + "&autoplay=1&rel=0";
     return "";
@@ -708,8 +762,11 @@
   // item = the entry currently playing. episodes = full list for a show
   // (most recent plays by default; the rest are listed below, newest first).
   // switching = true when swapping episodes inside an already-open lightbox.
-  function openLightbox(item, episodes, switching){
+  function openLightbox(item, episodes, switching, auto){
     if(!switching) lastFocused = document.activeElement;
+    hideUpNext();
+    if(!auto) autoRuns = 0;          // anything the viewer picks resets "Are you still watching?"
+    lbItem = item; lbEpisodes = episodes || null; endedFor = null;
 
     if(item.badge){ lbBadge.textContent = item.badge; lbBadge.style.display = "inline-block"; }
     else { lbBadge.style.display = "none"; }
@@ -720,9 +777,20 @@
     else { lbImdb.style.display = "none"; }
 
     const embed = toEmbedUrl(item.youtube);
-    lbMount.innerHTML = embed
-      ? `<iframe src="${escapeHtml(embed)}" title="${escapeHtml(item.title)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`
-      : "";
+    const frame = lbMount.querySelector("iframe");
+    const vid = videoIdFor(item.youtube);
+    if(auto && frame && ytReady && vid){
+      // Same player, next video: phones allow it to keep playing because the viewer already started this player.
+      ytCommand("loadVideoById", [vid]);
+      frame.title = item.title;
+    } else {
+      ytReady = false;
+      lbMount.innerHTML = embed
+        ? `<iframe src="${escapeHtml(embed)}" title="${escapeHtml(item.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`
+        : "";
+      const f = lbMount.querySelector("iframe");
+      if(f) f.addEventListener("load", listenToPlayer);
+    }
 
     renderLightboxEpisodes(episodes, item);
 
@@ -756,7 +824,7 @@
 
     episodes.slice().reverse().forEach(ep => {
       const row = document.createElement("div");
-      row.className = "episode-row" + (ep === currentItem ? " active" : "");
+      row.className = "episode-row" + (sameEp(ep, currentItem) ? " active" : "");
       row.tabIndex = 0;
       row.setAttribute("role","button");
       row.setAttribute("aria-label", `Play ${ep.title}`);
@@ -778,7 +846,98 @@
     });
   }
 
+  // ---------- autoplay (Nov 30, 2026, Nick: "go to the next video for every playlist, like Netflix") ----------
+  // The YouTube player tells this page when a video ends (enablejsapi + postMessage, no extra script). Then an
+  // "Up next" card counts down and the next episode in the list (the row BELOW the current one) plays in the same
+  // player. After STILL_WATCHING_AFTER episodes in a row with nobody touching anything, it asks
+  // "Are you still watching?" instead. The switch next to "Episodes" turns it off (kept on this device).
+  const UPNEXT_SECS = 10, STILL_WATCHING_AFTER = 3, AUTOPLAY_KEY = "nrn_cinema_autoplay";
+  const lbNext = document.getElementById("lbNext"), lbNextImg = document.getElementById("lbNextImg");
+  const lbNextKicker = document.getElementById("lbNextKicker"), lbNextTitle = document.getElementById("lbNextTitle");
+  const lbNextGo = document.getElementById("lbNextGo"), lbNextStop = document.getElementById("lbNextStop");
+  const lbAutoplay = document.getElementById("lbAutoplay");
+  let lbItem = null, lbEpisodes = null, ytReady = false, endedFor = null, autoRuns = 0, nextTimer = null, listenTimer = null;
+
+  try { lbAutoplay.checked = localStorage.getItem(AUTOPLAY_KEY) !== "0"; } catch(e){}
+  lbAutoplay.addEventListener("change", ()=>{
+    try { localStorage.setItem(AUTOPLAY_KEY, lbAutoplay.checked ? "1" : "0"); } catch(e){}
+    if(!lbAutoplay.checked) hideUpNext();
+  });
+
+  function sameEp(a, b){ return !!a && !!b && (a === b || (!!a.youtube && a.youtube === b.youtube)); }
+  // The list is drawn last-to-first (see renderLightboxEpisodes), so "next" is the entry before this one.
+  function nextEpisode(){
+    if(!lbEpisodes || lbEpisodes.length < 2) return null;
+    const i = lbEpisodes.findIndex(e => sameEp(e, lbItem));
+    return i > 0 ? lbEpisodes[i - 1] : null;
+  }
+  function ytCommand(func, args){
+    const f = lbMount.querySelector("iframe");
+    if(f && f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ event: "command", func, args: args || [] }), "https://www.youtube.com");
+  }
+  function listenToPlayer(){
+    clearInterval(listenTimer);
+    let tries = 0;
+    const hello = ()=>{
+      const f = lbMount.querySelector("iframe");
+      if(!f || !f.contentWindow || ytReady || ++tries > 15){ clearInterval(listenTimer); return; }
+      f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: "nrn-cinema", channel: "widget" }), "https://www.youtube.com");
+      ytCommand("addEventListener", ["onStateChange"]);
+    };
+    hello(); listenTimer = setInterval(hello, 1000);
+  }
+  window.addEventListener("message", (e)=>{
+    if(e.origin !== "https://www.youtube.com") return;
+    const f = lbMount.querySelector("iframe");
+    if(!f || e.source !== f.contentWindow) return;
+    let d; try { d = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch(err){ return; }
+    if(!d || typeof d !== "object") return;
+    if(d.event === "onReady" || d.event === "initialDelivery" || d.event === "infoDelivery") ytReady = true;
+    const state = d.event === "onStateChange" ? d.info : (d.event === "infoDelivery" && d.info && typeof d.info.playerState === "number" ? d.info.playerState : null);
+    if(state === 1 && !lbNext.hidden && lbNext.dataset.mode === "next") hideUpNext();   // they pressed play again
+    if(state === 0 && endedFor !== lbItem){ endedFor = lbItem; videoEnded(); }
+  });
+  function videoEnded(){
+    if(!lbAutoplay.checked) return;
+    const next = nextEpisode();
+    if(!next) return;
+    if(autoRuns >= STILL_WATCHING_AFTER) askStillWatching(next); else showUpNext(next);
+  }
+  function playNext(next, auto){
+    hideUpNext();
+    if(auto) autoRuns++; else autoRuns = 0;
+    openLightbox(next, lbEpisodes, true, true);
+    if(!auto) autoRuns = 0;
+  }
+  function showUpNext(next){
+    lbNext.dataset.mode = "next"; lbNext.classList.remove("ask");
+    lbNextImg.src = posterImg(next); lbNextTitle.textContent = next.title;
+    lbNextGo.textContent = "Play now"; lbNextStop.textContent = "Cancel";
+    let left = UPNEXT_SECS;
+    const tick = ()=>{ lbNextKicker.textContent = `Up next in ${left}`; };
+    tick(); lbNext.hidden = false;
+    lbNextGo.onclick = ()=> playNext(next, false);
+    lbNextStop.onclick = ()=> hideUpNext();
+    clearInterval(nextTimer);
+    nextTimer = setInterval(()=>{ left--; if(left <= 0) playNext(next, true); else tick(); }, 1000);
+  }
+  function askStillWatching(next){
+    lbNext.dataset.mode = "ask"; lbNext.classList.add("ask");
+    lbNextKicker.textContent = "Are you still watching?";
+    lbNextTitle.textContent = next.title;
+    lbNextGo.textContent = "Continue watching"; lbNextStop.textContent = "I'm done";
+    lbNext.hidden = false;
+    lbNextGo.onclick = ()=> playNext(next, false);
+    lbNextStop.onclick = ()=> closeLightbox();
+    lbNextGo.focus();
+  }
+  function hideUpNext(){
+    clearInterval(nextTimer); nextTimer = null;
+    if(lbNext) { lbNext.hidden = true; lbNext.dataset.mode = ""; }
+  }
+
   function closeLightbox(){
+    hideUpNext(); autoRuns = 0; lbItem = null; lbEpisodes = null; ytReady = false;
     scrim.classList.remove("open");
     document.body.style.overflow = "";
     lbMount.innerHTML = "";
