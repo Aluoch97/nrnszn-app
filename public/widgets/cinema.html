@@ -379,12 +379,14 @@
   .link-btn.imdb:hover{ border-color:var(--gold-bright); color:var(--gold-bright); transform:translateY(-1px); }
 
   .lightbox-close{
-    position:absolute; top:12px; right:12px; z-index:3; width:40px; height:40px; border-radius:50%;
+    position:absolute; top:6px; right:8px; z-index:3; width:40px; height:40px; border-radius:50%;
     background:rgba(10,7,20,0.75); border:1px solid rgba(243,234,217,0.3); color:var(--cream);
     display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:20px; line-height:1;
   }
   .lightbox-close:hover, .lightbox-close:focus-visible{ background:var(--purple); border-color:var(--purple); }
-  .lightbox-wrap{ position:relative; }
+  /* The close button sits in its own bar ABOVE the video (Nov 30, 2026, Nick): over the video it covered YouTube's
+     settings gear on phones, so the quality menu could not be opened. */
+  .lightbox-wrap{ position:relative; padding-top:52px; }
 
   /* ---------- autoplay: "Up next" + "Are you still watching?" (Nov 30, 2026, Nick: "like Netflix") ---------- */
   .upnext{
@@ -413,8 +415,6 @@
   .upnext.ask .upnext-thumb{ display:none; }
   .upnext.ask .upnext-card{ flex-direction:column; text-align:center; }
   .upnext.ask .upnext-actions{ justify-content:center; }
-  /* the question has its own "I'm done" (closes), so the round close button steps aside instead of covering the words */
-  .lightbox-wrap:has(.upnext.ask:not([hidden])) .lightbox-close{ display:none; }
   .lightbox-episodes-top{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; }
   .lightbox-episodes-top .lightbox-episodes-heading{ margin:0; }
   .autoplay-toggle{ display:inline-flex; align-items:center; gap:8px; min-height:32px; font-size:13px; color:var(--muted); cursor:pointer; }

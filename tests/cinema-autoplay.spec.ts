@@ -50,6 +50,9 @@ test('when an episode ends, Up next counts down and plays the next one in the sa
   only(info);
   const player = await open(page);
   expect(player.url()).toContain('enablejsapi=1');
+  // the close button sits above the video, never on it (it used to cover YouTube's settings gear on phones)
+  const close = (await page.locator('#lbClose').boundingBox())!, video = (await page.locator('.lightbox-player iframe').boundingBox())!;
+  expect(close.y + close.height).toBeLessThanOrEqual(video.y + 0.5);
   await finish(player);
   const card = page.locator('#lbNext');
   await expect(card).toBeVisible();
