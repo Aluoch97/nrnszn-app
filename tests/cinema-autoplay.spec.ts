@@ -39,7 +39,10 @@ async function open(page: Page) {
 }
 async function playerFrame(page: Page): Promise<Frame> {
   await expect.poll(() => page.frames().some((f) => f.url().includes('youtube.com/embed/'))).toBe(true);
-  return page.frames().find((f) => f.url().includes('youtube.com/embed/'))!;
+  const f = page.frames().find((f) => f.url().includes('youtube.com/embed/'))!;
+  // the frame can exist a moment before the stand-in player's script has run in it
+  await expect.poll(() => f.evaluate(() => typeof (window as any).finish).catch(() => 'not yet')).toBe('function');
+  return f;
 }
 const finish = (f: Frame) => f.evaluate(() => (window as any).finish());
 
