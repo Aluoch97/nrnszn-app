@@ -72,7 +72,7 @@ await (async () => {
       if (!d.canon && !d.robots.includes('noindex')) note('low', path, 'no canonical');
       if (d.robots.includes('noindex') && pages.includes(path)) note('med', path, 'noindex page is in the sitemap');
       if (!d.foot) note('med', path, 'no footer');
-      if (d.contact && !/^\S+@\S+$/.test(d.contact)) note('med', path, `footer contact "${d.contact}"`);
+      if (d.contact && d.contact !== 'Ask a question') note('med', path, `footer contact "${d.contact}"`);
       if (d.footLinks.length && d.footLinks.some((t) => /your account/i.test(t))) note('med', path, 'footer still has Your account');
       (titles[d.title] ||= []).push(path); (descs[d.desc] ||= []).push(path);
       if (path !== '/nope-404-check/') d.links.forEach((l) => links.add(l.split('#')[0]));

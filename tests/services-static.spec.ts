@@ -18,6 +18,12 @@ test('if the price list cannot load, the written prices stay', async ({ page }) 
   await expect(page.locator('.nrn-static li')).toHaveCount(startingPrices.length);
 });
 
+test('the footer offers Ask a question instead of the written address', async ({ page }) => {
+  await page.goto('/events/');
+  await expect(page.locator('.foot .contact a')).toHaveText('Ask a question');
+  await expect(page.locator('.foot')).not.toContainText('@gmail.com');
+});
+
 test('Home and Services offer Ask a question', async ({ page }) => {
   for (const path of ['/', '/services/']) {
     await page.goto(path);
