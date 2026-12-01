@@ -324,6 +324,8 @@ function buildBookingConfirmationEmail(name, summary, timeLabel, meetLink) {
   lines.push('');
   lines.push('Prices on the site are estimates; your written quote after the call has the final price. A $50 deposit books your date and counts toward the total (non-refundable once work is booked).');
   lines.push('');
+  lines.push('Need to move or cancel the call? Just reply to this e-mail, or change it from the calendar invite. There is no charge.');
+  lines.push('');
   lines.push('Best,');
   lines.push('NuRenaissance Team');
 
@@ -365,6 +367,7 @@ function buildBookingConfirmationHtml(name, summary, timeLabel, meetLink) {
       '<div style="font-size:22px;font-weight:bold;color:#4a2f7a;margin-top:6px;">' + escapeHtml(timeLabel) + '</div>' +
     '</div>' +
     meetButton +
+    '<p style="margin:24px 0 0;font-size:14px;line-height:1.6;color:#6b5b8a;">Need to move or cancel the call? Just reply to this e-mail, or change it from the calendar invite. There is no charge.</p>' +
     '<p style="margin:24px 0 0;font-size:14px;line-height:1.6;color:#6b5b8a;">Prices on the site are estimates; your written quote after the call has the final price. A $50 deposit books your date and counts toward the total (non-refundable once work is booked).</p>' +
     '<p style="margin:28px 0 0;font-size:15px;color:#3d2e57;">Best,<br>NuRenaissance Team</p>' +
   '</div>' +
