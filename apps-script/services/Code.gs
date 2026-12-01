@@ -587,7 +587,7 @@ function buildQuoteInvoiceEmail(name, summary, total, timeLabel) {
     ''
   ]).concat(includedLines.length ? ['What\'s included:', ''].concat(includedLines) : []).concat([
     '',
-    'Let me know if you have any questions or want to adjust anything before we lock in your date.',
+    'Let us know if you have any questions or want to adjust anything before we lock in your date.',
     '',
     'Best,',
     'The NuRenaissance team'
@@ -696,7 +696,7 @@ function buildQuoteInvoiceHtml(name, timeLabel, summary, total, paymentLines, in
       '<a href="https://www.nrnszn.com/support" style="display:inline-block;background:#ffd54a;color:#2b1600;font-weight:bold;font-size:15px;padding:14px 36px;border-radius:6px;text-decoration:none;">Make a Payment</a>' +
     '</div>' +
     includedHtml +
-    '<p style="margin:28px 0 4px;font-size:15px;line-height:1.6;color:#3d2e57;">Let me know if you have any questions or want to adjust anything before we lock in your date.</p>' +
+    '<p style="margin:28px 0 4px;font-size:15px;line-height:1.6;color:#3d2e57;">Let us know if you have any questions or want to adjust anything before we lock in your date.</p>' +
     '<p style="margin:20px 0 0;font-size:15px;color:#3d2e57;">Best,<br>The NuRenaissance team</p>' +
   '</div>' +
   '<div style="background:#f7f3ff;padding:16px 32px;text-align:center;font-size:12px;color:#6b5b8a;">NuRenaissance Media</div>' +
@@ -937,7 +937,7 @@ function buildRecapEmail(title, summaryText, actionItems, meetingUrl) {
   }
 
   lines.push('');
-  lines.push('Let me know if I\'m missing anything, and I\'ll follow up on next steps — including the service agreement and deposit invoice to lock in your date.');
+  lines.push('Let us know if we\'re missing anything, and we\'ll follow up on next steps — including the service agreement and deposit invoice to lock in your date.');
   lines.push('');
   lines.push('Best,');
   lines.push('Nick');
