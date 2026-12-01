@@ -100,6 +100,40 @@ test('a page with a video fades it in over its pictures; a page without one is u
   await expect(page.locator('.ph video.hv')).toHaveCount(0);
 });
 
+test('a page served with its video already in it (Cloudflare) shows that video from the start, without asking for the list', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'phone-390' && info.project.name !== 'desktop-1280', 'one phone and the computer');
+  // the site's service worker would answer the second page itself, past the faked one
+  const context = await browser.newContext({ serviceWorkers: 'block', baseURL: info.project.use.baseURL, viewport: info.project.use.viewport });
+  const page = await context.newPage();
+  const { injectHeroHtml } = await import('../src/edge/hero-inject.js');
+  let listAsked = 0;
+  await page.route('**/api/hero**', (route) => {
+    const file = new URL(route.request().url()).searchParams.get('file');
+    if (!file) { listAsked++; return route.fulfill(json({ on: true, videos: {}, frames: {} })); }
+    if (file.endsWith('.mp4')) return route.fulfill({ status: 200, contentType: 'video/mp4', body: CLIP });
+    if (file.endsWith('.jpg')) return route.fulfill({ status: 200, contentType: 'image/jpeg', body: JPG });
+    return route.fulfill({ status: 404, body: '' });
+  });
+  for (const [path, id, sel] of [['/services/', 'services', '.ph .ph-bg video.hv'], ['/', 'home', '.hero video.hero-bg.hv']] as const) {
+    await page.route(`**${path}`, async (route) => {
+      const res = await route.fetch();
+      const out = injectHeroHtml(await res.text(), id, { v: 'served123', frame: { x: 30, y: 10, z: 1.2 } });
+      return route.fulfill({ response: res, body: out!, headers: { ...res.headers(), 'content-type': 'text/html; charset=utf-8' } });
+    }, { times: 1 });
+    await page.goto(path, { waitUntil: 'commit' });
+    // already in the page as it arrives, before any script has run
+    await page.waitForSelector(sel, { state: 'attached' });
+    const v = page.locator(sel);
+    await expect(v).toHaveCount(1);
+    await expect(v).toHaveAttribute('data-hv', 'served123');
+    await expect(v).toHaveCSS('object-position', '30% 10%');
+    await expect.poll(() => v.evaluate((el: HTMLVideoElement) => !el.paused && el.muted)).toBe(true);
+    if (id === 'home') expect(await page.locator('.hero video.hero-bg:not(.hv)').evaluate((el: HTMLVideoElement) => el.autoplay)).toBe(false);
+  }
+  expect(listAsked).toBe(0);   // nothing had to be looked up
+  await context.close();
+});
+
 test('with less motion asked for, only the still picture shows (nothing plays)', async ({ browser }, info) => {
   test.skip(info.project.name !== 'phone-390', 'one size');
   const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } }); const page = await ctx.newPage();
