@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.65 · Dec 1, 2026
+Terms of Use updated: how we work together (how to reach us, what's included, what we need from you), payments and files, limits on our responsibility, and how disagreements are handled.
+
 ## 3.64 · Dec 1, 2026
 A Support link in the footer of every page, next to About.
 
