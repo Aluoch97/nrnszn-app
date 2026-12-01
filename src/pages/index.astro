@@ -1,4 +1,5 @@
 ---
+import { askHref } from '../data/servicePrices.js';
 // Home: mirrors the NuPortal page from the Wix site. The archway video plays
 // behind the welcome, then the latest interview and music video (from the
 // same playlists and backend the old /portal page used), press.
@@ -67,6 +68,7 @@ const business = {
       <div class="hero-cta">
         <a class="cta cta-main" href="/services">Book a service</a>
         <a class="cta" href="/media">See our work</a>
+        <a class="cta" href={askHref}>Ask a question</a>
       </div>
     </div>
   </section>
