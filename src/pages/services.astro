@@ -2,6 +2,7 @@
 import Site from '../layouts/Site.astro';
 import PageHero from '../components/PageHero.astro';
 import { SERVICES_API_URL } from '../data/services.js';
+import { startingPrices, askHref } from '../data/servicePrices.js';
 import { testimonials } from '../data/testimonials.js';
 import { place } from '../data/site.js';
 
@@ -34,7 +35,7 @@ const SCRIPT_URL = SERVICES_API_URL;
     <noscript>
       <div class="nrn-noscript">
         <h2>NuRenaissance Media</h2>
-        <p>Video production, photography, web design, livestream, graphic design, and artist management services. This page needs JavaScript enabled to show live pricing and booking. Reach out directly at nrnszn.com or via our social links to get a quote.</p>
+        <p>Video production, photography, web design, livestream, graphic design, and artist management services. Turn on JavaScript to pick services and book online, or <a href={askHref}>ask us a question</a>.</p>
       </div>
     </noscript>
 
@@ -43,12 +44,15 @@ const SCRIPT_URL = SERVICES_API_URL;
       <div id="nrn-viewport">
         <div id="nrn-page-services" class="nrn-page">
           <button id="nrn-help-toggle" class="nrn-link-btn" type="button">Not sure what you need?</button>
+          <a class="nrn-ask" href={askHref}>Ask a question</a>
           <div id="nrn-quiz" hidden aria-live="polite"></div>
 
           <h2 class="nrn-step-label">01 · Choose services</h2>
           <div class="nrn-help-text">Tap a service to select it. You can pick more than one — tap it again to remove it.</div>
           <div id="nrn-grid">
-            <div class="nrn-loading">Loading services&hellip;</div>
+            <ul class="nrn-static" aria-label="Services and starting prices">
+              {startingPrices.map((s) => (<li><b>{s.name}</b><span>{s.price}</span></li>))}
+            </ul>
           </div>
           <div id="nrn-bundle" aria-live="polite"></div>
           <div id="nrn-loadout" aria-live="polite"></div>
@@ -219,8 +223,8 @@ const SCRIPT_URL = SERVICES_API_URL;
     })
     .catch(function (err) {
       console.error('NuRenaissance service select load failed', err);
-      document.getElementById('nrn-grid').innerHTML =
-        '<div class="nrn-load-error">Couldn’t load services right now. Refresh the page to try again.</div>';
+      document.getElementById('nrn-grid').insertAdjacentHTML('afterbegin',
+        '<div class="nrn-load-error">Couldn’t load online booking right now. Refresh the page to try again.</div>');
     });
 
   function loadStoredSelection() {
@@ -1502,7 +1506,9 @@ const SCRIPT_URL = SERVICES_API_URL;
   .nrn-quiz-opt:hover { border-color: var(--purple-500); color: var(--purple-700); }
 
   #nrn-grid { display: flex; flex-direction: column; gap: 14px; }
-  .nrn-loading { color: var(--ink-soft); padding: 10px 0; }
+  .nrn-static { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .nrn-static li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; border: 1px solid currentColor; border-radius: 12px; padding: 12px 14px; font-size: 15px; }
+  .nrn-ask { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: -12px 0 12px; font-size: 14px; font-weight: 600; color: inherit; text-decoration: underline; }
   .nrn-load-error { color: #b42318; line-height: 1.5; padding: 10px 0; }
   .nrn-card {
     position: relative; cursor: pointer; display: block; width: 100%; text-align: left;
