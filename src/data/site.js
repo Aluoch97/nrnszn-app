@@ -1,3 +1,7 @@
+// The city search engines are told (Nov 30, 2026, Nick: "use Nashville, TN"). No street address on purpose.
+// Used on Home (structured data) and Services (text + description). Change it here at the April 2027 move.
+export const place = { city: 'Nashville', region: 'TN' };
+
 // Main-site navigation.
 // Computers: every `nav` link shows in the top bar.
 // Phones: the `tabs` show as an app-style bar along the bottom (five; Home is the bigger,
@@ -39,6 +43,7 @@ export const apps = [
 
 export const footer = [
   { label: 'About', href: '/about', main: true },          // main: the bold first row of the footer
+  { label: 'Support', href: '/support', main: true },    // Dec 1, 2026 (Nick): the Pay or support page
   { label: 'Add to Home Screen', href: '/install', main: true },   // Nov 25, 2026 (Nick): took the account's place; the account is the header button
   { label: 'Give feedback', href: '/survey' },   // Nov 29, 2026 (Nick): the same survey CERTIFIED's "Give us feedback" button opens
   { label: 'Privacy policy', href: '/privacy-policy' },

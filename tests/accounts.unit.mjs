@@ -309,6 +309,12 @@ test('NuDirectory My listings goes through this server: cookie + the directory\'
   await call('listings', { method: 'POST', body: { action: 'claim', table: 'shows', id: '00000000-0000-4000-8000-000000000001' }, cookie: c, origin: 'https://directory.nrnszn.com' });
   assert.deepEqual([seen[1].body.action, seen[1].body.table], ['claim', 'shows']);
   assert.equal((await call('listings', { method: 'POST', body: { action: 'drop' }, cookie: c, origin: 'https://directory.nrnszn.com' })).status, 400);
+  // edit / remove (owner changes, Nov Dec 1 2026): passed on with a ticket; edit fields are trimmed to text; the Account page itself may only read
+  await call('listings', { method: 'POST', body: { action: 'edit', table: 'certified', id: '00000000-0000-4000-8000-000000000003', fields: { name: 'New', bad: { x: 1 } } }, cookie: c, origin: 'https://directory.nrnszn.com' });
+  const ed = seen[seen.length - 1].body; assert.equal(ed.action, 'edit'); assert.equal(ed.fields.name, 'New'); assert.equal(typeof ed.fields.bad, 'string'); assert.ok(ed.ticket);
+  await call('listings', { method: 'POST', body: { action: 'remove', table: 'certified', id: '00000000-0000-4000-8000-000000000003' }, cookie: c, origin: 'https://directory.nrnszn.com' });
+  assert.equal(seen[seen.length - 1].body.action, 'remove');
+  assert.equal((await call('listings', { method: 'POST', body: { action: 'remove', table: 'certified', id: 'x' }, cookie: c, origin: 'https://www.nrnszn.com' })).status, 403, 'the Account page cannot change listings');
 });
 
 test('the dashboard: me?projects=1 adds saved items and luoh projects (names only); Passport and My listings are read from the Account page only', async () => {

@@ -3,6 +3,15 @@
 // page stays exactly as built. Anyone who asked for less motion or to save data gets only the still picture.
 export async function heroVideo(bg: HTMLElement | null, page: string, opts: { className: string; replace?: HTMLVideoElement | null } ) {
   if (!bg || !page) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator as any).connection?.saveData;
+  // Usually the video is already in the page (Cloudflare puts it there as the page is served, src/edge/hero-inject.js), so it
+  // shows from the first moment: just look after it. The lookup below is the fallback (local tests, or if that step failed).
+  const served = bg.querySelector<HTMLVideoElement>('video.hv[data-hv]');
+  if (served) {
+    if (still) { served.removeAttribute('autoplay'); served.autoplay = false; served.pause(); }
+    look(bg, served, still, opts);
+    return;
+  }
   let v = '', frame = { x: 50, y: 50, z: 1 };
   try {
     const r = await fetch('/api/hero', { headers: { accept: 'application/json' } });
@@ -13,7 +22,6 @@ export async function heroVideo(bg: HTMLElement | null, page: string, opts: { cl
   } catch { return; }
   if (!v) return;
   const file = (part: string) => `/api/hero?file=${encodeURIComponent(`${page}/${v}/${part}`)}`;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator as any).connection?.saveData;
   const vid = document.createElement('video');
   // iPhones only start a video by themselves when it is muted, inline and says so in its attributes (not just in script).
   vid.className = `${opts.className} hv`;
@@ -29,15 +37,21 @@ export async function heroVideo(bg: HTMLElement | null, page: string, opts: { cl
   for (const [part, media] of [['small.mp4', '(max-width: 760px)'], ['large.mp4', '']]) {
     const s = document.createElement('source'); s.src = file(part); s.type = 'video/mp4'; if (media) s.media = media; vid.appendChild(s);
   }
+  bg.appendChild(vid);
+  if (!still) { vid.setAttribute('autoplay', ''); vid.autoplay = true; }
+  look(bg, vid, still, opts);
+}
+
+// Shows the still picture as soon as it has loaded and keeps nudging the video to play.
+function look(bg: HTMLElement, vid: HTMLVideoElement, still: boolean, opts: { replace?: HTMLVideoElement | null }) {
   // The still picture shows as soon as it has loaded, so the header is right even when the phone will not play videos on its own
   // (iPhone Low Power Mode, data saving, or a refused autoplay); the video then moves on top of it whenever it does start.
   let shown = false;
   const show = () => { if (shown) return; shown = true; bg.dataset.video = 'on'; if (opts.replace) setTimeout(() => opts.replace?.pause(), 1300); };
   const img = new Image(); img.onload = show; img.src = vid.poster;
   vid.addEventListener('playing', () => { show(); bg.dataset.video = 'playing'; });
-  bg.appendChild(vid);
+  if (!vid.paused) { show(); bg.dataset.video = 'playing'; }
   if (still) return;
-  vid.setAttribute('autoplay', ''); vid.autoplay = true;
   const tryPlay = () => { if (vid.paused) vid.play().catch(() => { /* refused for now: the still stays */ }); };
   tryPlay();
   vid.addEventListener('canplay', tryPlay, { once: true });

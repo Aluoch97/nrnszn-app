@@ -72,7 +72,7 @@ await (async () => {
       if (!d.canon && !d.robots.includes('noindex')) note('low', path, 'no canonical');
       if (d.robots.includes('noindex') && pages.includes(path)) note('med', path, 'noindex page is in the sitemap');
       if (!d.foot) note('med', path, 'no footer');
-      if (d.contact && !/^\S+@\S+$/.test(d.contact)) note('med', path, `footer contact "${d.contact}"`);
+      if (d.contact && d.contact !== 'Ask a question') note('med', path, `footer contact "${d.contact}"`);
       if (d.footLinks.length && d.footLinks.some((t) => /your account/i.test(t))) note('med', path, 'footer still has Your account');
       (titles[d.title] ||= []).push(path); (descs[d.desc] ||= []).push(path);
       if (path !== '/nope-404-check/') d.links.forEach((l) => links.add(l.split('#')[0]));
@@ -80,7 +80,7 @@ await (async () => {
       const bad = [[/certified (since|in) 2017/i, 'says Certified since 2017'], [/lorem ipsum|TODO|FIXME|\bundefined\b|\bNaN\b|\[object Object\]/, 'placeholder/garbage text'], [/\$\s?0(\.00)?\b(?! deposit)/, '$0 shown'], [/\s{2,}\./, 'stray space before period']];
       for (const [re, m] of bad) { const x = t.match(re); if (x) note('high', path, `${m}: "${t.slice(Math.max(0, x.index - 40), x.index + 40).replace(/\s+/g, ' ')}"`); }
       const nash = (t.match(/[^.\n]*Nashville[^.\n]*/g) || []);
-      if (nash.length && !/privacy|terms|events\/|about|directory|survey|apps|whats-new/.test(path)) nash.forEach((s) => note('low', path, `Nashville mention: "${s.trim().slice(0, 100)}"`));
+      if (nash.length && !/privacy|terms|services|events\/|about|directory|survey|apps|whats-new/.test(path)) nash.forEach((s) => note('low', path, `Nashville mention: "${s.trim().slice(0, 100)}"`));
       if (/\p{Emoji_Presentation}/u.test(t) && path === '/services/') note('low', path, 'emoji on Services: ' + (t.match(/.{0,20}\p{Emoji_Presentation}.{0,20}/u) || [''])[0]);
     }
     await ctx.close();

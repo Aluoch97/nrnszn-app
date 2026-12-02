@@ -324,6 +324,8 @@ function buildBookingConfirmationEmail(name, summary, timeLabel, meetLink) {
   lines.push('');
   lines.push('Prices on the site are estimates; your written quote after the call has the final price. A $50 deposit books your date and counts toward the total (non-refundable once work is booked).');
   lines.push('');
+  lines.push('Need to move or cancel the call? Just reply to this e-mail, or change it from the calendar invite. There is no charge.');
+  lines.push('');
   lines.push('Best,');
   lines.push('NuRenaissance Team');
 
@@ -365,6 +367,7 @@ function buildBookingConfirmationHtml(name, summary, timeLabel, meetLink) {
       '<div style="font-size:22px;font-weight:bold;color:#4a2f7a;margin-top:6px;">' + escapeHtml(timeLabel) + '</div>' +
     '</div>' +
     meetButton +
+    '<p style="margin:24px 0 0;font-size:14px;line-height:1.6;color:#6b5b8a;">Need to move or cancel the call? Just reply to this e-mail, or change it from the calendar invite. There is no charge.</p>' +
     '<p style="margin:24px 0 0;font-size:14px;line-height:1.6;color:#6b5b8a;">Prices on the site are estimates; your written quote after the call has the final price. A $50 deposit books your date and counts toward the total (non-refundable once work is booked).</p>' +
     '<p style="margin:28px 0 0;font-size:15px;color:#3d2e57;">Best,<br>NuRenaissance Team</p>' +
   '</div>' +
@@ -584,7 +587,7 @@ function buildQuoteInvoiceEmail(name, summary, total, timeLabel) {
     ''
   ]).concat(includedLines.length ? ['What\'s included:', ''].concat(includedLines) : []).concat([
     '',
-    'Let me know if you have any questions or want to adjust anything before we lock in your date.',
+    'Let us know if you have any questions or want to adjust anything before we lock in your date.',
     '',
     'Best,',
     'The NuRenaissance team'
@@ -693,7 +696,7 @@ function buildQuoteInvoiceHtml(name, timeLabel, summary, total, paymentLines, in
       '<a href="https://www.nrnszn.com/support" style="display:inline-block;background:#ffd54a;color:#2b1600;font-weight:bold;font-size:15px;padding:14px 36px;border-radius:6px;text-decoration:none;">Make a Payment</a>' +
     '</div>' +
     includedHtml +
-    '<p style="margin:28px 0 4px;font-size:15px;line-height:1.6;color:#3d2e57;">Let me know if you have any questions or want to adjust anything before we lock in your date.</p>' +
+    '<p style="margin:28px 0 4px;font-size:15px;line-height:1.6;color:#3d2e57;">Let us know if you have any questions or want to adjust anything before we lock in your date.</p>' +
     '<p style="margin:20px 0 0;font-size:15px;color:#3d2e57;">Best,<br>The NuRenaissance team</p>' +
   '</div>' +
   '<div style="background:#f7f3ff;padding:16px 32px;text-align:center;font-size:12px;color:#6b5b8a;">NuRenaissance Media</div>' +
@@ -934,7 +937,7 @@ function buildRecapEmail(title, summaryText, actionItems, meetingUrl) {
   }
 
   lines.push('');
-  lines.push('Let me know if I\'m missing anything, and I\'ll follow up on next steps — including the service agreement and deposit invoice to lock in your date.');
+  lines.push('Let us know if we\'re missing anything, and we\'ll follow up on next steps — including the service agreement and deposit invoice to lock in your date.');
   lines.push('');
   lines.push('Best,');
   lines.push('Nick');

@@ -298,9 +298,11 @@ export const DIRECTORY = 'https://directory.nrnszn.com';
 export const DIRECTORY_FN = 'https://fmyvsejwtmrymyvpjhmc.supabase.co/functions/v1/nu-account';
 export const DIRECTORY_PUBLIC_KEY = 'sb_publishable_xM1xvQQllNzFM7dIBeS3mQ_U6KgDPyL';
 export async function directoryListings(db, env, uid, b) {
-  if (!b || !['mine', 'claim'].includes(b.action)) return { status: 400, body: { ok: false, message: 'Unknown request.' } };
+  if (!b || !['mine', 'claim', 'edit', 'remove'].includes(b.action)) return { status: 400, body: { ok: false, message: 'Unknown request.' } };
   const ticket = await makeTicket(db, uid, DIRECTORY);
-  const body = b.action === 'claim' ? { action: 'claim', ticket, table: String(b.table || ''), id: String(b.id || '') } : { action: 'mine', ticket };
+  const body = b.action === 'claim' || b.action === 'remove' ? { action: b.action, ticket, table: String(b.table || ''), id: String(b.id || '') }
+    : b.action === 'edit' ? { action: 'edit', ticket, table: String(b.table || ''), id: String(b.id || ''), fields: b.fields && typeof b.fields === 'object' && !Array.isArray(b.fields) ? Object.fromEntries(Object.entries(b.fields).slice(0, 10).map(([k, v]) => [String(k).slice(0, 40), String(v ?? '').slice(0, 5100)])) : {} }
+    : { action: 'mine', ticket };
   try {
     const r = await (env.__fetch || fetch)(DIRECTORY_FN, { method: 'POST', headers: { 'content-type': 'application/json', apikey: DIRECTORY_PUBLIC_KEY, origin: DIRECTORY }, body: JSON.stringify(body), signal: AbortSignal.timeout(12000) });
     const j = await r.json().catch(() => null);

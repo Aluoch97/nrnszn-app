@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/api/*", "/events/*", "/", "/services", "/services/", "/events", "/media", "/media/", "/apps", "/apps/", "/about", "/about/", "/support", "/support/"],
+  "exclude": []
+}

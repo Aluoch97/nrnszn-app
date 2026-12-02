@@ -2,7 +2,9 @@
 import Site from '../layouts/Site.astro';
 import PageHero from '../components/PageHero.astro';
 import { SERVICES_API_URL } from '../data/services.js';
+import { startingPrices, askHref } from '../data/servicePrices.js';
 import { testimonials } from '../data/testimonials.js';
+import { place } from '../data/site.js';
 
 // Ported from the Wix "Service Select Screen" embed. The pricing, booking
 // and intake logic below is unchanged; only the styling and page layout
@@ -12,12 +14,12 @@ const SCRIPT_URL = SERVICES_API_URL;
 ---
 <Site
   title="Services | NuRenaissance"
-  description="Video production, photography, web design, livestream, graphic design and artist management. Live pricing and booking."
+  description={`Video production, photography, web design, livestream, graphic design and artist management in ${place.city}, ${place.region}. Live pricing and booking.`}
 >
   <PageHero
     title="Services"
     kicker="Book NuRenaissance"
-    text="Video, photo, livestream, web, design and artist management. Pick what you need and see the price as you go."
+    text={`Video, photo, livestream, web, design and artist management, based in ${place.city}, ${place.region}. Pick what you need and see the price as you go.`}
     images={[
       { src: '/img/cinema/certified-tour-800.webp', srcset: '/img/cinema/certified-tour-800.webp 800w, /img/cinema/certified-tour.webp 1600w' },
       { src: '/img/home-hero-640.webp', srcset: '/img/home-hero-640.webp 640w, /img/home-hero.webp 1280w' },
@@ -33,7 +35,7 @@ const SCRIPT_URL = SERVICES_API_URL;
     <noscript>
       <div class="nrn-noscript">
         <h2>NuRenaissance Media</h2>
-        <p>Video production, photography, web design, livestream, graphic design, and artist management services. This page needs JavaScript enabled to show live pricing and booking. Reach out directly at nrnszn.com or via our social links to get a quote.</p>
+        <p>Video production, photography, web design, livestream, graphic design, and artist management services. Turn on JavaScript to pick services and book online, or <a href={askHref}>ask us a question</a>.</p>
       </div>
     </noscript>
 
@@ -42,12 +44,15 @@ const SCRIPT_URL = SERVICES_API_URL;
       <div id="nrn-viewport">
         <div id="nrn-page-services" class="nrn-page">
           <button id="nrn-help-toggle" class="nrn-link-btn" type="button">Not sure what you need?</button>
+          <a class="nrn-ask" href={askHref}>Ask a question</a>
           <div id="nrn-quiz" hidden aria-live="polite"></div>
 
           <h2 class="nrn-step-label">01 · Choose services</h2>
           <div class="nrn-help-text">Tap a service to select it. You can pick more than one — tap it again to remove it.</div>
           <div id="nrn-grid">
-            <div class="nrn-loading">Loading services&hellip;</div>
+            <ul class="nrn-static" aria-label="Services and starting prices">
+              {startingPrices.map((s) => (<li><b>{s.name}</b><span>{s.price}</span></li>))}
+            </ul>
           </div>
           <div id="nrn-bundle" aria-live="polite"></div>
           <div id="nrn-loadout" aria-live="polite"></div>
@@ -108,6 +113,12 @@ const SCRIPT_URL = SERVICES_API_URL;
           <p>Two rounds of changes on video, interviews, websites and graphic design. More rounds are $75 each for video and interviews, and $50 for websites and design.</p></details>
         <details><summary>Can I edit my website myself?</summary>
           <p>Yes. A custom site comes with a simple editor (included, no extra charge) for your text, photos, prices and posts, and a Wix site can be changed in Wix itself. Your domain and accounts are in your name, so the site is yours. If you would rather we make the edits, there is an optional care plan for $75 a month that you can cancel any time.</p></details>
+        <details><summary>Can I move or cancel my call?</summary>
+          <p>Yes, at no charge. Reply to your confirmation e-mail, or change or decline it from the calendar invite.</p></details>
+        <details><summary>What if I need to move or cancel a booked shoot?</summary>
+          <p>You can move a shoot once at no charge with at least 48 hours' notice; weather and emergencies are always moved free. If you cancel before work starts, we keep the $50 deposit and you owe nothing else. If you cancel after work has started, you pay for the work completed (the deposit counts toward it) and receive those files. If we cancel, you get everything back. Your written quote can set different terms for a project, and then the quote wins. Full wording is in our <a href="/terms">terms</a>.</p></details>
+        <details><summary>Would you rather talk to a person?</summary>
+          <p>You do not have to use the picker. <a class="nrn-inline-link" href={askHref}>Ask a question</a> with what you need and we reply within 2 business days.</p></details>
         <details><summary>How fast will I get it?</summary>
           <p>Photos within 10 business days of full payment (48-hour rush available). Websites within 15 business days of getting your files. Video and design dates are set in your quote. Raw video footage is kept for 30 days after the shoot.</p></details>
       </div>
@@ -214,8 +225,8 @@ const SCRIPT_URL = SERVICES_API_URL;
     })
     .catch(function (err) {
       console.error('NuRenaissance service select load failed', err);
-      document.getElementById('nrn-grid').innerHTML =
-        '<div class="nrn-load-error">Couldn’t load services right now. Refresh the page to try again.</div>';
+      document.getElementById('nrn-grid').insertAdjacentHTML('afterbegin',
+        '<div class="nrn-load-error">Couldn’t load online booking right now. Refresh the page to try again.</div>');
     });
 
   function loadStoredSelection() {
@@ -1497,7 +1508,9 @@ const SCRIPT_URL = SERVICES_API_URL;
   .nrn-quiz-opt:hover { border-color: var(--purple-500); color: var(--purple-700); }
 
   #nrn-grid { display: flex; flex-direction: column; gap: 14px; }
-  .nrn-loading { color: var(--ink-soft); padding: 10px 0; }
+  .nrn-static { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .nrn-static li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; border: 1px solid currentColor; border-radius: 12px; padding: 12px 14px; font-size: 15px; }
+  .nrn-ask { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: -12px 0 12px; font-size: 14px; font-weight: 600; color: inherit; text-decoration: underline; }
   .nrn-load-error { color: #b42318; line-height: 1.5; padding: 10px 0; }
   .nrn-card {
     position: relative; cursor: pointer; display: block; width: 100%; text-align: left;
