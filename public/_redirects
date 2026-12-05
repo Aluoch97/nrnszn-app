@@ -14,6 +14,9 @@
 /soulnicolas/  https://soulnicolas.com/  301
 /nicolassoul  https://soulnicolas.com/  301
 /nicolassoul/  https://soulnicolas.com/  301
+# Soul Vault left the Apps page (Dec 5, 2026, Nick): its old in-site address goes to the site itself
+/vault  https://soulnicolas.com/  301
+/vault/  https://soulnicolas.com/  301
 # The old Wix sitemap address (search engines may still ask for it)
 /sitemap.xml  /sitemap-index.xml  301
 # The old link-in-bio page (removed Nov 21, 2026, Nick): the home page has everything it had
