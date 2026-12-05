@@ -108,7 +108,7 @@ const SCRIPT_URL = SERVICES_API_URL;
         <details><summary>How does the deposit work?</summary>
           <p>A $50 deposit books your date. It counts toward your total (it is not an extra fee) and is non-refundable once work is booked. Graphic design is paid in full upfront instead.</p></details>
         <details><summary>When do I pay the rest?</summary>
-          <p>Video: the shoot fee after the last shoot day, and the edit fee 5 business days after the final draft. Photography, livestream and interviews: before the session. Websites: at launch. Admin packages: as stated in each package.</p></details>
+          <p>Video: the shoot fee after the last shoot day, and the edit fee 5 business days after the final draft. Photography, livestream and interviews: before the session. Music recording: at the session (no deposit). Websites: at launch; web apps: as set in your quote. Admin packages: as stated in each package.</p></details>
         <details><summary>How many changes are included?</summary>
           <p>Two rounds of changes on video, interviews, websites and graphic design. More rounds are $75 each for video and interviews, and $50 for websites and design.</p></details>
         <details><summary>Can I edit my website myself?</summary>
@@ -295,10 +295,16 @@ const SCRIPT_URL = SERVICES_API_URL;
   var WEB_FIRST_PAGE = 350;
   var WIX_FIRST_PAGE = 300, WIX_EXTRA_PAGE = 125;
   var CARE_PLAN_MONTHLY = 75;
+  var WEB_APP_FROM = 1500;   // usual starting point for a web app (shown, never added: apps are quoted on a call)
+  var NO_DEPOSIT_HOURLY = ['recording'];   // Dec 5, 2026: $30/hr music recording is paid at the session, no deposit
   var WEB_KINDS = [
     { value: 'custom', label: 'Custom site + editor', note: 'A fast custom site. You update text, photos and posts yourself with a simple editor (included).' },
-    { value: 'wix', label: 'Wix site', note: 'Built in your own Wix account, so you can redesign and add pages yourself. Wix charges its own monthly plan.' }
+    { value: 'wix', label: 'Wix site', note: 'Built in your own Wix account, so you can redesign and add pages yourself. Wix charges its own monthly plan.' },
+    // Dec 5, 2026 (Nick): web app development joined Web design as a third kind (it used to be its own card).
+    { value: 'app', label: 'Web app or custom tool', note: 'Booking systems, dashboards, member areas, tools. Scoped together on a call; projects usually start at $' + WEB_APP_FROM + '.', quote: true }
   ];
+  // Is this pick priced on a call instead of here? (a custom-quote service, or the web app kind)
+  function isQuote(s, cfg) { return s.pricingModel === 'quote_only' || (s.pricingModel === 'per_page' && !!cfg && cfg.siteKind === 'app'); }
   function webRates(s, kind) { return kind === 'wix' ? { first: WIX_FIRST_PAGE, extra: WIX_EXTRA_PAGE } : { first: WEB_FIRST_PAGE, extra: s.pageRate }; }
   function webPrice(s, pages, kind) { var r = webRates(s, kind); return r.first + r.extra * Math.max(0, pages - 1); }
   var RAISE_THE_BAR_PRICE = 150;   // one mic performance series (Nick, Nov 25, 2026; edited with luoh)
@@ -463,11 +469,12 @@ const SCRIPT_URL = SERVICES_API_URL;
           hBreakdown.push('⚡ Rush delivery (48hr): $' + PHOTO_RUSH_FEE);
         }
       }
-      hBreakdown.push('💳 $' + STANDARD_DEPOSIT + ' deposit to book (part of this total)');
+      var noDeposit = NO_DEPOSIT_HOURLY.indexOf(s.id) !== -1;
+      hBreakdown.push(noDeposit ? '💳 No deposit: paid at the session' : '💳 $' + STANDARD_DEPOSIT + ' deposit to book (part of this total)');
       return {
         total: hTotal,
-        deposit: STANDARD_DEPOSIT,
-        depositCredited: true,
+        deposit: noDeposit ? 0 : STANDARD_DEPOSIT,
+        depositCredited: !noDeposit,
         breakdown: hBreakdown,
         label: cfg.hours + ' hrs'
       };
@@ -530,6 +537,13 @@ const SCRIPT_URL = SERVICES_API_URL;
         depositCredited: depositCredited,
         breakdown: vBreakdown,
         label: editTier.name
+      };
+    }
+    if (s.pricingModel === 'per_page' && cfg.siteKind === 'app') {
+      return {
+        total: 0, deposit: 0, depositCredited: false,
+        breakdown: ['🧩 Web app or custom tool', '💬 Scoped on a free call: what it needs to do, who uses it and when. Projects usually start at $' + WEB_APP_FROM + '.'],
+        label: 'Web app (custom quote)'
       };
     }
     if (s.pricingModel === 'per_page') {
@@ -795,13 +809,15 @@ const SCRIPT_URL = SERVICES_API_URL;
     }
 
     if (s.pricingModel === 'per_page') {
-      var wk = cfg.siteKind === 'wix' ? 'wix' : 'custom', wr = webRates(s, wk);
-      html += '<span class="nrn-config-row"><span class="nrn-config-label">🌐 What kind of site?</span><span class="nrn-tiers-stack">' +
+      var wk = cfg.siteKind === 'wix' ? 'wix' : (cfg.siteKind === 'app' ? 'app' : 'custom'), wr = webRates(s, wk);
+      html += '<span class="nrn-config-row"><span class="nrn-config-label">🌐 What do you need?</span><span class="nrn-tiers-stack">' +
         WEB_KINDS.map(function (k) {
           var on = wk === k.value, r = webRates(s, k.value);
           return '<button type="button" class="nrn-tier' + (on ? ' active' : '') + '" data-service="' + s.id + '" data-field="siteKind" data-value="' + k.value + '" aria-pressed="' + on + '">' +
-            k.label + ' ($' + r.first + ' first page, $' + r.extra + ' each after)<span class="nrn-tier-sub">' + k.note + '</span></button>';
+            k.label + (k.quote ? ' (custom quote)' : ' ($' + r.first + ' first page, $' + r.extra + ' each after)') + '<span class="nrn-tier-sub">' + k.note + '</span></button>';
         }).join('') + '</span></span>';
+    }
+    if (s.pricingModel === 'per_page' && wk !== 'app') {
       html += '<span class="nrn-config-row"><label class="nrn-config-label" for="nrn-pages-' + s.id + '">📄 Pages ($' + wr.first + ' for the first, $' + wr.extra + ' each after)' + (minPages(s) > 1 ? ', at least ' + minPages(s) : '') + '</label>' +
         '<input type="number" id="nrn-pages-' + s.id + '" min="' + minPages(s) + '" step="1" class="nrn-hours-input" data-service="' + s.id + '" data-field="pages" value="' + cfg.pages + '" /></span>';
       html += '<span class="nrn-config-row"><label class="nrn-config-label" for="nrn-webrevisions-' + s.id + '">🔁 Extra revision rounds beyond the 2 free ($' + REVISION_FEE.web + '/round)</label>' +
@@ -814,7 +830,7 @@ const SCRIPT_URL = SERVICES_API_URL;
     }
 
     html += '<span class="nrn-breakdown">' + price.breakdown.join('<br>') + '</span>';
-    if (s.pricingModel !== 'quote_only') {
+    if (!isQuote(s, cfg)) {
       html += '<span class="nrn-config-total">Total: $' + price.total + '</span>';
       if (s.pricingModel === 'hourly_plus_edit' && cfg.videoType !== 'raisethebar') {
         var hp = videoPlan(cfg.videoType);
@@ -857,7 +873,7 @@ const SCRIPT_URL = SERVICES_API_URL;
           if (value === 'recap') cfg.studio = 'standard';
         }
         else if (field === 'studio') cfg.studio = value;
-        else if (field === 'siteKind') cfg.siteKind = value === 'wix' ? 'wix' : 'custom';
+        else if (field === 'siteKind') cfg.siteKind = (value === 'wix' || value === 'app') ? value : 'custom';
         else if (field === 'talent' || field === 'facility' || field === 'whiteLabel' || field === 'rushDelivery' || field === 'vertical' || field === 'carePlan') cfg[field] = !cfg[field];
         saveSelection();
         renderGrid();
@@ -974,7 +990,7 @@ const SCRIPT_URL = SERVICES_API_URL;
     var rows = ids.map(function (id) {
       var s = services.find(function (x) { return x.id === id; });
       var price = computePrice(s, selected[id]);
-      var priceDisplay = s.pricingModel === 'quote_only' ? 'Custom quote' : ('$' + price.total);
+      var priceDisplay = isQuote(s, selected[id]) ? 'Custom quote' : ('$' + price.total);
       var leftLabel = s.pricingModel === 'quote_only' ? s.name : (s.name + ' &mdash; ' + price.label);
       return '<div class="nrn-loadout-row"><span>' + leftLabel + '</span><span>' + priceDisplay + '</span></div>';
     }).join('');
