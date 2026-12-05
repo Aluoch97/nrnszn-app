@@ -1,7 +1,7 @@
 ---
 // Amoré Dear's portfolio (Dec 5, 2026, Nick: the Wix page at /amoredear redirected to her Instagram after the move to Cloudflare).
 // Words from her Wix page and her 2025 actress resume (no phone number here on purpose); headshot taken from that resume.
-// Photos and videos from the old page still to come from Nick.
+// Gallery (public/img/amore/pNN-1000/-480.webp) and her interview videos sent by Nick the same day; Facebook and YouTube links from him.
 import Site from '../layouts/Site.astro';
 
 const bio = [
@@ -32,6 +32,32 @@ const does = [
   { t: 'Interviews & podcasts', d: 'Honest conversations that amplify real voices.' },
   { t: 'Scriptwriting', d: 'Stories that are bold, intentional and rooted in truth.' },
 ];
+const photos = [
+  ['01', 1000, 1333, 'Amoré smiling at a table in warm orange light, in a blue patterned top'],
+  ['02', 1000, 1333, 'Amoré laughing on a staircase under string lights, arms out'],
+  ['03', 1000, 1500, 'Amoré hosting on stage with a microphone, in denim overalls'],
+  ['04', 1000, 750, 'Amoré in a magenta dress on a staircase'],
+  ['05', 1000, 1333, 'Amoré in a magenta dress leaning on a railing'],
+  ['06', 1000, 1330, 'Amoré in a green off-the-shoulder dress by a window, her reflection in the glass'],
+  ['07', 1000, 1330, 'Amoré laughing in a green dress under colourful hanging lights'],
+  ['08', 1000, 1333, 'Amoré sitting on a grey couch in a blue sweater, smiling'],
+  ['09', 1000, 1333, 'Amoré sitting at a bar in a blue patterned top, string lights behind her'],
+  ['10', 1000, 1250, 'Black and white photo of Amoré laughing with her arms out'],
+  ['11', 1000, 667, 'Studio photo of Amoré sitting on the floor in a black leather jacket'],
+  ['12', 1000, 1500, 'Studio photo of Amoré in a black leather jacket with a fleece hood'],
+  ['13', 1000, 1330, 'Amoré twirling a long blue patterned skirt among plants'],
+] as const;
+const videos = [
+  { id: 'FITl3YJtp3g', who: 'Pesotaxin', show: 'New Wav. Interview · Renaissance Certified' },
+  { id: 'njuq0-_SpZY', who: '615.YungManny', show: 'The Godson Interview · Renaissance Certified' },
+  { id: 'IOHhPkulg1I', who: 'Daisha McBride', show: 'Headliners Only · Melodic Convos' },
+];
+const socials = [
+  ['Instagram', 'https://www.instagram.com/raeissa97'],
+  ['IMDb', 'https://www.imdb.com/name/nm14646612/'],
+  ['YouTube', 'https://www.youtube.com/@thatsamore424'],
+  ['Facebook', 'https://www.facebook.com/amore.dear3'],
+];
 const mail = 'mailto:amoredear@gmail.com?subject=Booking%20inquiry%20for%20Amor%C3%A9%20Dear';
 ---
 <Site title="Amoré Dear | NuRenaissance" description="Amoré Dear: actress, host, event coordinator and founder of That's Amoré Productions. Credits, training, press and booking." image="/img/amore-dear-720.webp">
@@ -39,19 +65,37 @@ const mail = 'mailto:amoredear@gmail.com?subject=Booking%20inquiry%20for%20Amor%
     <header class="ad-hero">
       <img class="ad-pic" src="/img/amore-dear-720.webp" srcset="/img/amore-dear-420.webp 420w, /img/amore-dear-720.webp 720w" sizes="(min-width: 760px) 320px, 70vw" width="720" height="1080" alt="Amoré Dear, smiling, in a green top" fetchpriority="high" />
       <div class="ad-intro">
-        <p class="ad-kicker">Actress · Host · Event coordinator</p>
+        <p class="ad-kicker">Actress · Host · Interviewer</p>
         <h1>Amoré Dear</h1>
-        <p class="ad-lede">Film, television, music videos and live shows, from Memphis to Nashville. Founder of That's Amoré Productions.</p>
+        <p class="ad-lede">Actress, screenwriter and interviewer: film, television, music videos and live shows. Founder of That's Amoré Productions (TAP).</p>
         <ul class="ad-stats" aria-label="At a glance">
           <li><b>5′5″</b><span>Height</span></li><li><b>Brown</b><span>Eyes</span></li><li><b>Black</b><span>Hair</span></li>
         </ul>
         <div class="ad-btns">
           <a class="ad-btn ad-btn-main" href={mail}>Book Amoré</a>
-          <a class="ad-btn" href="https://www.imdb.com/name/nm14646612/" target="_blank" rel="noopener noreferrer">IMDb</a>
-          <a class="ad-btn" href="https://www.instagram.com/raeissa97" target="_blank" rel="noopener noreferrer">Instagram</a>
+          {socials.map(([n, h]) => <a class="ad-btn" href={h} target="_blank" rel="noopener noreferrer">{n}</a>)}
         </div>
       </div>
     </header>
+
+    <section class="ad-sec" aria-labelledby="ad-photos">
+      <h2 id="ad-photos">Photos</h2>
+      <ul class="ad-gal">
+        {photos.map(([k, w, h, alt], i) => (
+          <li><button type="button" class="ad-ph" data-ad-photo={i} aria-label={`View larger: ${alt}`}>
+            <img src={`/img/amore/p${k}-480.webp`} srcset={`/img/amore/p${k}-480.webp 480w, /img/amore/p${k}-1000.webp 1000w`} sizes="(min-width: 760px) 300px, 50vw" width={w} height={h} alt={alt} loading="lazy" decoding="async" data-full={`/img/amore/p${k}-1000.webp`} />
+          </button></li>
+        ))}
+      </ul>
+      <dialog class="ad-box" aria-label="Photo">
+        <img alt="" />
+        <div class="ad-box-bar">
+          <button type="button" data-ad-prev aria-label="Previous photo">‹</button>
+          <button type="button" data-ad-close>Close</button>
+          <button type="button" data-ad-next aria-label="Next photo">›</button>
+        </div>
+      </dialog>
+    </section>
 
     <section class="ad-sec" aria-labelledby="ad-about">
       <h2 id="ad-about">About</h2>
@@ -80,14 +124,28 @@ const mail = 'mailto:amoredear@gmail.com?subject=Booking%20inquiry%20for%20Amor%
       <img src="/img/thats-amore-600.webp" srcset="/img/thats-amore-360.webp 360w, /img/thats-amore-600.webp 600w" sizes="(min-width: 760px) 260px, 60vw" width="600" height="600" alt="That's Amoré Productions logo" loading="lazy" />
       <div>
         <h2 id="ad-prod">That's Amoré Productions</h2>
-        <p>Where storytelling meets soul. Bold, thought-provoking stories that address the injustices faced by Black Americans and challenge unrealistic standards placed on Black men and women.</p>
+        <p class="ad-tag">TAP · Where storytelling meets soul</p>
+        <p>That's Amoré Productions exists to tell the truths many are too afraid to speak: bold, thought-provoking stories that address the injustices faced by Black Americans, challenge unrealistic standards placed on Black men and women, and uplift the healing power of self-love. Through authentic storytelling, TAP aims to spark conversations, shift narratives and build community.</p>
         <ul class="ad-does">{does.map((x) => <li><b>{x.t}</b><span>{x.d}</span></li>)}</ul>
-        <p class="ad-dim">Open to collaborations with creatives, producers, directors and fellow actors, in front of the camera or behind it.</p>
+        <p class="ad-dim">Whether you are in front of the camera or behind it, there is a place for you at TAP: actors, videographers, writers and crew who care about meaningful storytelling are welcome.</p>
       </div>
     </section>
 
+    <section class="ad-sec" aria-labelledby="ad-vids">
+      <h2 id="ad-vids">Interviews she hosted</h2>
+      <ul class="ad-vids">
+        {videos.map((v) => (
+          <li><a class="ad-vid" href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener noreferrer" data-yt={v.id}>
+            <span class="ad-thumb"><img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt="" width="480" height="360" loading="lazy" /><span class="ad-play" aria-hidden="true">▶</span></span>
+            <b>{v.who}</b><span>{v.show}</span>
+          </a></li>
+        ))}
+      </ul>
+      <p class="ad-more"><a href="https://www.youtube.com/@thatsamore424" target="_blank" rel="noopener noreferrer">More on her YouTube channel</a></p>
+    </section>
+
     <section class="ad-sec" aria-labelledby="ad-press">
-      <h2 id="ad-press">Interviews</h2>
+      <h2 id="ad-press">In the press</h2>
       <ul class="ad-press">
         {press.map((p) => (<li><a href={p.href} target="_blank" rel="noopener noreferrer"><span>{p.name}</span><b>{p.title}</b></a></li>))}
       </ul>
@@ -100,6 +158,45 @@ const mail = 'mailto:amoredear@gmail.com?subject=Booking%20inquiry%20for%20Amor%
     </section>
   </article>
 </Site>
+
+<script>
+  // Photos: tap a photo to see it large (Close, ‹ ›, arrow keys, swipe). Videos: tap to play right here.
+  const box = document.querySelector<HTMLDialogElement>('.ad-box');
+  const thumbs = [...document.querySelectorAll<HTMLImageElement>('.ad-ph img')];
+  let at = 0;
+  const show = (i: number) => {
+    if (!box) return;
+    at = (i + thumbs.length) % thumbs.length;
+    const big = box.querySelector('img')!;
+    big.src = thumbs[at].dataset.full || thumbs[at].src;
+    big.alt = thumbs[at].alt;
+  };
+  document.querySelectorAll<HTMLButtonElement>('[data-ad-photo]').forEach((b) => b.addEventListener('click', () => {
+    if (!box || typeof box.showModal !== 'function') { window.open(thumbs[+b.dataset.adPhoto!].dataset.full, '_blank'); return; }
+    show(+b.dataset.adPhoto!); box.showModal();
+  }));
+  box?.querySelector('[data-ad-close]')?.addEventListener('click', () => box.close());
+  box?.querySelector('[data-ad-prev]')?.addEventListener('click', () => show(at - 1));
+  box?.querySelector('[data-ad-next]')?.addEventListener('click', () => show(at + 1));
+  box?.addEventListener('click', (e) => { if (e.target === box) box.close(); });
+  box?.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(at - 1); if (e.key === 'ArrowRight') show(at + 1); });
+  let x0 = 0;
+  box?.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  box?.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) show(at + (dx < 0 ? 1 : -1)); });
+
+  document.querySelectorAll<HTMLAnchorElement>('a.ad-vid[data-yt]').forEach((a) => a.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    const f = document.createElement('iframe');
+    f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(a.dataset.yt!)}?autoplay=1&playsinline=1&rel=0`;
+    f.title = a.querySelector('b')?.textContent || 'Interview';
+    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    f.allowFullscreen = true;
+    const t = a.querySelector('.ad-thumb')!;
+    t.replaceChildren(f);
+    t.classList.add('on');
+  }, { once: true }));
+</script>
 
 <style>
   .ad { max-width: 920px; margin: 0 auto; padding: var(--space-5) 16px calc(var(--space-6) * 1.5); color: #efe9f7; }
@@ -147,6 +244,28 @@ const mail = 'mailto:amoredear@gmail.com?subject=Booking%20inquiry%20for%20Amor%
   .ad-press a:hover, .ad-press a:focus-visible { border-color: #f4a261; }
   .ad-press span { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #f4a261; }
   .ad-press b { color: #fff; font-size: 16px; }
+  .ad-gal { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 10px; }
+  @media (min-width: 760px) { .ad-gal { columns: 3; } }
+  .ad-gal li { break-inside: avoid; margin: 0 0 10px; }
+  .ad-ph { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 14px; overflow: hidden; }
+  .ad-ph img { display: block; width: 100%; height: auto; transition: transform 0.3s; }
+  .ad-ph:hover img, .ad-ph:focus-visible img { transform: scale(1.03); }
+  .ad-ph:focus-visible { outline: 3px solid #f4a261; outline-offset: 2px; }
+  .ad-box { max-width: min(96vw, 900px); max-height: 96vh; padding: 0; border: 0; border-radius: 16px; background: #0d0a14; color: #fff; overflow: hidden; }
+  .ad-box::backdrop { background: rgba(5, 3, 10, 0.88); }
+  .ad-box img { display: block; max-width: 100%; max-height: calc(96vh - 64px); margin: 0 auto; object-fit: contain; }
+  .ad-box-bar { display: flex; justify-content: center; gap: 10px; padding: 10px; }
+  .ad-box-bar button { min-width: 44px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid #5b4a7a; background: #1a1526; color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; }
+  .ad-vids { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  @media (min-width: 640px) { .ad-vids { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ad-vids li { min-width: 0; }
+  .ad-vid { display: grid; gap: 4px; text-decoration: none; color: #d9d2e9; font-size: 14px; }
+  .ad-vid b { color: #fff; font-size: 17px; }
+  .ad-thumb { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #1a1526; margin-bottom: 6px; }
+  .ad-thumb img, .ad-thumb iframe { width: 100%; height: 100%; object-fit: cover; border: 0; display: block; }
+  .ad-play { position: absolute; inset: 0; margin: auto; width: 56px; height: 56px; border-radius: 50%; background: #c8175f; color: #fff; display: grid; place-items: center; font-size: 20px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
+  .ad-more { margin: var(--space-3) 0 0; }
+  .ad-more a { display: inline-block; padding: 10px 0; color: #f4a261; font-weight: 700; }
   .ad-book { text-align: center; padding: var(--space-5) var(--space-4); border-radius: 22px; background: #1a1526; border: 1px solid #2a2238; }
   .ad-book p { margin: 0 auto var(--space-3); }
 </style>
