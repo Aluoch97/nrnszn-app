@@ -7,6 +7,7 @@ To release: add a new `## x.y · date` block at the top of this file in the same
 ## 3.73 · Dec 5, 2026
 - www.nrnszn.com/amoredear is Amoré Dear's portfolio page again (it used to jump to her Instagram after the move off Wix): about, credits, training and skills, That's Amoré Productions, her interviews and a booking button.
 - Her page also has a photo gallery (tap a photo to see it large), the interviews she hosted (they play right on the page), and her YouTube and Facebook.
+- Amoré's page: three clips (hosting Renaissance Certified, Name That Tune, an acting scene) and her three magazine interviews, each with a line in her own words.
 - Pay or support: the Contact box under the payment options is gone (the page is just for paying; "Ask a question" stays in the footer).
 
 ## 3.72 · Dec 5, 2026
