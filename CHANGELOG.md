@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.68 · Dec 5, 2026
+About: "Meet the founder" no longer repeats the story above it (who started NuRenaissance and when); it is now about Nicólas Soul himself.
+
 ## 3.67 · Dec 5, 2026
 - **About has a "Meet the founder" section** with a photo of Nicólas Soul and a link to soulnicolas.com.
 - **Apps page**: the floating app icons are laid out evenly, in matching pairs on each side, with The Artist Bible in the middle at the top.
