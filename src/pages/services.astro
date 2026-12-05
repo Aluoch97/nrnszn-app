@@ -205,7 +205,7 @@ const SCRIPT_URL = SERVICES_API_URL;
   // (A copy kept on this device shows at once; see /feed-cache.js.)
   nrnFeed('/api/feed/services', SCRIPT_URL + '?action=data', { valid: function (d) { return !!d && !d.error && Array.isArray(d.services) && d.services.length > 0; } })
     .then(function (data) {
-      services = data.services || [];
+      services = byPrice(data.services || []);
       bundles = data.bundles || [];
       try {
         pruneStaleSelections();
@@ -367,6 +367,14 @@ const SCRIPT_URL = SERVICES_API_URL;
 
   function photoFacilityRate(s) {
     return PHOTO_STUDIO_RATE;
+  }
+
+  // Dec 5, 2026 (Nick): the cards go cheapest first by their "from" price; a custom quote goes last; equal prices keep the sheet's order.
+  function byPrice(list) {
+    var at = function (s) { if (s.pricingModel === 'quote_only') return Infinity; var p = Number(displayStartingPrice(s)); return isFinite(p) ? p : Infinity; };
+    return list.map(function (s, i) { return { s: s, i: i, p: at(s) }; })
+      .sort(function (a, b) { return a.p === b.p ? a.i - b.i : (a.p < b.p ? -1 : 1); })
+      .map(function (x) { return x.s; });
   }
 
   // The "starting at" teaser comes from the Sheet via Code.gs, which still

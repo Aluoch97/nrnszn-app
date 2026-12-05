@@ -125,6 +125,8 @@ test('web design & apps: the web app choice is a custom quote; demo recording is
   await expect(page.locator('#nrn-loadout')).toContainText('Custom quote');
   await web.locator('[data-field="siteKind"][data-value="custom"]').click();
   await expect(web.locator('.nrn-config-total')).toHaveText('Total: $350');
+  // cards go cheapest first: demo recording $60, web $300, livestream $350, video last
+  await expect.poll(() => page.locator('.nrn-card').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id))).toEqual(['recording', 'web', 'live', 'video']);
   const rec = page.locator('.nrn-card[data-id="recording"]');
   await expect(rec).toContainText('$60+');   // 2-hour minimum at $30
   await rec.click();
