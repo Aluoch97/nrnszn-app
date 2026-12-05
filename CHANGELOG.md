@@ -5,7 +5,8 @@ The newest version is on top, and it is the number shown in /admin (Account). Th
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
 ## 3.72 · Dec 5, 2026
-Services: the "Not sure what you need?" button is gone. Every service is on the list with its price, and "Ask a question" is there if you are unsure.
+- Services: the "Not sure what you need?" button is gone. Every service is on the list with its price, and "Ask a question" is there if you are unsure.
+- A cleaner service picker: each service is a card with its icon, name and "from" price, a two-line summary (the full text when you pick it), choices side by side, and your price shown like a receipt with the amounts lined up on the right. No more emoji in the calculator.
 
 ## 3.71 · Dec 5, 2026
 - Music recording is now **Demo recording**: $30 an hour with a 2-hour minimum, mixing and the raw files included, mastering optional at $10 a song (the calculator adds it), paid at the session with no deposit.

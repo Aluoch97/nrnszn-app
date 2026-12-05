@@ -15,7 +15,7 @@ test('web design: custom + editor ($350 then $150) or Wix ($300 then $125), opti
   await page.route('**/script.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
   await page.goto('/services/');
   const web = page.locator('.nrn-card[data-id="web"]'), live = page.locator('.nrn-card[data-id="live"]');
-  await expect(web).toContainText('$300+'); await expect(live).toContainText('$350+');
+  await expect(web).toContainText('from $300'); await expect(live).toContainText('from $350');
   await web.click();
   await expect(page.locator('#nrn-pages-web')).toHaveValue('1');
   await expect(web.locator('.nrn-config-total')).toHaveText('Total: $350');
@@ -38,7 +38,7 @@ test('each kind of video has its own price; the $50 deposit is part of the total
   await page.route('**/script.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
   await page.goto('/services/');
   const card = page.locator('.nrn-card[data-id="video"]');
-  await expect(card).toContainText('$500+');   // the cheapest kind: a podcast episode
+  await expect(card).toContainText('from $500');   // the cheapest kind: a podcast episode
   await card.click();
   const pick = async (type: string) => { await card.locator(`[data-field="videoType"][data-value="${type}"]`).click(); };
   const total = () => card.locator('.nrn-config-total');
@@ -122,7 +122,7 @@ test('web design & apps: the web app choice is a custom quote; demo recording is
   // cards go cheapest first: demo recording $60, web $300, livestream $350, video last
   await expect.poll(() => page.locator('.nrn-card').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id))).toEqual(['recording', 'web', 'live', 'video']);
   const rec = page.locator('.nrn-card[data-id="recording"]');
-  await expect(rec).toContainText('$60+');   // 2-hour minimum at $30
+  await expect(rec).toContainText('from $60');   // 2-hour minimum at $30
   await rec.click();
   await expect(rec.locator('.nrn-config-total')).toHaveText('Total: $60');
   await page.fill('#nrn-hours-recording', '3'); await page.locator('#nrn-hours-recording').dispatchEvent('change');

@@ -46,7 +46,7 @@ const SCRIPT_URL = SERVICES_API_URL;
           <a class="nrn-ask" href={askHref}>Ask a question</a>
 
           <h2 class="nrn-step-label">01 · Choose services</h2>
-          <div class="nrn-help-text">Tap a service to select it. You can pick more than one — tap it again to remove it.</div>
+          <div class="nrn-help-text">Tap a service to add it and see your price. You can pick more than one.</div>
           <div id="nrn-grid">
             <ul class="nrn-static" aria-label="Services and starting prices">
               {startingPrices.map((s) => (<li><b>{s.name}</b><span>{s.price}</span></li>))}
@@ -627,12 +627,12 @@ const SCRIPT_URL = SERVICES_API_URL;
           '" data-id="' + s.id + '" role="button" tabindex="0" aria-pressed="' + isSelected + '" aria-label="' + s.name + ', ' + (s.pricingModel === 'quote_only' ? 'custom quote' : 'starting at $' + displayStartingPrice(s)) + (s.description ? '. ' + s.description : '') + '">' +
           (s.mostBooked ? '<span class="nrn-badge">Most booked</span>' : '') +
           '<span class="nrn-card-row">' +
-            '<span class="nrn-check" aria-hidden="true">' + (isSelected ? CHECK_ON : CHECK_OFF) + '</span>' +
             '<span class="nrn-icon" aria-hidden="true">' + emoji + '</span>' +
             '<span class="nrn-card-main">' +
               '<span class="nrn-name">' + s.name + '</span>' +
-              '<span class="nrn-price">' + priceLabel + '</span>' +
+              '<span class="nrn-price">' + (s.pricingModel === 'quote_only' ? priceLabel : 'from <b>$' + displayStartingPrice(s) + '</b>') + '</span>' +
             '</span>' +
+            '<span class="nrn-check" aria-hidden="true">' + (isSelected ? CHECK_ON : CHECK_OFF) + '</span>' +
           '</span>' +
           (s.description ? '<span class="nrn-card-desc" aria-hidden="true">' + s.description + '</span>' : '') +
           (isSelected ? renderConfig(s, selected[s.id]) : '') +
@@ -795,7 +795,7 @@ const SCRIPT_URL = SERVICES_API_URL;
         '<span class="nrn-help-text" style="margin:0 0 8px;">Only if you would rather not edit it yourself: checks, updates and up to 1 hour of edits a month. Cancel any time. You own your site either way.</span>';
     }
 
-    html += '<span class="nrn-breakdown">' + price.breakdown.join('<br>') + '</span>';
+    html += '<span class="nrn-breakdown">' + price.breakdown.map(receiptLine).join('') + '</span>';
     if (!isQuote(s, cfg)) {
       html += '<span class="nrn-config-total">Total: $' + price.total + '</span>';
       if (s.pricingModel === 'hourly_plus_edit' && cfg.videoType !== 'raisethebar') {
@@ -807,7 +807,15 @@ const SCRIPT_URL = SERVICES_API_URL;
       }
     }
     html += '</span>';
-    return html;
+    return noEmoji(html);
+  }
+
+  // Dec 5, 2026 (Nick: "easier to read and more visually appealing"): no emoji in the calculator (house rule: none on Services),
+  // and each price line is a receipt row, amount on the right. The text stays "Label: $N" for screen readers and tests.
+  function noEmoji(h) { return h.replace(/(?:[\u{1F300}-\u{1FAFF}]|[\u{2600}-\u{2712}\u{2715}-\u{27BF}]|\u{2B50})\u{FE0F}?\s?/gu, ''); }
+  function receiptLine(line) {
+    var m = /^(.*?):\s(\$[\d,]+)$/.exec(line);
+    return m ? '<span class="nrn-rline"><span>' + m[1] + ':</span> <b>' + m[2] + '</b></span>' : '<span class="nrn-rline"><span>' + line + '</span></span>';
   }
 
   function wireConfigControls(s) {
@@ -964,7 +972,7 @@ const SCRIPT_URL = SERVICES_API_URL;
     panel.innerHTML =
       '<h2>02 · Your selections</h2>' +
       '<div class="nrn-help-text">Here’s what you’ve picked so far. Looks good? Hit Continue below.</div>' + rows +
-      '<div id="nrn-total"><span>💰 Total</span><span>$' + total + '</span></div>' +
+      '<div id="nrn-total"><span>Total</span><span>$' + total + '</span></div>' +
       '<div id="nrn-total-note">Includes deposits. Final invoice may vary — see your service agreement.</div>' +
       '<button id="nrn-continue" type="button">Continue</button>';
 
@@ -1483,16 +1491,18 @@ const SCRIPT_URL = SERVICES_API_URL;
   .nrn-card {
     position: relative; cursor: pointer; display: block; width: 100%; text-align: left;
     background: var(--paper);
-    border: 2px solid var(--nrn-line);
-    border-radius: var(--radius-md);
-    padding: 14px 16px;
+    border: 1.5px solid var(--nrn-line);
+    border-radius: 18px;
+    padding: 14px;
     color: var(--ink);
-    transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+    box-shadow: 0 1px 2px rgba(40, 16, 70, 0.05);
+    transition: border-color var(--dur-fast), box-shadow var(--dur-fast), transform var(--dur-fast);
   }
-  .nrn-card:hover { border-color: var(--purple-300); }
-  .nrn-card.selected { border-color: var(--purple-500); box-shadow: 0 6px 20px rgba(133, 32, 204, 0.14); }
-  .nrn-card-row { display: flex; align-items: center; gap: 12px; }
-  .nrn-check { flex-shrink: 0; display: inline-flex; }
+  .nrn-card:hover { border-color: var(--purple-300); box-shadow: 0 6px 18px rgba(40, 16, 70, 0.08); }
+  .nrn-card:active { transform: scale(0.995); }
+  .nrn-card.selected { border: 2px solid var(--purple-500); padding: 13.5px; box-shadow: 0 8px 24px rgba(133, 32, 204, 0.16); }
+  .nrn-card-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+  .nrn-check { flex-shrink: 0; display: inline-flex; color: var(--purple-500); }
   .say { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
   .say li { min-width: 0; } .say blockquote { margin: 0; padding: var(--space-3); border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; display: grid; gap: var(--space-2); }
   .say-link { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--gold-300); font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
@@ -1512,11 +1522,15 @@ const SCRIPT_URL = SERVICES_API_URL;
   .sv-small { margin: var(--space-3) 0 0; font-size: 14px; color: #b9b0cf; } .sv-small a { color: var(--gold-300); }
   .nrn-tcheck { display: inline-flex; vertical-align: -5px; margin-right: 8px; }
   .nrn-icon { color: #6a2fb0; display: inline-flex; }
-  .nrn-card-main { flex: 1; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
-  .nrn-card .nrn-name { font-weight: 600; font-size: 16px; color: var(--purple-900); }
-  .nrn-card .nrn-price { font-size: 16px; font-weight: 700; color: var(--purple-500); white-space: nowrap; }
-  .nrn-card .nrn-icon { font-size: 28px; flex-shrink: 0; line-height: 1; }
-  .nrn-card-desc { display: block; font-size: 15px; color: var(--ink-soft); line-height: 1.5; margin-top: 8px; }
+  .nrn-card .nrn-icon { width: 48px; height: 48px; border-radius: 14px; align-items: center; justify-content: center; background: #f3ecfc; flex-shrink: 0; line-height: 1; }
+  .nrn-card.selected .nrn-icon { background: var(--purple-500); color: #fff; }
+  .nrn-card-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .nrn-card .nrn-name { font-weight: 700; font-size: 17px; line-height: 1.25; color: var(--purple-900); }
+  .nrn-card .nrn-price { font-size: 14px; font-weight: 500; color: var(--ink-soft); white-space: nowrap; }
+  .nrn-card .nrn-price b { font-size: 16px; font-weight: 700; color: var(--purple-500); }
+  .nrn-card-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 15px; color: var(--ink-soft); line-height: 1.5; margin: 10px 0 0 60px; }
+  .nrn-card.selected .nrn-card-desc { display: block; -webkit-line-clamp: unset; }
+  @media (max-width: 359px) { .nrn-card-desc { margin-left: 0; } }
   .nrn-badge {
     position: absolute; top: -12px; right: 12px;
     background: var(--gold-500); color: var(--purple-900);
@@ -1524,15 +1538,17 @@ const SCRIPT_URL = SERVICES_API_URL;
     padding: 3px 10px; border-radius: var(--radius-pill);
   }
 
-  .nrn-config { display: block; margin-top: 14px; padding-top: 14px; border-top: 1.5px solid var(--nrn-line); cursor: default; }
-  .nrn-config-row { display: block; margin-top: 12px; }
-  .nrn-config-label { font-weight: 600; font-size: 15px; color: var(--purple-900); display: block; margin-bottom: 6px; }
+  .nrn-config { display: block; margin-top: 14px; padding-top: 4px; border-top: 1.5px solid var(--nrn-line); cursor: default; }
+  .nrn-config-row { display: block; margin-top: 16px; }
+  .nrn-config-label { font-weight: 700; font-size: 14px; letter-spacing: 0.02em; color: var(--purple-900); display: block; margin-bottom: 8px; }
   .nrn-tiers, .nrn-tiers-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .nrn-tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 359px) { .nrn-tiers { grid-template-columns: minmax(0, 1fr); } }
   .nrn-tier, .nrn-toggle {
     width: 100%; max-width: 100%; text-align: left;
     font-size: 15px; padding: 10px 12px; min-height: 44px; cursor: pointer;
-    border-radius: var(--radius-sm); border: 1.5px solid var(--nrn-line);
-    background: var(--nrn-soft); color: var(--ink);
+    border-radius: 12px; border: 1.5px solid var(--nrn-line);
+    background: #fff; color: var(--ink);
     transition: border-color var(--dur-fast), background var(--dur-fast);
   }
   .nrn-tier:hover, .nrn-toggle:hover { border-color: var(--purple-300); }
@@ -1552,8 +1568,11 @@ const SCRIPT_URL = SERVICES_API_URL;
   }
   .nrn-intake-field, .nrn-book-field { margin-top: 10px; }
   .nrn-intake-textarea { min-height: 90px; resize: vertical; line-height: 1.5; }
-  .nrn-breakdown { display: block; margin-top: 12px; font-size: 15px; color: var(--ink-soft); line-height: 1.7; }
-  .nrn-config-total { display: block; margin-top: 10px; font-weight: 700; font-size: 18px; color: var(--purple-900); }
+  .nrn-breakdown { display: grid; gap: 6px; margin-top: 18px; padding: 12px 14px; border-radius: 14px; background: #f7f3fc; font-size: 15px; color: var(--ink-soft); line-height: 1.45; }
+  .nrn-rline { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-width: 0; }
+  .nrn-rline > span { min-width: 0; }
+  .nrn-rline b { color: var(--purple-900); font-weight: 600; white-space: nowrap; }
+  .nrn-config-total { display: block; margin-top: 12px; font-weight: 800; font-size: 20px; color: var(--purple-900); }
   .nrn-deposit-note { display: block; font-size: 14px; color: var(--purple-700); margin-top: 6px; line-height: 1.5; }
 
   #nrn-bundle {
