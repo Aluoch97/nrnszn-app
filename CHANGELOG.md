@@ -4,6 +4,10 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.73 · Dec 5, 2026
+- www.nrnszn.com/amoredear is Amoré Dear's portfolio page again (it used to jump to her Instagram after the move off Wix): about, credits, training and skills, That's Amoré Productions, her interviews and a booking button.
+- Pay or support: the Contact box under the payment options is gone (the page is just for paying; "Ask a question" stays in the footer).
+
 ## 3.72 · Dec 5, 2026
 - Services: the "Not sure what you need?" button is gone. Every service is on the list with its price, and "Ask a question" is there if you are unsure.
 - A cleaner service picker: each service is a card with its icon, name and "from" price, a two-line summary (the full text when you pick it), choices side by side, and your price shown like a receipt with the amounts lined up on the right. No more emoji in the calculator.

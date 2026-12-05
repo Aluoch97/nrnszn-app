@@ -1,0 +1,152 @@
+---
+// Amoré Dear's portfolio (Dec 5, 2026, Nick: the Wix page at /amoredear redirected to her Instagram after the move to Cloudflare).
+// Words from her Wix page and her 2025 actress resume (no phone number here on purpose); headshot taken from that resume.
+// Photos and videos from the old page still to come from Nick.
+import Site from '../layouts/Site.astro';
+
+const bio = [
+  'Amoré Dear is a Memphis-born actress, event coordinator, model, musician and entrepreneur working at the intersection of performance, production and culture. Raised in a city rooted in musical legacy, her passion for storytelling and community-building is deeply influenced by blues and R&B.',
+  'Classically trained on viola for over a decade, Amoré later translated her musical foundation into curating live experiences with Renaissance Certified, hosting Certified Lounge (a Tiny Desk–style series) and Street Certified, while coordinating hip-hop and R&B showcases that center authenticity and connection.',
+  'As an actress, she has appeared in feature films including This House, Eye of the Catfish and ENDURE, and on Name That Tune (Hulu). She has also been featured in music videos with Post Malone, Blake Shelton and Stephen Sanchez, and has modeled and styled for Rema Active Fitness and personal creative projects. Her training includes Fourth Wall Acting Studio and masterclasses with Samuel L. Jackson, Shonda Rhimes and Issa Rae.',
+  "Amoré's event production background began at Middle Tennessee State University, where she organized corporate and cultural events for STEM initiatives, the NAACP and Alpha Kappa Alpha Sorority, Inc. She continues to produce immersive music showcases and cultural experiences rooted in impact and intention.",
+];
+const credits = [
+  { title: 'ENDURE', kind: 'Feature film', year: '2024', role: 'Supporting: Tracey, a supportive friend to the lead', by: 'Directed by Artisha and Leonard Ledford, Actin Up Media' },
+  { title: 'Eye of the Catfish', kind: 'Feature film', year: '2023', role: "Supporting: Whitney, assistant to the main character's boss", by: 'Directed by Kaitlyn Williams, Timmons Production' },
+  { title: 'Pour Me A Drink', kind: 'Music video', year: '2024', role: 'Post Malone and Blake Shelton', by: '' },
+  { title: 'Name That Tune', kind: 'Game show (FOX)', year: '2024', role: 'Contestant, season 4, episode 8', by: '' },
+];
+const training = [
+  { title: 'Scene study', where: 'Fourth Wall Acting Studio, 2024', note: 'Longform improvisation, character development and scene study.' },
+  { title: 'Samuel L. Jackson teaches acting', where: 'MasterClass, 2024', note: 'A three-month course on vocal technique and emotional truth in performance.' },
+  { title: 'B.S. Organizational Communication', where: 'Middle Tennessee State University, 2019', note: 'Graduated with honors.' },
+];
+const skills = ['On-camera hosting', 'Improvisation', 'Singing (alto)', 'Viola (orchestra)', 'Public speaking', 'Modeling', 'Memorization', 'Facial expressiveness'];
+const press = [
+  { name: 'Canvas Rebel', title: 'Meet Amoré Dear', href: 'https://canvasrebel.com/meet-amore-dear/' },
+  { name: 'Bold Journey', title: 'Meet Amoré Dear', href: 'https://boldjourney.com/meet-amore-dear/' },
+  { name: 'Nashville Voyager', title: "Check out Amoré Dear's story", href: 'https://nashvillevoyager.com/interview/check-out-amore-dears-story/' },
+];
+const does = [
+  { t: 'Production & content', d: 'Short films, feature films and digital skits.' },
+  { t: 'Interviews & podcasts', d: 'Honest conversations that amplify real voices.' },
+  { t: 'Scriptwriting', d: 'Stories that are bold, intentional and rooted in truth.' },
+];
+const mail = 'mailto:amoredear@gmail.com?subject=Booking%20inquiry%20for%20Amor%C3%A9%20Dear';
+---
+<Site title="Amoré Dear | NuRenaissance" description="Amoré Dear: actress, host, event coordinator and founder of That's Amoré Productions. Credits, training, press and booking." image="/img/amore-dear-720.webp">
+  <article class="ad">
+    <header class="ad-hero">
+      <img class="ad-pic" src="/img/amore-dear-720.webp" srcset="/img/amore-dear-420.webp 420w, /img/amore-dear-720.webp 720w" sizes="(min-width: 760px) 320px, 70vw" width="720" height="1080" alt="Amoré Dear, smiling, in a green top" fetchpriority="high" />
+      <div class="ad-intro">
+        <p class="ad-kicker">Actress · Host · Event coordinator</p>
+        <h1>Amoré Dear</h1>
+        <p class="ad-lede">Film, television, music videos and live shows, from Memphis to Nashville. Founder of That's Amoré Productions.</p>
+        <ul class="ad-stats" aria-label="At a glance">
+          <li><b>5′5″</b><span>Height</span></li><li><b>Brown</b><span>Eyes</span></li><li><b>Black</b><span>Hair</span></li>
+        </ul>
+        <div class="ad-btns">
+          <a class="ad-btn ad-btn-main" href={mail}>Book Amoré</a>
+          <a class="ad-btn" href="https://www.imdb.com/name/nm14646612/" target="_blank" rel="noopener noreferrer">IMDb</a>
+          <a class="ad-btn" href="https://www.instagram.com/raeissa97" target="_blank" rel="noopener noreferrer">Instagram</a>
+        </div>
+      </div>
+    </header>
+
+    <section class="ad-sec" aria-labelledby="ad-about">
+      <h2 id="ad-about">About</h2>
+      {bio.map((p) => <p>{p}</p>)}
+    </section>
+
+    <section class="ad-sec" aria-labelledby="ad-credits">
+      <h2 id="ad-credits">Credits</h2>
+      <ul class="ad-cards">
+        {credits.map((c) => (
+          <li><span class="ad-tag">{c.kind} · {c.year}</span><b>{c.title}</b><span>{c.role}</span>{c.by && <span class="ad-dim">{c.by}</span>}</li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="ad-sec" aria-labelledby="ad-train">
+      <h2 id="ad-train">Training</h2>
+      <ul class="ad-cards">
+        {training.map((t) => (<li><b>{t.title}</b><span class="ad-dim">{t.where}</span><span>{t.note}</span></li>))}
+      </ul>
+      <h3>Special skills</h3>
+      <ul class="ad-chips">{skills.map((s) => <li>{s}</li>)}</ul>
+    </section>
+
+    <section class="ad-sec ad-prod" aria-labelledby="ad-prod">
+      <img src="/img/thats-amore-600.webp" srcset="/img/thats-amore-360.webp 360w, /img/thats-amore-600.webp 600w" sizes="(min-width: 760px) 260px, 60vw" width="600" height="600" alt="That's Amoré Productions logo" loading="lazy" />
+      <div>
+        <h2 id="ad-prod">That's Amoré Productions</h2>
+        <p>Where storytelling meets soul. Bold, thought-provoking stories that address the injustices faced by Black Americans and challenge unrealistic standards placed on Black men and women.</p>
+        <ul class="ad-does">{does.map((x) => <li><b>{x.t}</b><span>{x.d}</span></li>)}</ul>
+        <p class="ad-dim">Open to collaborations with creatives, producers, directors and fellow actors, in front of the camera or behind it.</p>
+      </div>
+    </section>
+
+    <section class="ad-sec" aria-labelledby="ad-press">
+      <h2 id="ad-press">Interviews</h2>
+      <ul class="ad-press">
+        {press.map((p) => (<li><a href={p.href} target="_blank" rel="noopener noreferrer"><span>{p.name}</span><b>{p.title}</b></a></li>))}
+      </ul>
+    </section>
+
+    <section class="ad-sec ad-book" aria-labelledby="ad-book">
+      <h2 id="ad-book">Booking &amp; inquiries</h2>
+      <p>Acting, hosting, events and collaborations.</p>
+      <a class="ad-btn ad-btn-main" href={mail}>amoredear@gmail.com</a>
+    </section>
+  </article>
+</Site>
+
+<style>
+  .ad { max-width: 920px; margin: 0 auto; padding: var(--space-5) 16px calc(var(--space-6) * 1.5); color: #efe9f7; }
+  .ad-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: center; }
+  .ad-pic { width: min(300px, 72%); height: auto; aspect-ratio: 2 / 3; object-fit: cover; justify-self: center; border-radius: 22px; border: 3px solid #e8622a; box-shadow: 10px 10px 0 #1f8a8a, 0 20px 50px rgba(0, 0, 0, 0.45); }
+  .ad-intro { min-width: 0; text-align: center; }
+  .ad-kicker { margin: 0 0 6px; font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #f4a261; }
+  .ad h1 { margin: 0; font-family: var(--font-poster); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; font-size: clamp(38px, 11vw, 64px); line-height: 1; color: #fff; }
+  .ad-lede { margin: var(--space-3) auto 0; max-width: 46ch; font-size: 17px; line-height: 1.55; color: #d9d2e9; }
+  .ad-stats { list-style: none; margin: var(--space-4) auto 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 360px; }
+  .ad-stats li { min-width: 0; padding: 10px 6px; border-radius: 14px; background: #1a1526; border: 1px solid #2a2238; display: grid; gap: 2px; }
+  .ad-stats b { font-size: 17px; color: #fff; } .ad-stats span { font-size: 13px; color: #b9b0cf; }
+  .ad-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: var(--space-4); }
+  .ad-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1.5px solid #5b4a7a; color: #f3f0fa; font-weight: 700; font-size: 15px; text-decoration: none; max-width: 100%; overflow-wrap: anywhere; }
+  .ad-btn:hover, .ad-btn:focus-visible { border-color: #f4a261; color: #f4a261; }
+  .ad-btn-main { background: #c8175f; border-color: #c8175f; color: #fff; }
+  .ad-btn-main:hover, .ad-btn-main:focus-visible { background: #a8124f; border-color: #a8124f; color: #fff; }
+  @media (min-width: 760px) {
+    .ad-hero { grid-template-columns: 320px minmax(0, 1fr); gap: var(--space-6); }
+    .ad-pic { width: 100%; } .ad-intro { text-align: left; } .ad-lede, .ad-stats { margin-left: 0; } .ad-btns { justify-content: flex-start; }
+  }
+  .ad-sec { margin-top: var(--space-6); }
+  .ad-sec h2 { margin: 0 0 var(--space-3); font-family: var(--font-poster); font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; font-size: clamp(24px, 6.5vw, 32px); color: #f4a261; }
+  .ad-sec h3 { margin: var(--space-4) 0 var(--space-2); font-size: 17px; color: #fff; }
+  .ad-sec > p { margin: 0 0 var(--space-3); font-size: 16px; line-height: 1.7; color: #e3dcef; max-width: 70ch; }
+  .ad-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  @media (min-width: 640px) { .ad-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .ad-cards li { min-width: 0; display: grid; gap: 4px; padding: var(--space-3) var(--space-4); border-radius: 16px; background: #1a1526; border: 1px solid #2a2238; border-left: 4px solid #1f8a8a; font-size: 15px; line-height: 1.5; color: #d9d2e9; }
+  .ad-cards b { font-size: 18px; color: #fff; }
+  .ad-tag { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #5fd0c8; }
+  .ad-dim { color: #b9b0cf; font-size: 14px; }
+  .ad-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .ad-chips li { padding: 8px 14px; border-radius: 999px; background: #2a1d2e; border: 1px solid #4a3346; color: #f6dfe8; font-size: 14px; }
+  .ad-prod { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding: var(--space-4); border-radius: 22px; background: linear-gradient(160deg, #241628, #16212a); border: 1px solid #3a2a40; }
+  .ad-prod img { width: min(240px, 70%); height: auto; justify-self: center; border-radius: 18px; }
+  .ad-prod p { margin: 0 0 var(--space-3); font-size: 16px; line-height: 1.65; color: #e3dcef; }
+  .ad-does { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: 8px; }
+  .ad-does li { display: grid; gap: 2px; padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); font-size: 15px; color: #d9d2e9; }
+  .ad-does b { color: #fff; }
+  @media (min-width: 760px) { .ad-prod { grid-template-columns: 260px minmax(0, 1fr); align-items: center; } .ad-prod img { width: 100%; } }
+  .ad-press { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  @media (min-width: 640px) { .ad-press { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ad-press li { min-width: 0; }
+  .ad-press a { display: grid; gap: 4px; min-height: 72px; padding: var(--space-3) var(--space-4); border-radius: 16px; background: #1a1526; border: 1px solid #2a2238; text-decoration: none; }
+  .ad-press a:hover, .ad-press a:focus-visible { border-color: #f4a261; }
+  .ad-press span { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #f4a261; }
+  .ad-press b { color: #fff; font-size: 16px; }
+  .ad-book { text-align: center; padding: var(--space-5) var(--space-4); border-radius: 22px; background: #1a1526; border: 1px solid #2a2238; }
+  .ad-book p { margin: 0 auto var(--space-3); }
+</style>
