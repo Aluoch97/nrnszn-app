@@ -4,6 +4,10 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.75 · Dec 5, 2026
+- Amoré's page: her acting scene now credits Oakes Creative, who shot it.
+- Amoré's page: the "Watch her reel" button is gone (her reel is right below anyway); Book Amoré stays.
+
 ## 3.74 · Dec 5, 2026
 - Amoré's page: her monologue now plays in the Clips section, and That's Amoré Productions links to its Instagram.
 - Her page is now in the order a casting scout looks: headshot and stats, her reel (monologue first), credits, training and skills, photos, then her story, interviews, press and TAP. Her social links are icons, and IMDb comes first.
