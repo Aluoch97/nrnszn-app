@@ -43,9 +43,7 @@ const SCRIPT_URL = SERVICES_API_URL;
 
       <div id="nrn-viewport">
         <div id="nrn-page-services" class="nrn-page">
-          <button id="nrn-help-toggle" class="nrn-link-btn" type="button">Not sure what you need?</button>
           <a class="nrn-ask" href={askHref}>Ask a question</a>
-          <div id="nrn-quiz" hidden aria-live="polite"></div>
 
           <h2 class="nrn-step-label">01 · Choose services</h2>
           <div class="nrn-help-text">Tap a service to select it. You can pick more than one — tap it again to remove it.</div>
@@ -180,7 +178,6 @@ const SCRIPT_URL = SERVICES_API_URL;
   var services = [];
   var bundles = [];
   var selected = {}; // { serviceId: config }
-  var suggestedId = null;
   var chosenSlot = null;
   var leadName = '';
   var leadEmail = '';
@@ -600,58 +597,7 @@ const SCRIPT_URL = SERVICES_API_URL;
     return { total: 0, deposit: 0, depositCredited: false, breakdown: [], label: '' };
   }
 
-  // ---------------- "Not sure what you need?" quiz ----------------
-
-  // One question (Dec 5, 2026, Nick): "What's this for?" was dropped because it pointed to the same services either way.
-  // Who the work is for is asked in the request form instead (Artist / Small business / Event or organization) and
-  // reaches the team with the request.
-  var quizQuestions = [
-    {
-      key: 'q2',
-      text: 'What do you need?',
-      options: [
-        { label: '🎥 Video', value: 'video' },
-        { label: '📷 Photos', value: 'photography' },
-        { label: '🎨 Flyers or graphics', value: 'graphic-design' },
-        { label: '💻 A website', value: 'web' },
-        { label: '📡 A livestream', value: 'live' },
-        { label: '🔁 Ongoing help (social media, admin)', value: 'admin' }
-      ]
-    }
-  ];
-  var quizAnswers = {};
-
-  document.getElementById('nrn-help-toggle').addEventListener('click', function () {
-    var panel = document.getElementById('nrn-quiz');
-    panel.hidden = !panel.hidden;
-    if (!panel.hidden) { quizAnswers = {}; renderQuizStep(0); }
-  });
-
-  function renderQuizStep(stepIndex) {
-    var panel = document.getElementById('nrn-quiz');
-    var q = quizQuestions[stepIndex];
-    if (!q) { finishQuiz(); return; }
-    panel.innerHTML = '<h2>' + q.text + '</h2>' +
-      '<div class="nrn-help-text">Tap the option that fits best.</div>' +
-      q.options.map(function (opt) {
-        return '<button type="button" class="nrn-quiz-opt" data-value="' + opt.value + '">' + opt.label + '</button>';
-      }).join('');
-    Array.prototype.forEach.call(panel.querySelectorAll('.nrn-quiz-opt'), function (btn) {
-      btn.addEventListener('click', function () {
-        quizAnswers[q.key] = btn.dataset.value;
-        renderQuizStep(stepIndex + 1);
-      });
-    });
-  }
-
-  function finishQuiz() {
-    var panel = document.getElementById('nrn-quiz');
-    suggestedId = quizAnswers.q2 || null;
-    panel.hidden = true;
-    renderGrid();
-    var card = document.querySelector('.nrn-card[data-id="' + suggestedId + '"]');
-    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
+  // (Dec 5, 2026, Nick: the "Not sure what you need?" quiz was removed as redundant; the cards and "Ask a question" cover it.)
 
   // ---------------- Service grid ----------------
 
@@ -673,15 +619,13 @@ const SCRIPT_URL = SERVICES_API_URL;
     var grid = document.getElementById('nrn-grid');
     grid.innerHTML = services.map(function (s) {
       var isSelected = selected.hasOwnProperty(s.id);
-      var isSuggested = suggestedId === s.id;
       var emoji = SERVICE_ICONS[s.icon] || SERVICE_ICONS.star;
       var priceLabel = s.pricingModel === 'quote_only' ? 'Custom quote' : ('$' + displayStartingPrice(s) + '+');
 
       return '' +
-        '<div class="nrn-card' + (isSelected ? ' selected' : '') + (isSuggested ? ' suggested' : '') +
+        '<div class="nrn-card' + (isSelected ? ' selected' : '') +
           '" data-id="' + s.id + '" role="button" tabindex="0" aria-pressed="' + isSelected + '" aria-label="' + s.name + ', ' + (s.pricingModel === 'quote_only' ? 'custom quote' : 'starting at $' + displayStartingPrice(s)) + (s.description ? '. ' + s.description : '') + '">' +
           (s.mostBooked ? '<span class="nrn-badge">Most booked</span>' : '') +
-          (isSuggested ? '<span class="nrn-badge nrn-suggest-badge">For you</span>' : '') +
           '<span class="nrn-card-row">' +
             '<span class="nrn-check" aria-hidden="true">' + (isSelected ? CHECK_ON : CHECK_OFF) + '</span>' +
             '<span class="nrn-icon" aria-hidden="true">' + emoji + '</span>' +
@@ -1530,15 +1474,6 @@ const SCRIPT_URL = SERVICES_API_URL;
   .nrn-back-btn { text-align: left; padding: 0 0 10px; text-decoration: none; }
   #nrn-select :focus-visible { outline: 3px solid var(--purple-300); outline-offset: 2px; }
 
-  #nrn-quiz { background: var(--paper); border: 2px solid var(--purple-300); border-radius: var(--radius-md); padding: 16px; margin-bottom: 20px; }
-  #nrn-quiz h2 { font-family: var(--font-display); font-size: 18px; margin: 0 0 8px; color: var(--purple-900); }
-  .nrn-quiz-opt {
-    display: block; width: 100%; text-align: left;
-    background: var(--nrn-soft); color: var(--ink);
-    border: 1.5px solid var(--nrn-line); border-radius: var(--radius-sm);
-    padding: 13px 14px; margin-bottom: 10px; cursor: pointer; font-size: 16px; min-height: 44px;
-  }
-  .nrn-quiz-opt:hover { border-color: var(--purple-500); color: var(--purple-700); }
 
   #nrn-grid { display: flex; flex-direction: column; gap: 14px; }
   .nrn-static { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -1556,7 +1491,6 @@ const SCRIPT_URL = SERVICES_API_URL;
   }
   .nrn-card:hover { border-color: var(--purple-300); }
   .nrn-card.selected { border-color: var(--purple-500); box-shadow: 0 6px 20px rgba(133, 32, 204, 0.14); }
-  .nrn-card.suggested { border-color: var(--gold-500); }
   .nrn-card-row { display: flex; align-items: center; gap: 12px; }
   .nrn-check { flex-shrink: 0; display: inline-flex; }
   .say { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
@@ -1589,7 +1523,6 @@ const SCRIPT_URL = SERVICES_API_URL;
     font-weight: 700; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase;
     padding: 3px 10px; border-radius: var(--radius-pill);
   }
-  .nrn-badge.nrn-suggest-badge { right: auto; left: 12px; background: var(--purple-500); color: var(--paper); }
 
   .nrn-config { display: block; margin-top: 14px; padding-top: 14px; border-top: 1.5px solid var(--nrn-line); cursor: default; }
   .nrn-config-row { display: block; margin-top: 12px; }
