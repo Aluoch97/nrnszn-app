@@ -3,6 +3,7 @@
 // Words from her Wix page and her 2025 actress resume (no phone number here on purpose); headshot taken from that resume.
 // Clips (public/media/amore/*.mp4, posters img/amore/clip-*.webp) and article quotes added too. Gallery (public/img/amore/pNN-1000/-480.webp) and her interview videos sent by Nick the same day; Facebook and YouTube links from him.
 import Site from '../layouts/Site.astro';
+import Icon from '../components/Icon.astro';
 
 const bio = [
   'Amoré Dear is a Memphis-born actress, event coordinator, model, musician and entrepreneur working at the intersection of performance, production and culture. Raised in a city rooted in musical legacy, her passion for storytelling and community-building is deeply influenced by blues and R&B.',
@@ -58,10 +59,10 @@ const videos = [
   { id: 'IOHhPkulg1I', who: 'Daisha McBride', show: 'Headliners Only · Melodic Convos' },
 ];
 const socials = [
-  ['Instagram', 'https://www.instagram.com/raeissa97'],
-  ['IMDb', 'https://www.imdb.com/name/nm14646612/'],
-  ['YouTube', 'https://www.youtube.com/@thatsamore424'],
-  ['Facebook', 'https://www.facebook.com/amore.dear3'],
+  ['IMDb', 'imdb', 'https://www.imdb.com/name/nm14646612/'],
+  ['Instagram', 'instagram', 'https://www.instagram.com/raeissa97'],
+  ['YouTube', 'youtube', 'https://www.youtube.com/@thatsamore424'],
+  ['Facebook', 'facebook', 'https://www.facebook.com/amore.dear3'],
 ];
 const mail = 'mailto:amoredear@gmail.com?subject=Booking%20inquiry%20for%20Amor%C3%A9%20Dear';
 ---
@@ -78,33 +79,23 @@ const mail = 'mailto:amoredear@gmail.com?subject=Booking%20inquiry%20for%20Amor%
         </ul>
         <div class="ad-btns">
           <a class="ad-btn ad-btn-main" href={mail}>Book Amoré</a>
-          {socials.map(([n, h]) => <a class="ad-btn" href={h} target="_blank" rel="noopener noreferrer">{n}</a>)}
+          <a class="ad-btn" href="#ad-clips">Watch her reel</a>
+        </div>
+        <div class="ad-icons">
+          {socials.map(([n, ic, h]) => <a class="ad-ico" href={h} target="_blank" rel="noopener noreferrer" aria-label={`Amoré on ${n}`} title={n}><Icon name={ic} size={22} /></a>)}
         </div>
       </div>
     </header>
 
-    <section class="ad-sec" aria-labelledby="ad-photos">
-      <h2 id="ad-photos">Photos</h2>
-      <ul class="ad-gal">
-        {photos.map(([k, w, h, alt], i) => (
-          <li><button type="button" class="ad-ph" data-ad-photo={i} aria-label={`View larger: ${alt}`}>
-            <img src={`/img/amore/p${k}-480.webp`} srcset={`/img/amore/p${k}-480.webp 480w, /img/amore/p${k}-1000.webp 1000w`} sizes="(min-width: 760px) 300px, 50vw" width={w} height={h} alt={alt} loading="lazy" decoding="async" data-full={`/img/amore/p${k}-1000.webp`} />
-          </button></li>
-        ))}
-      </ul>
-      <dialog class="ad-box" aria-label="Photo">
-        <img alt="" />
-        <div class="ad-box-bar">
-          <button type="button" data-ad-prev aria-label="Previous photo">‹</button>
-          <button type="button" data-ad-close>Close</button>
-          <button type="button" data-ad-next aria-label="Next photo">›</button>
-        </div>
-      </dialog>
-    </section>
-
     <section class="ad-sec" aria-labelledby="ad-clips">
-      <h2 id="ad-clips">Clips</h2>
+      <h2 id="ad-clips">Reel</h2>
       <ul class="ad-clips">
+        <li class="tall">
+          <a class="ad-vid" href="https://youtube.com/shorts/25ZOjy2djho" target="_blank" rel="noopener noreferrer" data-yt="25ZOjy2djho">
+            <span class="ad-thumb ad-short"><img src="https://i.ytimg.com/vi/25ZOjy2djho/hqdefault.jpg" alt="" width="480" height="360" loading="lazy" /><span class="ad-play" aria-hidden="true">▶</span></span>
+            <b>Monologue</b><span>Tap to watch</span>
+          </a>
+        </li>
         {clips.map((c) => (
           <li class={c.h > c.w ? 'tall' : 'wide'}>
             <video controls playsinline preload="none" width={c.w} height={c.h} poster={`/img/amore/clip-${c.file}.webp`} aria-label={`${c.title}: ${c.note}`}>
@@ -114,11 +105,6 @@ const mail = 'mailto:amoredear@gmail.com?subject=Booking%20inquiry%20for%20Amor%
           </li>
         ))}
       </ul>
-    </section>
-
-    <section class="ad-sec" aria-labelledby="ad-about">
-      <h2 id="ad-about">About</h2>
-      {bio.map((p) => <p>{p}</p>)}
     </section>
 
     <section class="ad-sec" aria-labelledby="ad-credits">
@@ -139,15 +125,28 @@ const mail = 'mailto:amoredear@gmail.com?subject=Booking%20inquiry%20for%20Amor%
       <ul class="ad-chips">{skills.map((s) => <li>{s}</li>)}</ul>
     </section>
 
-    <section class="ad-sec ad-prod" aria-labelledby="ad-prod">
-      <img src="/img/thats-amore-600.webp" srcset="/img/thats-amore-360.webp 360w, /img/thats-amore-600.webp 600w" sizes="(min-width: 760px) 260px, 60vw" width="600" height="600" alt="That's Amoré Productions logo" loading="lazy" />
-      <div>
-        <h2 id="ad-prod">That's Amoré Productions</h2>
-        <p class="ad-tag">TAP · Where storytelling meets soul</p>
-        <p>That's Amoré Productions exists to tell the truths many are too afraid to speak: bold, thought-provoking stories that address the injustices faced by Black Americans, challenge unrealistic standards placed on Black men and women, and uplift the healing power of self-love. Through authentic storytelling, TAP aims to spark conversations, shift narratives and build community.</p>
-        <ul class="ad-does">{does.map((x) => <li><b>{x.t}</b><span>{x.d}</span></li>)}</ul>
-        <p class="ad-dim">Whether you are in front of the camera or behind it, there is a place for you at TAP: actors, videographers, writers and crew who care about meaningful storytelling are welcome.</p>
-      </div>
+    <section class="ad-sec" aria-labelledby="ad-photos">
+      <h2 id="ad-photos">Photos</h2>
+      <ul class="ad-gal">
+        {photos.map(([k, w, h, alt], i) => (
+          <li><button type="button" class="ad-ph" data-ad-photo={i} aria-label={`View larger: ${alt}`}>
+            <img src={`/img/amore/p${k}-480.webp`} srcset={`/img/amore/p${k}-480.webp 480w, /img/amore/p${k}-1000.webp 1000w`} sizes="(min-width: 760px) 300px, 50vw" width={w} height={h} alt={alt} loading="lazy" decoding="async" data-full={`/img/amore/p${k}-1000.webp`} />
+          </button></li>
+        ))}
+      </ul>
+      <dialog class="ad-box" aria-label="Photo">
+        <img alt="" />
+        <div class="ad-box-bar">
+          <button type="button" data-ad-prev aria-label="Previous photo">‹</button>
+          <button type="button" data-ad-close>Close</button>
+          <button type="button" data-ad-next aria-label="Next photo">›</button>
+        </div>
+      </dialog>
+    </section>
+
+    <section class="ad-sec" aria-labelledby="ad-about">
+      <h2 id="ad-about">About</h2>
+      {bio.map((p) => <p>{p}</p>)}
     </section>
 
     <section class="ad-sec" aria-labelledby="ad-vids">
@@ -175,6 +174,18 @@ const mail = 'mailto:amoredear@gmail.com?subject=Booking%20inquiry%20for%20Amor%
           </a></li>
         ))}
       </ul>
+    </section>
+
+    <section class="ad-sec ad-prod" aria-labelledby="ad-prod">
+      <img src="/img/thats-amore-600.webp" srcset="/img/thats-amore-360.webp 360w, /img/thats-amore-600.webp 600w" sizes="(min-width: 760px) 260px, 60vw" width="600" height="600" alt="That's Amoré Productions logo" loading="lazy" />
+      <div>
+        <h2 id="ad-prod">That's Amoré Productions</h2>
+        <p class="ad-tag">TAP · Where storytelling meets soul</p>
+        <p>That's Amoré Productions exists to tell the truths many are too afraid to speak: bold, thought-provoking stories that address the injustices faced by Black Americans, challenge unrealistic standards placed on Black men and women, and uplift the healing power of self-love. Through authentic storytelling, TAP aims to spark conversations, shift narratives and build community.</p>
+        <ul class="ad-does">{does.map((x) => <li><b>{x.t}</b><span>{x.d}</span></li>)}</ul>
+        <p><a class="ad-ico" href="https://www.instagram.com/thatsamoreproductions" target="_blank" rel="noopener noreferrer" aria-label="That's Amoré Productions on Instagram" title="Instagram"><Icon name="instagram" size={22} /></a></p>
+        <p class="ad-dim">Whether you are in front of the camera or behind it, there is a place for you at TAP: actors, videographers, writers and crew who care about meaningful storytelling are welcome.</p>
+      </div>
     </section>
 
     <section class="ad-sec ad-book" aria-labelledby="ad-book">
@@ -237,6 +248,10 @@ const mail = 'mailto:amoredear@gmail.com?subject=Booking%20inquiry%20for%20Amor%
   .ad-stats b { font-size: 17px; color: #fff; } .ad-stats span { font-size: 13px; color: #b9b0cf; }
   .ad-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: var(--space-4); }
   .ad-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1.5px solid #5b4a7a; color: #f3f0fa; font-weight: 700; font-size: 15px; text-decoration: none; max-width: 100%; overflow-wrap: anywhere; }
+  .ad-icons { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
+  .ad-ico { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid #5b4a7a; color: #f3f0fa; }
+  .ad-ico:hover, .ad-ico:focus-visible { border-color: #f4a261; color: #f4a261; }
+  @media (min-width: 760px) { .ad-icons { justify-content: flex-start; } }
   .ad-btn:hover, .ad-btn:focus-visible { border-color: #f4a261; color: #f4a261; }
   .ad-btn-main { background: #c8175f; border-color: #c8175f; color: #fff; }
   .ad-btn-main:hover, .ad-btn-main:focus-visible { background: #a8124f; border-color: #a8124f; color: #fff; }
@@ -244,7 +259,7 @@ const mail = 'mailto:amoredear@gmail.com?subject=Booking%20inquiry%20for%20Amor%
     .ad-hero { grid-template-columns: 320px minmax(0, 1fr); gap: var(--space-6); }
     .ad-pic { width: 100%; } .ad-intro { text-align: left; } .ad-lede, .ad-stats { margin-left: 0; } .ad-btns { justify-content: flex-start; }
   }
-  .ad-sec { margin-top: var(--space-6); }
+  .ad-sec { margin-top: var(--space-6); scroll-margin-top: 80px; }
   .ad-sec h2 { margin: 0 0 var(--space-3); font-family: var(--font-poster); font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; font-size: clamp(24px, 6.5vw, 32px); color: #f4a261; }
   .ad-sec h3 { margin: var(--space-4) 0 var(--space-2); font-size: 17px; color: #fff; }
   .ad-sec > p { margin: 0 0 var(--space-3); font-size: 16px; line-height: 1.7; color: #e3dcef; max-width: 70ch; }
@@ -294,11 +309,14 @@ const mail = 'mailto:amoredear@gmail.com?subject=Booking%20inquiry%20for%20Amor%
   .ad-more a { display: inline-block; padding: 10px 0; color: #f4a261; font-weight: 700; }
   .ad-clips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   @media (min-width: 640px) { .ad-clips { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } .ad-clips .wide { grid-column: 1 / -1; } }
-  @media (min-width: 900px) { .ad-clips { grid-template-columns: 2fr 1fr 1fr; } .ad-clips .wide { grid-column: auto; } }
+  @media (min-width: 900px) { .ad-clips { grid-template-columns: 1fr 2fr 1fr 1fr; } .ad-clips .wide { grid-column: auto; } }
   .ad-clips li { min-width: 0; display: grid; gap: 4px; font-size: 14px; color: #b9b0cf; }
   .ad-clips b { color: #fff; font-size: 17px; }
   .ad-clips video { width: 100%; height: auto; border-radius: 14px; background: #000; margin-bottom: 6px; }
   .ad-clips .tall video { max-height: 78vh; width: auto; max-width: 100%; justify-self: center; }
+  .ad-thumb.ad-short { aspect-ratio: 9 / 16; width: min(100%, 320px); max-height: 70vh; margin-inline: auto; }
+  .ad-clips .tall .ad-vid { text-align: center; }
+  .ad-clips .ad-vid { color: #b9b0cf; }
   .ad-press q { display: block; margin-top: 6px; color: #f3eaff; font-style: italic; line-height: 1.5; font-size: 15px; }
   .ad-press small { display: block; color: #b9b0cf; font-size: 14px; line-height: 1.5; }
   .ad-press em { margin-top: 4px; color: #f4a261; font-style: normal; font-weight: 700; font-size: 14px; }

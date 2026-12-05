@@ -1,5 +1,5 @@
 ---
-import { siInstagram, siTiktok, siYoutube, siFacebook, siBandcamp } from 'simple-icons';
+import { siInstagram, siTiktok, siYoutube, siFacebook, siBandcamp, siImdb } from 'simple-icons';
 
 interface Props { name: string; size?: number; }
 const { name, size = 22 } = Astro.props;
@@ -10,6 +10,7 @@ const brands: Record<string, string> = {
   youtube: siYoutube.path,
   facebook: siFacebook.path,
   bandcamp: siBandcamp.path,
+  imdb: siImdb.path,
 };
 
 // Outline glyphs for NuRenaissance's own sections (24px grid, stroke-based).
