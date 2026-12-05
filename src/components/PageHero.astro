@@ -126,11 +126,15 @@ const page = (Astro.props.page || title).toLowerCase().replace(/[^a-z]/g, '');
     border-radius: 24%; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6), 0 0 30px color-mix(in srgb, var(--ph-accent) 45%, transparent);
     opacity: 0.85; animation: ph-bob 7s ease-in-out infinite; animation-delay: calc(var(--i) * -1.7s);
   }
-  .ph-float img:nth-child(1) { left: 6%; top: 14%; rotate: -10deg; }
-  .ph-float img:nth-child(2) { right: 7%; top: 10%; rotate: 9deg; }
-  .ph-float img:nth-child(3) { left: 14%; top: 46%; rotate: 6deg; width: clamp(52px, 13vw, 96px); }
-  .ph-float img:nth-child(4) { right: 13%; top: 44%; rotate: -7deg; width: clamp(52px, 13vw, 96px); }
-  @media (max-width: 520px) { .ph-float img { opacity: 0.55; } }
+  /* Mirror pairs: 1 and 2 at the top corners, 3 and 4 lower down, each the same distance from its edge (Dec 5, 2026,
+     Nick: the fifth icon sat on its own in the corner). A fifth floats at the top in the middle; more than five are not shown. */
+  .ph-float img:nth-child(1) { left: 6%; top: 12%; rotate: -9deg; }
+  .ph-float img:nth-child(2) { right: 6%; top: 12%; rotate: 9deg; }
+  .ph-float img:nth-child(3) { left: 13%; top: 46%; rotate: 6deg; width: clamp(52px, 13vw, 96px); }
+  .ph-float img:nth-child(4) { right: 13%; top: 46%; rotate: -6deg; width: clamp(52px, 13vw, 96px); }
+  .ph-float img:nth-child(5) { left: 0; right: 0; margin-inline: auto; top: 4%; width: clamp(48px, 12vw, 88px); }
+  .ph-float img:nth-child(n + 6) { display: none; }
+  @media (max-width: 520px) { .ph-float img { opacity: 0.55; } .ph-float img:nth-child(3), .ph-float img:nth-child(4) { top: 34%; } }
   @keyframes ph-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
 
   /* gold four-point sparkles, like the stars in the archway */

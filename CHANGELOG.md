@@ -4,6 +4,11 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.67 · Dec 5, 2026
+- **About has a "Meet the founder" section** with a photo of Nicólas Soul and a link to soulnicolas.com.
+- **Apps page**: the floating app icons are laid out evenly, in matching pairs on each side, with The Artist Bible in the middle at the top.
+- **Services**: "Not sure what you need?" is now one question (what you need). The request form asks who the work is for (artist, small business, or event or organization). Interview shoots are now 2 hours (still $350).
+
 ## 3.66 · Dec 1, 2026
 - **Page videos show from the very first moment**: the video picked for a page is now part of the page when it arrives, so the old pictures (or the old Home video) no longer flash for a second before it.
 - Small wording changes in the terms and privacy policy.

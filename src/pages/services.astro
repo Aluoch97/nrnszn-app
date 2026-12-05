@@ -344,7 +344,7 @@ const SCRIPT_URL = SERVICES_API_URL;
     podcast: { base: 300, baseHours: 2, extra: 100, perEpisode: true, edits: [{ name: 'Up to 30 min', price: 200 }, { name: 'Up to 60 min', price: 300 }, { name: 'Over 60 min', price: 400 }] },
     recap: { base: 500, baseHours: 2, extra: 100, edits: [{ name: '1–3 min recap', price: 250 }, { name: 'Up to 10 min', price: 400 }] },
     promo: { base: 500, baseHours: 2, extra: 100, edits: [{ name: 'Up to 60 sec', price: 200 }, { name: 'Up to 3 min', price: 300 }] },
-    interview: { base: 350, baseHours: 1, extra: 0, edits: [{ name: 'Up to 10 min', price: 250 }, { name: 'Over 10 min', price: 400 }] }
+    interview: { base: 350, baseHours: 2, extra: 0, edits: [{ name: 'Up to 10 min', price: 250 }, { name: 'Over 10 min', price: 400 }] }
   };
   function videoPlan(type) { return VIDEO_PLANS[type] || VIDEO_PLANS.promo; }
   function videoEdit(plan, i) { return plan.edits[Math.min(Math.max(0, i || 0), plan.edits.length - 1)]; }
@@ -570,16 +570,10 @@ const SCRIPT_URL = SERVICES_API_URL;
 
   // ---------------- "Not sure what you need?" quiz ----------------
 
+  // One question (Dec 5, 2026, Nick): "What's this for?" was dropped because it pointed to the same services either way.
+  // Who the work is for is asked in the request form instead (Artist / Small business / Event or organization) and
+  // reaches the team with the request.
   var quizQuestions = [
-    {
-      key: 'q1',
-      text: "What's this for?",
-      options: [
-        { label: '🎵 Music or artist release', value: 'music' },
-        { label: '🏢 Brand, event, or org', value: 'brand' },
-        { label: '🔁 Ongoing support', value: 'ongoing' }
-      ]
-    },
     {
       key: 'q2',
       text: 'What do you need?',
@@ -588,7 +582,8 @@ const SCRIPT_URL = SERVICES_API_URL;
         { label: '📷 Photos', value: 'photography' },
         { label: '🎨 Flyers or graphics', value: 'graphic-design' },
         { label: '💻 A website', value: 'web' },
-        { label: '📡 A livestream', value: 'live' }
+        { label: '📡 A livestream', value: 'live' },
+        { label: '🔁 Ongoing help (social media, admin)', value: 'admin' }
       ]
     }
   ];
@@ -612,7 +607,6 @@ const SCRIPT_URL = SERVICES_API_URL;
     Array.prototype.forEach.call(panel.querySelectorAll('.nrn-quiz-opt'), function (btn) {
       btn.addEventListener('click', function () {
         quizAnswers[q.key] = btn.dataset.value;
-        if (q.key === 'q1' && btn.dataset.value === 'ongoing') { finishQuiz(); return; }
         renderQuizStep(stepIndex + 1);
       });
     });
@@ -620,7 +614,7 @@ const SCRIPT_URL = SERVICES_API_URL;
 
   function finishQuiz() {
     var panel = document.getElementById('nrn-quiz');
-    suggestedId = quizAnswers.q1 === 'ongoing' ? 'admin' : (quizAnswers.q2 || null);
+    suggestedId = quizAnswers.q2 || null;
     panel.hidden = true;
     renderGrid();
     var card = document.querySelector('.nrn-card[data-id="' + suggestedId + '"]');
@@ -824,7 +818,7 @@ const SCRIPT_URL = SERVICES_API_URL;
       html += '<span class="nrn-config-total">Total: $' + price.total + '</span>';
       if (s.pricingModel === 'hourly_plus_edit' && cfg.videoType !== 'raisethebar') {
         var hp = videoPlan(cfg.videoType);
-        html += '<span class="nrn-help-text" style="margin:8px 0 0;">📌 ' + (cfg.videoType === 'interview' ? 'Interviews are a 1-hour shoot ($' + hp.base + ')' : 'Shoots start at $' + hp.base + ' for ' + hp.baseHours + ' hours, then $' + hp.extra + '/hr') + ', plus edit' + (hp.perEpisode ? ', per episode' : '') + '. Final price may vary based on decisions made in your consultation.</span>';
+        html += '<span class="nrn-help-text" style="margin:8px 0 0;">📌 ' + (cfg.videoType === 'interview' ? 'Interviews are a 2-hour shoot ($' + hp.base + ')' : 'Shoots start at $' + hp.base + ' for ' + hp.baseHours + ' hours, then $' + hp.extra + '/hr') + ', plus edit' + (hp.perEpisode ? ', per episode' : '') + '. Final price may vary based on decisions made in your consultation.</span>';
       }
       if (price.deposit > 0) {
         html += '<span class="nrn-deposit-note">💳 ' + (price.depositCredited ? '$' + price.deposit + ' deposit to book, part of this total' : 'Deposit in addition to the total above') + ', non-refundable</span>';
@@ -1021,10 +1015,11 @@ const SCRIPT_URL = SERVICES_API_URL;
         '<input type="email" id="nrn-intake-email" class="nrn-intake-field" placeholder="name@email.com" autocomplete="email" value="' + escapeHtml(leadEmail) + '" />' +
         '<label class="nrn-config-label" for="nrn-intake-phone" style="margin-top:14px;">📞 Phone (optional)</label>' +
         '<input type="tel" id="nrn-intake-phone" class="nrn-intake-field" placeholder="(615) 555-0123" autocomplete="tel" value="' + escapeHtml(leadPhone) + '" />' +
-        '<div class="nrn-config-row"><span class="nrn-config-label">Who are you?</span>' +
+        '<div class="nrn-config-row"><span class="nrn-config-label">Who is this for?</span>' +
           '<span class="nrn-toggle-row">' +
             '<button type="button" class="nrn-toggle" id="nrn-role-artist" data-value="Artist" aria-pressed="false">🎤 Artist</button>' +
             '<button type="button" class="nrn-toggle" id="nrn-role-business" data-value="Small business" aria-pressed="false">🏢 Small business</button>' +
+            '<button type="button" class="nrn-toggle" id="nrn-role-org" data-value="Event or organization" aria-pressed="false">🎟️ Event or organization</button>' +
           '</span></div>' +
         '<label class="nrn-config-label" for="nrn-intake-location" style="margin-top:14px;">📍 Location or city (optional)</label>' +
         '<input type="text" id="nrn-intake-location" class="nrn-intake-field" placeholder="City, State" value="' + escapeHtml(leadLocation) + '" />' +
@@ -1040,7 +1035,7 @@ const SCRIPT_URL = SERVICES_API_URL;
         '<div id="nrn-intake-error" role="alert"></div>' +
       '</div>';
 
-    var roleButtons = [document.getElementById('nrn-role-artist'), document.getElementById('nrn-role-business')];
+    var roleButtons = [document.getElementById('nrn-role-artist'), document.getElementById('nrn-role-business'), document.getElementById('nrn-role-org')];
     roleButtons.forEach(function (btn) {
       if (btn.dataset.value === leadRole) { btn.classList.add('active'); btn.setAttribute('aria-pressed', 'true'); }
       btn.addEventListener('click', function () {

@@ -27,6 +27,21 @@ const since = 2017, years = new Date().getFullYear() - since;
         </ul>
       </section>
 
+      <section class="founder" aria-labelledby="founder-h">
+        <img class="founder-pic" src="/img/founder-600.webp" srcset="/img/founder-360.webp 360w, /img/founder-600.webp 600w"
+          sizes="(max-width: 640px) 60vw, 260px" width="600" height="750" alt="Nicólas Soul in a patterned shirt and beaded necklace, at a marina on a sunny day" loading="lazy" decoding="async" />
+        <div class="founder-text">
+          <h2 id="founder-h" class="title">Meet the founder</h2>
+          <p class="founder-name">Nicólas Soul</p>
+          <p class="body">
+            Nicólas Soul started NuRenaissance in {since} with whyshiki. He is also a heal hop artist, making hip-hop and R&amp;B
+            rooted in healing, self-work and reinvention. Born in Homa Bay, Kenya and raised in Tennessee, he has been writing and
+            recording since 2012.
+          </p>
+          <a class="founder-link" href="https://soulnicolas.com/" target="_blank" rel="noopener">Visit soulnicolas.com <span aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+
       <section aria-labelledby="do-h">
         <h2 id="do-h" class="title">What we do</h2>
         <ul class="do">
@@ -127,6 +142,14 @@ const since = 2017, years = new Date().getFullYear() - since;
   .body { margin: 0 0 var(--space-4); color: #d9d2e9; font-size: 16px; line-height: 1.7; }
   .body strong { color: #f3f0fa; }
   .lede a { color: var(--gold-300); }
+  /* Meet the founder (Dec 5, 2026, Nick): picture beside the text on wide screens, above it on phones */
+  .founder { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: center; }
+  .founder-pic { width: min(240px, 70%); height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius-md); border: 1px solid #2a2238; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); justify-self: center; }
+  .founder-text { min-width: 0; }
+  .founder-name { margin: -6px 0 var(--space-2); font-family: var(--font-poster); font-size: clamp(22px, 6vw, 28px); color: var(--gold-300); }
+  .founder-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid #5b4a7a; color: #f3f0fa; font-weight: 700; text-decoration: none; }
+  .founder-link:hover, .founder-link:focus-visible { border-color: var(--gold-300); color: var(--gold-300); }
+  @media (min-width: 641px) { .founder { grid-template-columns: 240px minmax(0, 1fr); } .founder-pic { width: 100%; } }
   .facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
   .facts li { min-width: 0; padding: var(--space-3); border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; display: grid; gap: 2px; }
   .facts b { font-family: var(--font-poster); font-size: clamp(22px, 6vw, 30px); color: var(--gold-300); line-height: 1.1; }
