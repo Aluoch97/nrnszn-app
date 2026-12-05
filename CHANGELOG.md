@@ -4,6 +4,10 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.71 · Dec 5, 2026
+- Music recording is now **Demo recording**: $30 an hour with a 2-hour minimum, mixing and the raw files included, mastering optional at $10 a song (the calculator adds it), paid at the session with no deposit.
+- The services are now listed by price, cheapest first.
+
 ## 3.70 · Dec 5, 2026
 - **Web design & apps**: web app development is now part of the Web design card, as a third choice next to a custom site and a Wix site (custom quote, usually from $1,500).
 - **Music recording** is on the Services list: $30 an hour, paid at the session with no deposit.

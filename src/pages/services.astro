@@ -108,7 +108,7 @@ const SCRIPT_URL = SERVICES_API_URL;
         <details><summary>How does the deposit work?</summary>
           <p>A $50 deposit books your date. It counts toward your total (it is not an extra fee) and is non-refundable once work is booked. Graphic design is paid in full upfront instead.</p></details>
         <details><summary>When do I pay the rest?</summary>
-          <p>Video: the shoot fee after the last shoot day, and the edit fee 5 business days after the final draft. Photography, livestream and interviews: before the session. Music recording: at the session (no deposit). Websites: at launch; web apps: as set in your quote. Admin packages: as stated in each package.</p></details>
+          <p>Video: the shoot fee after the last shoot day, and the edit fee 5 business days after the final draft. Photography, livestream and interviews: before the session. Demo recording: at the session (no deposit; mixing included, mastering $10 a song if you want it). Websites: at launch; web apps: as set in your quote. Admin packages: as stated in each package.</p></details>
         <details><summary>How many changes are included?</summary>
           <p>Two rounds of changes on video, interviews, websites and graphic design. More rounds are $75 each for video and interviews, and $50 for websites and design.</p></details>
         <details><summary>Can I edit my website myself?</summary>
@@ -205,7 +205,7 @@ const SCRIPT_URL = SERVICES_API_URL;
   // (A copy kept on this device shows at once; see /feed-cache.js.)
   nrnFeed('/api/feed/services', SCRIPT_URL + '?action=data', { valid: function (d) { return !!d && !d.error && Array.isArray(d.services) && d.services.length > 0; } })
     .then(function (data) {
-      services = data.services || [];
+      services = byPrice(data.services || []);
       bundles = data.bundles || [];
       try {
         pruneStaleSelections();
@@ -296,7 +296,8 @@ const SCRIPT_URL = SERVICES_API_URL;
   var WIX_FIRST_PAGE = 300, WIX_EXTRA_PAGE = 125;
   var CARE_PLAN_MONTHLY = 75;
   var WEB_APP_FROM = 1500;   // usual starting point for a web app (shown, never added: apps are quoted on a call)
-  var NO_DEPOSIT_HOURLY = ['recording'];   // Dec 5, 2026: $30/hr music recording is paid at the session, no deposit
+  var NO_DEPOSIT_HOURLY = ['recording'];   // Dec 5, 2026: $30/hr demo recording (2-hour minimum) is paid at the session, no deposit
+  var MASTERING_PER_SONG = 10;   // Dec 5, 2026 (Nick): demo recording includes mixing; mastering is optional, $10 a song
   var WEB_KINDS = [
     { value: 'custom', label: 'Custom site + editor', note: 'A fast custom site. You update text, photos and posts yourself with a simple editor (included).' },
     { value: 'wix', label: 'Wix site', note: 'Built in your own Wix account, so you can redesign and add pages yourself. Wix charges its own monthly plan.' },
@@ -368,6 +369,14 @@ const SCRIPT_URL = SERVICES_API_URL;
     return PHOTO_STUDIO_RATE;
   }
 
+  // Dec 5, 2026 (Nick): the cards go cheapest first by their "from" price; a custom quote goes last; equal prices keep the sheet's order.
+  function byPrice(list) {
+    var at = function (s) { if (s.pricingModel === 'quote_only') return Infinity; var p = Number(displayStartingPrice(s)); return isFinite(p) ? p : Infinity; };
+    return list.map(function (s, i) { return { s: s, i: i, p: at(s) }; })
+      .sort(function (a, b) { return a.p === b.p ? a.i - b.i : (a.p < b.p ? -1 : 1); })
+      .map(function (x) { return x.s; });
+  }
+
   // The "starting at" teaser comes from the Sheet via Code.gs, which still
   // reflects old photography/video rates, so those two are computed here.
   function displayStartingPrice(s) {
@@ -395,6 +404,7 @@ const SCRIPT_URL = SERVICES_API_URL;
     if (s.pricingModel === 'package') return { tierIndices: [0], consultHours: 1, dfRevisions: 0, revisions: 0, rushDelivery: false };
     if (s.pricingModel === 'hourly') {
       if (s.id === 'photography') return { hours: s.minHours, studio: 'standard', extraPhotos: 0, rushDelivery: false };
+      if (s.id === 'recording') return { hours: s.minHours, masterSongs: 0 };
       return { hours: s.minHours };
     }
     if (s.pricingModel === 'hourly_plus_edit') return { hours: VIDEO_BASE_HOURS, studio: 'standard', videoType: 'promo', tierIndex: 0, interviewTier: 0, revisions: 0, extraLocations: 0, whiteLabel: false, talent: false, facility: false, interviewRevisions: 0, interviewLocations: 0 };
@@ -467,6 +477,14 @@ const SCRIPT_URL = SERVICES_API_URL;
         if (cfg.rushDelivery) {
           hTotal += PHOTO_RUSH_FEE;
           hBreakdown.push('⚡ Rush delivery (48hr): $' + PHOTO_RUSH_FEE);
+        }
+      }
+      if (s.id === 'recording') {
+        hBreakdown.push('🎚️ Mixing: included');
+        var songs = Math.max(0, Math.floor(Number(cfg.masterSongs) || 0));
+        if (songs > 0) {
+          hTotal += songs * MASTERING_PER_SONG;
+          hBreakdown.push('💿 Mastering, ' + songs + ' song' + (songs === 1 ? '' : 's') + ' @ $' + MASTERING_PER_SONG + ': $' + (songs * MASTERING_PER_SONG));
         }
       }
       var noDeposit = NO_DEPOSIT_HOURLY.indexOf(s.id) !== -1;
@@ -805,6 +823,10 @@ const SCRIPT_URL = SERVICES_API_URL;
           '<span class="nrn-toggle-row">' +
             '<button type="button" class="nrn-toggle' + (cfg.rushDelivery ? ' active' : '') + '" data-service="' + s.id + '" data-field="rushDelivery" data-value="toggle" aria-pressed="' + !!cfg.rushDelivery + '">⚡ Rush delivery, 48hr (+$' + PHOTO_RUSH_FEE + ')</button>' +
           '</span></span>';
+      }
+      if (s.id === 'recording') {
+        html += '<span class="nrn-config-row"><label class="nrn-config-label" for="nrn-master-' + s.id + '">💿 Songs to master (optional, $' + MASTERING_PER_SONG + ' a song; mixing is included)</label>' +
+          '<input type="number" id="nrn-master-' + s.id + '" min="0" step="1" class="nrn-hours-input" data-service="' + s.id + '" data-field="masterSongs" value="' + (cfg.masterSongs || 0) + '" /></span>';
       }
     }
 
