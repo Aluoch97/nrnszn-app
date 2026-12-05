@@ -1,0 +1,307 @@
+---
+// Amoré Dear's portfolio (Dec 5, 2026, Nick: the Wix page at /amoredear redirected to her Instagram after the move to Cloudflare).
+// Words from her Wix page and her 2025 actress resume (no phone number here on purpose); headshot taken from that resume.
+// Clips (public/media/amore/*.mp4, posters img/amore/clip-*.webp) and article quotes added too. Gallery (public/img/amore/pNN-1000/-480.webp) and her interview videos sent by Nick the same day; Facebook and YouTube links from him.
+import Site from '../layouts/Site.astro';
+
+const bio = [
+  'Amoré Dear is a Memphis-born actress, event coordinator, model, musician and entrepreneur working at the intersection of performance, production and culture. Raised in a city rooted in musical legacy, her passion for storytelling and community-building is deeply influenced by blues and R&B.',
+  'Classically trained on viola for over a decade, Amoré later translated her musical foundation into curating live experiences with Renaissance Certified, hosting Certified Lounge (a Tiny Desk–style series) and Street Certified, while coordinating hip-hop and R&B showcases that center authenticity and connection.',
+  'As an actress, she has appeared in feature films including This House, Eye of the Catfish and ENDURE, and on Name That Tune (Hulu). She has also been featured in music videos with Post Malone, Blake Shelton and Stephen Sanchez, and has modeled and styled for Rema Active Fitness and personal creative projects. Her training includes Fourth Wall Acting Studio and masterclasses with Samuel L. Jackson, Shonda Rhimes and Issa Rae.',
+  "Amoré's event production background began at Middle Tennessee State University, where she organized corporate and cultural events for STEM initiatives, the NAACP and Alpha Kappa Alpha Sorority, Inc. She continues to produce immersive music showcases and cultural experiences rooted in impact and intention.",
+];
+const credits = [
+  { title: 'ENDURE', kind: 'Feature film', year: '2024', role: 'Supporting: Tracey, a supportive friend to the lead', by: 'Directed by Artisha and Leonard Ledford, Actin Up Media' },
+  { title: 'Eye of the Catfish', kind: 'Feature film', year: '2023', role: "Supporting: Whitney, assistant to the main character's boss", by: 'Directed by Kaitlyn Williams, Timmons Production' },
+  { title: 'Pour Me A Drink', kind: 'Music video', year: '2024', role: 'Post Malone and Blake Shelton', by: '' },
+  { title: 'Name That Tune', kind: 'Game show (FOX)', year: '2024', role: 'Contestant, season 4, episode 8', by: '' },
+];
+const training = [
+  { title: 'Scene study', where: 'Fourth Wall Acting Studio, 2024', note: 'Longform improvisation, character development and scene study.' },
+  { title: 'Samuel L. Jackson teaches acting', where: 'MasterClass, 2024', note: 'A three-month course on vocal technique and emotional truth in performance.' },
+  { title: 'B.S. Organizational Communication', where: 'Middle Tennessee State University, 2019', note: 'Graduated with honors.' },
+];
+const skills = ['On-camera hosting', 'Improvisation', 'Singing (alto)', 'Viola (orchestra)', 'Public speaking', 'Modeling', 'Memorization', 'Facial expressiveness'];
+const press = [
+  { name: 'Canvas Rebel', title: 'Meet Amoré Dear', href: 'https://canvasrebel.com/meet-amore-dear/', about: 'From the viola to film: her path into acting, ENDURE and Eye of the Catfish, and Name That Tune.', quote: 'It’s about creating moments that resonate with people long after the credits roll.' },
+  { name: 'Nashville Voyager', title: "Check out Amoré Dear's story", href: 'https://nashvillevoyager.com/interview/check-out-amore-dears-story/', about: 'Event coordination, acting and interviewing, and what it takes to wear all three hats.', quote: 'I love creating a space where people feel comfortable sharing their stories and experiences.' },
+  { name: 'Bold Journey', title: 'Meet Amoré Dear', href: 'https://boldjourney.com/meet-amore-dear/', about: 'Finding her purpose: growing up with music in Memphis, event planning, and Renaissance Certified.', quote: 'You can always achieve as long as you believe.' },
+];
+const clips = [
+  { file: 'certified-fall-2025', w: 1280, h: 720, title: 'Hosting Renaissance Certified', note: 'Fall 2025 showcase' },
+  { file: 'name-that-tune', w: 720, h: 1280, title: 'Name That Tune', note: 'FOX, season 4' },
+  { file: 'acting-reel', w: 720, h: 900, title: 'On screen', note: 'An acting clip' },
+];
+const does = [
+  { t: 'Production & content', d: 'Short films, feature films and digital skits.' },
+  { t: 'Interviews & podcasts', d: 'Honest conversations that amplify real voices.' },
+  { t: 'Scriptwriting', d: 'Stories that are bold, intentional and rooted in truth.' },
+];
+const photos = [
+  ['01', 1000, 1333, 'Amoré smiling at a table in warm orange light, in a blue patterned top'],
+  ['02', 1000, 1333, 'Amoré laughing on a staircase under string lights, arms out'],
+  ['03', 1000, 1500, 'Amoré hosting on stage with a microphone, in denim overalls'],
+  ['04', 1000, 750, 'Amoré in a magenta dress on a staircase'],
+  ['05', 1000, 1333, 'Amoré in a magenta dress leaning on a railing'],
+  ['06', 1000, 1330, 'Amoré in a green off-the-shoulder dress by a window, her reflection in the glass'],
+  ['07', 1000, 1330, 'Amoré laughing in a green dress under colourful hanging lights'],
+  ['08', 1000, 1333, 'Amoré sitting on a grey couch in a blue sweater, smiling'],
+  ['09', 1000, 1333, 'Amoré sitting at a bar in a blue patterned top, string lights behind her'],
+  ['10', 1000, 1250, 'Black and white photo of Amoré laughing with her arms out'],
+  ['11', 1000, 667, 'Studio photo of Amoré sitting on the floor in a black leather jacket'],
+  ['12', 1000, 1500, 'Studio photo of Amoré in a black leather jacket with a fleece hood'],
+  ['13', 1000, 1330, 'Amoré twirling a long blue patterned skirt among plants'],
+] as const;
+const videos = [
+  { id: 'FITl3YJtp3g', who: 'Pesotaxin', show: 'New Wav. Interview · Renaissance Certified' },
+  { id: 'njuq0-_SpZY', who: '615.YungManny', show: 'The Godson Interview · Renaissance Certified' },
+  { id: 'IOHhPkulg1I', who: 'Daisha McBride', show: 'Headliners Only · Melodic Convos' },
+];
+const socials = [
+  ['Instagram', 'https://www.instagram.com/raeissa97'],
+  ['IMDb', 'https://www.imdb.com/name/nm14646612/'],
+  ['YouTube', 'https://www.youtube.com/@thatsamore424'],
+  ['Facebook', 'https://www.facebook.com/amore.dear3'],
+];
+const mail = 'mailto:amoredear@gmail.com?subject=Booking%20inquiry%20for%20Amor%C3%A9%20Dear';
+---
+<Site title="Amoré Dear | NuRenaissance" description="Amoré Dear: actress, host, event coordinator and founder of That's Amoré Productions. Credits, training, press and booking." image="/img/amore-dear-720.webp">
+  <article class="ad">
+    <header class="ad-hero">
+      <img class="ad-pic" src="/img/amore-dear-720.webp" srcset="/img/amore-dear-420.webp 420w, /img/amore-dear-720.webp 720w" sizes="(min-width: 760px) 320px, 70vw" width="720" height="1080" alt="Amoré Dear, smiling, in a green top" fetchpriority="high" />
+      <div class="ad-intro">
+        <p class="ad-kicker">Actress · Host · Interviewer</p>
+        <h1>Amoré Dear</h1>
+        <p class="ad-lede">Actress, screenwriter and interviewer: film, television, music videos and live shows. Founder of That's Amoré Productions (TAP).</p>
+        <ul class="ad-stats" aria-label="At a glance">
+          <li><b>5′5″</b><span>Height</span></li><li><b>Brown</b><span>Eyes</span></li><li><b>Black</b><span>Hair</span></li>
+        </ul>
+        <div class="ad-btns">
+          <a class="ad-btn ad-btn-main" href={mail}>Book Amoré</a>
+          {socials.map(([n, h]) => <a class="ad-btn" href={h} target="_blank" rel="noopener noreferrer">{n}</a>)}
+        </div>
+      </div>
+    </header>
+
+    <section class="ad-sec" aria-labelledby="ad-photos">
+      <h2 id="ad-photos">Photos</h2>
+      <ul class="ad-gal">
+        {photos.map(([k, w, h, alt], i) => (
+          <li><button type="button" class="ad-ph" data-ad-photo={i} aria-label={`View larger: ${alt}`}>
+            <img src={`/img/amore/p${k}-480.webp`} srcset={`/img/amore/p${k}-480.webp 480w, /img/amore/p${k}-1000.webp 1000w`} sizes="(min-width: 760px) 300px, 50vw" width={w} height={h} alt={alt} loading="lazy" decoding="async" data-full={`/img/amore/p${k}-1000.webp`} />
+          </button></li>
+        ))}
+      </ul>
+      <dialog class="ad-box" aria-label="Photo">
+        <img alt="" />
+        <div class="ad-box-bar">
+          <button type="button" data-ad-prev aria-label="Previous photo">‹</button>
+          <button type="button" data-ad-close>Close</button>
+          <button type="button" data-ad-next aria-label="Next photo">›</button>
+        </div>
+      </dialog>
+    </section>
+
+    <section class="ad-sec" aria-labelledby="ad-clips">
+      <h2 id="ad-clips">Clips</h2>
+      <ul class="ad-clips">
+        {clips.map((c) => (
+          <li class={c.h > c.w ? 'tall' : 'wide'}>
+            <video controls playsinline preload="none" width={c.w} height={c.h} poster={`/img/amore/clip-${c.file}.webp`} aria-label={`${c.title}: ${c.note}`}>
+              <source src={`/media/amore/${c.file}.mp4`} type="video/mp4" />
+            </video>
+            <b>{c.title}</b><span>{c.note}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="ad-sec" aria-labelledby="ad-about">
+      <h2 id="ad-about">About</h2>
+      {bio.map((p) => <p>{p}</p>)}
+    </section>
+
+    <section class="ad-sec" aria-labelledby="ad-credits">
+      <h2 id="ad-credits">Credits</h2>
+      <ul class="ad-cards">
+        {credits.map((c) => (
+          <li><span class="ad-tag">{c.kind} · {c.year}</span><b>{c.title}</b><span>{c.role}</span>{c.by && <span class="ad-dim">{c.by}</span>}</li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="ad-sec" aria-labelledby="ad-train">
+      <h2 id="ad-train">Training</h2>
+      <ul class="ad-cards">
+        {training.map((t) => (<li><b>{t.title}</b><span class="ad-dim">{t.where}</span><span>{t.note}</span></li>))}
+      </ul>
+      <h3>Special skills</h3>
+      <ul class="ad-chips">{skills.map((s) => <li>{s}</li>)}</ul>
+    </section>
+
+    <section class="ad-sec ad-prod" aria-labelledby="ad-prod">
+      <img src="/img/thats-amore-600.webp" srcset="/img/thats-amore-360.webp 360w, /img/thats-amore-600.webp 600w" sizes="(min-width: 760px) 260px, 60vw" width="600" height="600" alt="That's Amoré Productions logo" loading="lazy" />
+      <div>
+        <h2 id="ad-prod">That's Amoré Productions</h2>
+        <p class="ad-tag">TAP · Where storytelling meets soul</p>
+        <p>That's Amoré Productions exists to tell the truths many are too afraid to speak: bold, thought-provoking stories that address the injustices faced by Black Americans, challenge unrealistic standards placed on Black men and women, and uplift the healing power of self-love. Through authentic storytelling, TAP aims to spark conversations, shift narratives and build community.</p>
+        <ul class="ad-does">{does.map((x) => <li><b>{x.t}</b><span>{x.d}</span></li>)}</ul>
+        <p class="ad-dim">Whether you are in front of the camera or behind it, there is a place for you at TAP: actors, videographers, writers and crew who care about meaningful storytelling are welcome.</p>
+      </div>
+    </section>
+
+    <section class="ad-sec" aria-labelledby="ad-vids">
+      <h2 id="ad-vids">Interviews she hosted</h2>
+      <ul class="ad-vids">
+        {videos.map((v) => (
+          <li><a class="ad-vid" href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener noreferrer" data-yt={v.id}>
+            <span class="ad-thumb"><img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt="" width="480" height="360" loading="lazy" /><span class="ad-play" aria-hidden="true">▶</span></span>
+            <b>{v.who}</b><span>{v.show}</span>
+          </a></li>
+        ))}
+      </ul>
+      <p class="ad-more"><a href="https://www.youtube.com/@thatsamore424" target="_blank" rel="noopener noreferrer">More on her YouTube channel</a></p>
+    </section>
+
+    <section class="ad-sec" aria-labelledby="ad-press">
+      <h2 id="ad-press">In the press</h2>
+      <ul class="ad-press">
+        {press.map((p) => (
+          <li><a href={p.href} target="_blank" rel="noopener noreferrer">
+            <span>{p.name}</span><b>{p.title}</b>
+            <q>{p.quote}</q>
+            <small>{p.about}</small>
+            <em>Read the interview ›</em>
+          </a></li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="ad-sec ad-book" aria-labelledby="ad-book">
+      <h2 id="ad-book">Booking &amp; inquiries</h2>
+      <p>Acting, hosting, events and collaborations.</p>
+      <a class="ad-btn ad-btn-main" href={mail}>amoredear@gmail.com</a>
+    </section>
+  </article>
+</Site>
+
+<script>
+  // Photos: tap a photo to see it large (Close, ‹ ›, arrow keys, swipe). Videos: tap to play right here.
+  const box = document.querySelector<HTMLDialogElement>('.ad-box');
+  const thumbs = [...document.querySelectorAll<HTMLImageElement>('.ad-ph img')];
+  let at = 0;
+  const show = (i: number) => {
+    if (!box) return;
+    at = (i + thumbs.length) % thumbs.length;
+    const big = box.querySelector('img')!;
+    big.src = thumbs[at].dataset.full || thumbs[at].src;
+    big.alt = thumbs[at].alt;
+  };
+  document.querySelectorAll<HTMLButtonElement>('[data-ad-photo]').forEach((b) => b.addEventListener('click', () => {
+    if (!box || typeof box.showModal !== 'function') { window.open(thumbs[+b.dataset.adPhoto!].dataset.full, '_blank'); return; }
+    show(+b.dataset.adPhoto!); box.showModal();
+  }));
+  box?.querySelector('[data-ad-close]')?.addEventListener('click', () => box.close());
+  box?.querySelector('[data-ad-prev]')?.addEventListener('click', () => show(at - 1));
+  box?.querySelector('[data-ad-next]')?.addEventListener('click', () => show(at + 1));
+  box?.addEventListener('click', (e) => { if (e.target === box) box.close(); });
+  box?.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(at - 1); if (e.key === 'ArrowRight') show(at + 1); });
+  let x0 = 0;
+  box?.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  box?.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) show(at + (dx < 0 ? 1 : -1)); });
+
+  document.querySelectorAll<HTMLAnchorElement>('a.ad-vid[data-yt]').forEach((a) => a.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    const f = document.createElement('iframe');
+    f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(a.dataset.yt!)}?autoplay=1&playsinline=1&rel=0`;
+    f.title = a.querySelector('b')?.textContent || 'Interview';
+    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    f.allowFullscreen = true;
+    const t = a.querySelector('.ad-thumb')!;
+    t.replaceChildren(f);
+    t.classList.add('on');
+  }, { once: true }));
+</script>
+
+<style>
+  .ad { max-width: 920px; margin: 0 auto; padding: var(--space-5) 16px calc(var(--space-6) * 1.5); color: #efe9f7; }
+  .ad-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: center; }
+  .ad-pic { width: min(300px, 72%); height: auto; aspect-ratio: 2 / 3; object-fit: cover; justify-self: center; border-radius: 22px; border: 3px solid #e8622a; box-shadow: 10px 10px 0 #1f8a8a, 0 20px 50px rgba(0, 0, 0, 0.45); }
+  .ad-intro { min-width: 0; text-align: center; }
+  .ad-kicker { margin: 0 0 6px; font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #f4a261; }
+  .ad h1 { margin: 0; font-family: var(--font-poster); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; font-size: clamp(38px, 11vw, 64px); line-height: 1; color: #fff; }
+  .ad-lede { margin: var(--space-3) auto 0; max-width: 46ch; font-size: 17px; line-height: 1.55; color: #d9d2e9; }
+  .ad-stats { list-style: none; margin: var(--space-4) auto 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 360px; }
+  .ad-stats li { min-width: 0; padding: 10px 6px; border-radius: 14px; background: #1a1526; border: 1px solid #2a2238; display: grid; gap: 2px; }
+  .ad-stats b { font-size: 17px; color: #fff; } .ad-stats span { font-size: 13px; color: #b9b0cf; }
+  .ad-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: var(--space-4); }
+  .ad-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1.5px solid #5b4a7a; color: #f3f0fa; font-weight: 700; font-size: 15px; text-decoration: none; max-width: 100%; overflow-wrap: anywhere; }
+  .ad-btn:hover, .ad-btn:focus-visible { border-color: #f4a261; color: #f4a261; }
+  .ad-btn-main { background: #c8175f; border-color: #c8175f; color: #fff; }
+  .ad-btn-main:hover, .ad-btn-main:focus-visible { background: #a8124f; border-color: #a8124f; color: #fff; }
+  @media (min-width: 760px) {
+    .ad-hero { grid-template-columns: 320px minmax(0, 1fr); gap: var(--space-6); }
+    .ad-pic { width: 100%; } .ad-intro { text-align: left; } .ad-lede, .ad-stats { margin-left: 0; } .ad-btns { justify-content: flex-start; }
+  }
+  .ad-sec { margin-top: var(--space-6); }
+  .ad-sec h2 { margin: 0 0 var(--space-3); font-family: var(--font-poster); font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; font-size: clamp(24px, 6.5vw, 32px); color: #f4a261; }
+  .ad-sec h3 { margin: var(--space-4) 0 var(--space-2); font-size: 17px; color: #fff; }
+  .ad-sec > p { margin: 0 0 var(--space-3); font-size: 16px; line-height: 1.7; color: #e3dcef; max-width: 70ch; }
+  .ad-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  @media (min-width: 640px) { .ad-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .ad-cards li { min-width: 0; display: grid; gap: 4px; padding: var(--space-3) var(--space-4); border-radius: 16px; background: #1a1526; border: 1px solid #2a2238; border-left: 4px solid #1f8a8a; font-size: 15px; line-height: 1.5; color: #d9d2e9; }
+  .ad-cards b { font-size: 18px; color: #fff; }
+  .ad-tag { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #5fd0c8; }
+  .ad-dim { color: #b9b0cf; font-size: 14px; }
+  .ad-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .ad-chips li { padding: 8px 14px; border-radius: 999px; background: #2a1d2e; border: 1px solid #4a3346; color: #f6dfe8; font-size: 14px; }
+  .ad-prod { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding: var(--space-4); border-radius: 22px; background: linear-gradient(160deg, #241628, #16212a); border: 1px solid #3a2a40; }
+  .ad-prod img { width: min(240px, 70%); height: auto; justify-self: center; border-radius: 18px; }
+  .ad-prod p { margin: 0 0 var(--space-3); font-size: 16px; line-height: 1.65; color: #e3dcef; }
+  .ad-does { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: 8px; }
+  .ad-does li { display: grid; gap: 2px; padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); font-size: 15px; color: #d9d2e9; }
+  .ad-does b { color: #fff; }
+  @media (min-width: 760px) { .ad-prod { grid-template-columns: 260px minmax(0, 1fr); align-items: center; } .ad-prod img { width: 100%; } }
+  .ad-press { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  @media (min-width: 640px) { .ad-press { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ad-press li { min-width: 0; }
+  .ad-press a { display: grid; gap: 4px; min-height: 72px; padding: var(--space-3) var(--space-4); border-radius: 16px; background: #1a1526; border: 1px solid #2a2238; text-decoration: none; }
+  .ad-press a:hover, .ad-press a:focus-visible { border-color: #f4a261; }
+  .ad-press span { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #f4a261; }
+  .ad-press b { color: #fff; font-size: 16px; }
+  .ad-gal { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 10px; }
+  @media (min-width: 760px) { .ad-gal { columns: 3; } }
+  .ad-gal li { break-inside: avoid; margin: 0 0 10px; }
+  .ad-ph { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 14px; overflow: hidden; }
+  .ad-ph img { display: block; width: 100%; height: auto; transition: transform 0.3s; }
+  .ad-ph:hover img, .ad-ph:focus-visible img { transform: scale(1.03); }
+  .ad-ph:focus-visible { outline: 3px solid #f4a261; outline-offset: 2px; }
+  .ad-box { max-width: min(96vw, 900px); max-height: 96vh; padding: 0; border: 0; border-radius: 16px; background: #0d0a14; color: #fff; overflow: hidden; }
+  .ad-box::backdrop { background: rgba(5, 3, 10, 0.88); }
+  .ad-box img { display: block; max-width: 100%; max-height: calc(96vh - 64px); margin: 0 auto; object-fit: contain; }
+  .ad-box-bar { display: flex; justify-content: center; gap: 10px; padding: 10px; }
+  .ad-box-bar button { min-width: 44px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid #5b4a7a; background: #1a1526; color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; }
+  .ad-vids { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  @media (min-width: 640px) { .ad-vids { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ad-vids li { min-width: 0; }
+  .ad-vid { display: grid; gap: 4px; text-decoration: none; color: #d9d2e9; font-size: 14px; }
+  .ad-vid b { color: #fff; font-size: 17px; }
+  .ad-thumb { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #1a1526; margin-bottom: 6px; }
+  .ad-thumb img, .ad-thumb iframe { width: 100%; height: 100%; object-fit: cover; border: 0; display: block; }
+  .ad-play { position: absolute; inset: 0; margin: auto; width: 56px; height: 56px; border-radius: 50%; background: #c8175f; color: #fff; display: grid; place-items: center; font-size: 20px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
+  .ad-more { margin: var(--space-3) 0 0; }
+  .ad-more a { display: inline-block; padding: 10px 0; color: #f4a261; font-weight: 700; }
+  .ad-clips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  @media (min-width: 640px) { .ad-clips { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } .ad-clips .wide { grid-column: 1 / -1; } }
+  @media (min-width: 900px) { .ad-clips { grid-template-columns: 2fr 1fr 1fr; } .ad-clips .wide { grid-column: auto; } }
+  .ad-clips li { min-width: 0; display: grid; gap: 4px; font-size: 14px; color: #b9b0cf; }
+  .ad-clips b { color: #fff; font-size: 17px; }
+  .ad-clips video { width: 100%; height: auto; border-radius: 14px; background: #000; margin-bottom: 6px; }
+  .ad-clips .tall video { max-height: 78vh; width: auto; max-width: 100%; justify-self: center; }
+  .ad-press q { display: block; margin-top: 6px; color: #f3eaff; font-style: italic; line-height: 1.5; font-size: 15px; }
+  .ad-press small { display: block; color: #b9b0cf; font-size: 14px; line-height: 1.5; }
+  .ad-press em { margin-top: 4px; color: #f4a261; font-style: normal; font-weight: 700; font-size: 14px; }
+  .ad-book { text-align: center; padding: var(--space-5) var(--space-4); border-radius: 22px; background: #1a1526; border: 1px solid #2a2238; }
+  .ad-book p { margin: 0 auto var(--space-3); }
+</style>

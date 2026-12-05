@@ -15,7 +15,7 @@ test('web design: custom + editor ($350 then $150) or Wix ($300 then $125), opti
   await page.route('**/script.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
   await page.goto('/services/');
   const web = page.locator('.nrn-card[data-id="web"]'), live = page.locator('.nrn-card[data-id="live"]');
-  await expect(web).toContainText('$300+'); await expect(live).toContainText('$350+');
+  await expect(web).toContainText('from $300'); await expect(live).toContainText('from $350');
   await web.click();
   await expect(page.locator('#nrn-pages-web')).toHaveValue('1');
   await expect(web.locator('.nrn-config-total')).toHaveText('Total: $350');
@@ -38,7 +38,7 @@ test('each kind of video has its own price; the $50 deposit is part of the total
   await page.route('**/script.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
   await page.goto('/services/');
   const card = page.locator('.nrn-card[data-id="video"]');
-  await expect(card).toContainText('$500+');   // the cheapest kind: a podcast episode
+  await expect(card).toContainText('from $500');   // the cheapest kind: a podcast episode
   await card.click();
   const pick = async (type: string) => { await card.locator(`[data-field="videoType"][data-value="${type}"]`).click(); };
   const total = () => card.locator('.nrn-config-total');
@@ -85,20 +85,14 @@ test('after a call is booked, the deposit is offered (amount from the picks, e-m
   await expect(card.locator('#nrn-deposit-pay')).toHaveAttribute('rel', /noopener/);
 });
 
-test('"Not sure what you need?" asks one question and points to the service; who the work is for is asked in the form', async ({ page }, info) => {
+test('no "Not sure what you need?" quiz (removed as redundant); who the work is for is asked in the form', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone-390', 'one size');
-  const feed = { ...FEED, services: [...FEED.services, svc({ id: 'admin', name: 'Admin services', icon: 'briefcase', pricingModel: 'tiered', tiers: [{ name: 'Basic', price: 75 }], startingPrice: 75 })] };
-  await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(feed) }));
-  await page.route('**/script.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(feed) }));
+  await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
+  await page.route('**/script.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
   await page.goto('/services/');
-  await page.click('#nrn-help-toggle');
-  const quiz = page.locator('#nrn-quiz');
-  await expect(quiz.locator('h2')).toHaveText('What do you need?');
-  await expect(quiz).not.toContainText("What's this for");
-  await expect(quiz.locator('.nrn-quiz-opt')).toHaveCount(6);
-  await quiz.locator('.nrn-quiz-opt[data-value="admin"]').click();
-  await expect(quiz).toBeHidden();
-  await expect(page.locator('.nrn-card[data-id="admin"] .nrn-suggest-badge')).toHaveText('For you');
+  await expect(page.locator('.nrn-card[data-id="video"]')).toBeVisible();
+  await expect(page.locator('#nrn-help-toggle, #nrn-quiz')).toHaveCount(0);
+  await expect(page.locator('#nrn-select')).not.toContainText('Not sure what you need');
   // the request form asks who it is for, and that reaches the team with the request
   let lead: any = null;
   await page.route('**/api/service-lead', (r) => { lead = JSON.parse(r.request().postData() || '{}'); return r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' }); });
@@ -128,7 +122,7 @@ test('web design & apps: the web app choice is a custom quote; demo recording is
   // cards go cheapest first: demo recording $60, web $300, livestream $350, video last
   await expect.poll(() => page.locator('.nrn-card').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id))).toEqual(['recording', 'web', 'live', 'video']);
   const rec = page.locator('.nrn-card[data-id="recording"]');
-  await expect(rec).toContainText('$60+');   // 2-hour minimum at $30
+  await expect(rec).toContainText('from $60');   // 2-hour minimum at $30
   await rec.click();
   await expect(rec.locator('.nrn-config-total')).toHaveText('Total: $60');
   await page.fill('#nrn-hours-recording', '3'); await page.locator('#nrn-hours-recording').dispatchEvent('change');
