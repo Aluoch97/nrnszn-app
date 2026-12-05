@@ -110,7 +110,7 @@ test('"Not sure what you need?" asks one question and points to the service; who
   await expect.poll(() => lead && lead.role).toBe('Event or organization');
 });
 
-test('web design & apps: the web app choice is a custom quote; demo recording is $30 an hour, 2-hour minimum, no deposit', async ({ page }, info) => {
+test('web design & apps: the web app choice is a custom quote; demo recording is $30 an hour, 2-hour minimum, no deposit, mixing included, mastering $10 a song', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone-390', 'one size');
   const feed = { ...FEED, services: [...FEED.services, svc({ id: 'recording', name: 'Demo recording', icon: 'mic', pricingModel: 'hourly', hourlyRate: 30, minHours: 2, deposit: 0, startingPrice: 60 })] };
   await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(feed) }));
@@ -133,4 +133,9 @@ test('web design & apps: the web app choice is a custom quote; demo recording is
   await expect(rec.locator('.nrn-config-total')).toHaveText('Total: $90');
   await expect(rec).toContainText('No deposit: paid at the session');
   await expect(rec.locator('.nrn-deposit-note')).toHaveCount(0);
+  // mixing is included; mastering is optional at $10 a song
+  await expect(rec).toContainText('Mixing: included');
+  await page.fill('#nrn-master-recording', '2'); await page.locator('#nrn-master-recording').dispatchEvent('change');
+  await expect(rec.locator('.nrn-config-total')).toHaveText('Total: $110');
+  await expect(rec).toContainText('Mastering, 2 songs @ $10: $20');
 });

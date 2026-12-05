@@ -1,6 +1,6 @@
 // The names and starting prices written into the Services page itself, so they can be read before (or without) the script that
 // loads the live price list. The live cards replace them. Keep in step with the calculator in src/pages/services.astro and the
-// NuServices sheet (checked Dec 5, 2026: web apps folded into Web design & apps, Demo recording added, $30/hr, 2-hour minimum).
+// NuServices sheet (checked Dec 5, 2026: web apps folded into Web design & apps, Demo recording added, $30/hr, 2-hour minimum, mixing included, mastering +$10 a song).
 export const startingPrices = [
   { name: 'Video production', price: 'From $500' },
   { name: 'Photography', price: 'From $100' },
