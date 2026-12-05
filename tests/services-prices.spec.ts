@@ -110,9 +110,9 @@ test('"Not sure what you need?" asks one question and points to the service; who
   await expect.poll(() => lead && lead.role).toBe('Event or organization');
 });
 
-test('web design & apps: the web app choice is a custom quote; music recording is $30 an hour with no deposit', async ({ page }, info) => {
+test('web design & apps: the web app choice is a custom quote; demo recording is $30 an hour, 2-hour minimum, no deposit', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone-390', 'one size');
-  const feed = { ...FEED, services: [...FEED.services, svc({ id: 'recording', name: 'Music recording', icon: 'mic', pricingModel: 'hourly', hourlyRate: 30, minHours: 1, deposit: 0, startingPrice: 30 })] };
+  const feed = { ...FEED, services: [...FEED.services, svc({ id: 'recording', name: 'Demo recording', icon: 'mic', pricingModel: 'hourly', hourlyRate: 30, minHours: 2, deposit: 0, startingPrice: 60 })] };
   await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(feed) }));
   await page.route('**/script.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(feed) }));
   await page.goto('/services/');
@@ -126,9 +126,9 @@ test('web design & apps: the web app choice is a custom quote; music recording i
   await web.locator('[data-field="siteKind"][data-value="custom"]').click();
   await expect(web.locator('.nrn-config-total')).toHaveText('Total: $350');
   const rec = page.locator('.nrn-card[data-id="recording"]');
-  await expect(rec).toContainText('$30+');
+  await expect(rec).toContainText('$60+');   // 2-hour minimum at $30
   await rec.click();
-  await expect(rec.locator('.nrn-config-total')).toHaveText('Total: $30');
+  await expect(rec.locator('.nrn-config-total')).toHaveText('Total: $60');
   await page.fill('#nrn-hours-recording', '3'); await page.locator('#nrn-hours-recording').dispatchEvent('change');
   await expect(rec.locator('.nrn-config-total')).toHaveText('Total: $90');
   await expect(rec).toContainText('No deposit: paid at the session');
