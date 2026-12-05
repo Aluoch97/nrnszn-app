@@ -45,6 +45,8 @@ test('each kind of video has its own price; the $50 deposit is part of the total
   for (const [type, t] of [['music', '$900'], ['podcast', '$500'], ['recap', '$750'], ['promo', '$700'], ['interview', '$600'], ['raisethebar', '$150']] as const) {
     await pick(type); await expect(total()).toHaveText(`Total: ${t}`);
   }
+  await pick('interview'); await expect(card).toContainText('Interviews are a 2-hour shoot ($350)');
+  await pick('raisethebar');
   await card.locator('[data-field="vertical"]').click(); await expect(total()).toHaveText('Total: $200');
   await expect(card).toContainText('Vertical cut for Reels/TikTok: $50');
   await pick('podcast'); await expect(card).toContainText('Episode length');
@@ -81,4 +83,29 @@ test('after a call is booked, the deposit is offered (amount from the picks, e-m
   const href = await card.locator('#nrn-deposit-pay').getAttribute('href');
   expect(href).toBe('https://buy.stripe.com/fZueVf0nt4Ws4fl7GPd3i01?prefilled_email=jo%40example.com');
   await expect(card.locator('#nrn-deposit-pay')).toHaveAttribute('rel', /noopener/);
+});
+
+test('"Not sure what you need?" asks one question and points to the service; who the work is for is asked in the form', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone-390', 'one size');
+  const feed = { ...FEED, services: [...FEED.services, svc({ id: 'admin', name: 'Admin services', icon: 'briefcase', pricingModel: 'tiered', tiers: [{ name: 'Basic', price: 75 }], startingPrice: 75 })] };
+  await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(feed) }));
+  await page.route('**/script.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(feed) }));
+  await page.goto('/services/');
+  await page.click('#nrn-help-toggle');
+  const quiz = page.locator('#nrn-quiz');
+  await expect(quiz.locator('h2')).toHaveText('What do you need?');
+  await expect(quiz).not.toContainText("What's this for");
+  await expect(quiz.locator('.nrn-quiz-opt')).toHaveCount(6);
+  await quiz.locator('.nrn-quiz-opt[data-value="admin"]').click();
+  await expect(quiz).toBeHidden();
+  await expect(page.locator('.nrn-card[data-id="admin"] .nrn-suggest-badge')).toHaveText('For you');
+  // the request form asks who it is for, and that reaches the team with the request
+  let lead: any = null;
+  await page.route('**/api/service-lead', (r) => { lead = JSON.parse(r.request().postData() || '{}'); return r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' }); });
+  await page.locator('.nrn-card[data-id="video"]').click();
+  await page.click('#nrn-continue');
+  await expect(page.locator('#nrn-intake')).toContainText('Who is this for?');
+  await page.fill('#nrn-intake-name', 'Jo'); await page.fill('#nrn-intake-email', 'jo@example.com');
+  await page.click('#nrn-role-org'); await page.click('#nrn-intake-submit');
+  await expect.poll(() => lead && lead.role).toBe('Event or organization');
 });
