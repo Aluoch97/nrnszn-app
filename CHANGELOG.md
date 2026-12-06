@@ -4,6 +4,10 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.76 · Dec 6, 2026
+- About is now just the story, the founder and how to reach us. Its "What we do" list is gone (Home and Services already show every service).
+- "How a project works" moved from About to Services, under the picker. "How do I pay?" joined the Services questions; the questions that were on both pages now live only on Services.
+
 ## 3.75 · Dec 5, 2026
 - Amoré's page: her acting scene now credits Oakes Creative, who shot it.
 - Amoré's page: the "Watch her reel" button is gone (her reel is right below anyway); Book Amoré stays.

@@ -98,17 +98,27 @@ const SCRIPT_URL = SERVICES_API_URL;
       </ul>
     </section>
 
+    <section class="sv-more" aria-labelledby="how-h">
+      <h2 id="how-h" class="sv-title">How a project works</h2>
+      <ol class="sv-steps">
+        <li><b>Tell us what you need.</b> Pick services above and see the price as you go, or send us a question. You get a confirmation right away, and we reply within 2 business days.</li>
+        <li><b>A 30-minute call.</b> Book it yourself in step 04. We go over your idea, dates and budget.</li>
+        <li><b>Your written quote.</b> The final price, what is included and the payment schedule. A $50 deposit books your date and counts toward the total.</li>
+        <li><b>We make it, and you can follow along.</b> We e-mail you when work starts, when it is ready for your review (two rounds of changes are included) and when it is done. Sign in at nrnszn.com/account to see the status, dates and balance any time.</li>
+      </ol>
+    </section>
+
     <section class="sv-more" aria-labelledby="know-h">
       <h2 id="know-h" class="sv-title">Good to know</h2>
       <div class="sv-faq">
-        <details><summary>What happens after I send a request?</summary>
-          <p>You get a confirmation e-mail right away, and we reply within 2 business days. Book a 30-minute call (step 04), then you get a written quote with the final price, dates and what is included. We e-mail you when work starts, when it is ready for your review and when it is done, and you can follow it at nrnszn.com/account.</p></details>
         <details><summary>How does the deposit work?</summary>
           <p>A $50 deposit books your date. It counts toward your total (it is not an extra fee) and is non-refundable once work is booked. Graphic design is paid in full upfront instead.</p></details>
         <details><summary>When do I pay the rest?</summary>
           <p>Video: the shoot fee after the last shoot day, and the edit fee 5 business days after the final draft. Photography, livestream and interviews: before the session. Demo recording: at the session (no deposit; mixing included, mastering $10 a song if you want it). Websites: at launch; web apps: as set in your quote. Admin packages: as stated in each package.</p></details>
         <details><summary>How many changes are included?</summary>
           <p>Two rounds of changes on video, interviews, websites and graphic design. More rounds are $75 each for video and interviews, and $50 for websites and design.</p></details>
+        <details><summary>How do I pay?</summary>
+          <p>By card or Apple Pay (through Stripe), or with PayPal, Cash App, Venmo or Zelle. Clients can pay a balance from their account page. <a class="nrn-inline-link" href="/support">See all payment options</a>.</p></details>
         <details><summary>Can I edit my website myself?</summary>
           <p>Yes. A custom site comes with a simple editor (included, no extra charge) for your text, photos, prices and posts, and a Wix site can be changed in Wix itself. Your domain and accounts are in your name, so the site is yours. If you would rather we make the edits, there is an optional care plan for $75 a month that you can cancel any time.</p></details>
         <details><summary>Can I move or cancel my call?</summary>
@@ -1515,6 +1525,10 @@ const SCRIPT_URL = SERVICES_API_URL;
   .sv-work a { display: grid; gap: 2px; min-height: 72px; box-sizing: border-box; padding: var(--space-3); border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; text-decoration: none; }
   .sv-work a:hover { border-color: var(--gold-500); }
   .sv-work b { color: #f3f0fa; font-size: 16px; } .sv-work span { color: var(--gold-300); font-size: 14px; }
+  .sv-steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: var(--space-2); }
+  .sv-steps li { counter-increment: s; position: relative; min-width: 0; padding: var(--space-3) var(--space-4) var(--space-3) 60px; border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; color: #d9d2e9; font-size: 15px; line-height: 1.6; }
+  .sv-steps li::before { content: counter(s); position: absolute; left: var(--space-4); top: var(--space-3); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-300); color: var(--purple-900); font-weight: 800; }
+  .sv-steps b { color: #f3f0fa; }
   .sv-faq { display: grid; gap: var(--space-2); }
   .sv-faq details { border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; }
   .sv-faq summary { cursor: pointer; min-height: 44px; padding: var(--space-3) var(--space-4); font-weight: 600; font-size: 16px; color: #f3f0fa; display: flex; align-items: center; }

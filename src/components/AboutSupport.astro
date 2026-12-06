@@ -25,6 +25,7 @@ const since = 2017, years = new Date().getFullYear() - since;
           <li><b>{pastEvents.length}</b><span>showcases and screenings hosted</span></li>
           <li><b>4</b><span>press features</span></li>
         </ul>
+        <a class="cbtn cbtn-main" href="/services">See services, prices and how it works</a>
       </section>
 
       <section class="founder" aria-labelledby="founder-h">
@@ -41,41 +42,6 @@ const since = 2017, years = new Date().getFullYear() - since;
         </div>
       </section>
 
-      <section aria-labelledby="do-h">
-        <h2 id="do-h" class="title">What we do</h2>
-        <ul class="do">
-          <li><strong>Video production</strong><span>Music videos, podcasts, event recaps, promos and interviews, shot and edited.</span></li>
-          <li><strong>Photography</strong><span>Events, artists and brands, on location or in the studio.</span></li>
-          <li><strong>Livestream</strong><span>Multi-camera live shows to YouTube or Twitch.</span></li>
-          <li><strong>Web and graphic design</strong><span>Custom websites, cover art, flyers, logos and social graphics.</span></li>
-          <li><strong>Artist management and admin</strong><span>Streaming and royalty setup, playlist pitching, social media and creative consultations.</span></li>
-        </ul>
-        <a class="cbtn cbtn-main" href="/services">See prices and book</a>
-      </section>
-
-      <section aria-labelledby="how-h">
-        <h2 id="how-h" class="title">How a project works</h2>
-        <ol class="steps">
-          <li><b>Tell us what you need.</b> Pick services on the Services page and see the price as you go, or e-mail us. You get a confirmation right away, and we reply within 2 business days.</li>
-          <li><b>A 30-minute call.</b> Book it yourself on the Services page. We go over your idea, dates and budget.</li>
-          <li><b>Your written quote.</b> The final price, what is included and the payment schedule. A $50 deposit books your date and counts toward the total.</li>
-          <li><b>We make it, and you can follow along.</b> We e-mail you when work starts, when it is ready for your review (two rounds of changes are included) and when it is done. Sign in at nrnszn.com/account to see the status, dates and balance any time.</li>
-        </ol>
-      </section>
-
-      <section aria-labelledby="faq-h">
-        <h2 id="faq-h" class="title">Questions</h2>
-        <div class="faqs">
-          <details>
-            <summary>How fast is delivery?</summary>
-            <p>Photos within 10 business days. Websites within 15 business days of getting your files. Video edit dates are set in your quote, since they depend on length. Rush delivery is available for some services.</p>
-          </details>
-          <details>
-            <summary>How do I pay?</summary>
-            <p>By card or Apple Pay (through Stripe), or with PayPal, Cash App, Venmo or Zelle. Clients can pay a balance from their account page. <a class="tap" href="/support">See all payment options</a>.</p>
-          </details>
-        </div>
-      </section>
     </>
   )}
 
@@ -118,23 +84,6 @@ const since = 2017, years = new Date().getFullYear() - since;
   }
   .lede { margin: 0 0 var(--space-4); color: #a99fc6; font-size: 16px; }
 
-  .faqs { display: grid; gap: var(--space-2); }
-  details { border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; }
-  summary {
-    cursor: pointer; list-style: none;
-    padding: var(--space-4); padding-right: 48px; position: relative;
-    font-weight: 600; font-size: 16px; line-height: 1.4; color: #f3f0fa;
-  }
-  summary::-webkit-details-marker { display: none; }
-  summary::after {
-    content: '+'; position: absolute; right: var(--space-4); top: 50%; translate: 0 -50%;
-    font-size: 22px; color: var(--gold-300); transition: rotate var(--dur-fast);
-  }
-  details[open] summary::after { rotate: 45deg; }
-  details p, details ul { margin: 0; padding: 0 var(--space-4) var(--space-4); color: #d9d2e9; font-size: 15px; line-height: 1.65; }
-  details ul { padding-left: calc(var(--space-4) + 1.1em); display: grid; gap: var(--space-2); }
-  details strong { color: #f3f0fa; }
-  details a { color: var(--gold-300); }
 
   .connect { display: grid; gap: var(--space-3); }
   .card { padding: var(--space-4); border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; }
@@ -155,13 +104,6 @@ const since = 2017, years = new Date().getFullYear() - since;
   .facts li { min-width: 0; padding: var(--space-3); border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; display: grid; gap: 2px; }
   .facts b { font-family: var(--font-poster); font-size: clamp(22px, 6vw, 30px); color: var(--gold-300); line-height: 1.1; }
   .facts span { font-size: 14px; color: #b9b0cf; line-height: 1.35; }
-  .do { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; gap: var(--space-2); }
-  .do li { display: grid; gap: 2px; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; min-width: 0; }
-  .do strong { color: #f3f0fa; font-size: 16px; } .do span { color: #b9b0cf; font-size: 15px; line-height: 1.5; }
-  .steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: var(--space-3); }
-  .steps li { counter-increment: s; position: relative; padding: var(--space-3) var(--space-4) var(--space-3) 60px; border-radius: var(--radius-md); background: #1a1526; border: 1px solid #2a2238; color: #d9d2e9; font-size: 15px; line-height: 1.6; }
-  .steps li::before { content: counter(s); position: absolute; left: var(--space-4); top: var(--space-3); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-300); color: var(--purple-900); font-weight: 800; }
-  .steps b { color: #f3f0fa; }
   .connect p { margin: 0 0 var(--space-1); color: #a99fc6; font-size: 15px; }
   .cbtn {
     display: grid; place-items: center; min-height: 56px; border-radius: var(--radius-pill);
