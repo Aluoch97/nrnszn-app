@@ -82,6 +82,8 @@ export function leadEmails(p) {
     paragraphs: [
       'Here is what you picked. The total is an estimate from our published prices; your quote is confirmed after we talk.',
       'What happens next:\n1. We read every request and reply within 2 business days.\n2. We set up a short call (or you can book one yourself with the button below).\n3. You get a written quote with the final price, dates and what is included.\n4. A $50 deposit books your date. It counts toward the total.',
+      // Dec 6, 2026 (Nick): a custom website request also gets the guide (what we need from you, what you will own).
+      ...(/Custom site/.test(summary) ? [`Getting a custom website? Our website guide explains what you will own and has the checklist of what we need from you: ${SITE}/website-guide`] : []),
     ],
     rows: [['Services', summary || '(not listed)'], ...(Number.isFinite(total) && total > 0 ? [['Estimated total', usd(total)]] : []), ...(p.timeline ? [['Timeline', one(p.timeline, 120)]] : [])],
     button: { label: 'Book a 30-minute call', url: `${SITE}/services?book=1` },

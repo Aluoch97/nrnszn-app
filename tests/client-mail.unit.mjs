@@ -15,6 +15,10 @@ test('a new request: the client gets what happens next, Nick gets every detail, 
   assert.equal(client.html.includes('<b>Client</b>'), false); assert.match(client.html, /Jo &lt;b&gt;Client&lt;\/b&gt;|Thanks, Jo/);
   assert.match(owner.subject, /New service request/); assert.match(owner.html, /jo@example\.com/); assert.equal(owner.html.includes('<script>'), false);
   assert.equal(/[\r\n]/.test(owner.subject), false);
+  assert.equal(client.text.includes('/website-guide'), false, 'no website guide for a video request');
+  const web = leadEmails({ name: 'Jo', email: 'jo@example.com', summary: 'Web design & apps (Custom site + editor, 3 page(s), $650)', total: 650 }).client;
+  assert.match(web.text, /https:\/\/www\.nrnszn\.com\/website-guide/); assert.match(web.text, /Book a 30-minute call: https:\/\/www\.nrnszn\.com\/services\?book=1/);
+  assert.match(statusEmail({ status: 'booked', title: 'x', clientName: 'Jo' }).text, /See your project: https:\/\/www\.nrnszn\.com\/account#nrn/);
 });
 
 test('status e-mails say what each step means, show the target date and balance, and link files only when ready', () => {

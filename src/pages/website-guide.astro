@@ -1,0 +1,161 @@
+---
+// /website-guide (Dec 6, 2026, Nick): what a client needs to know and send us before we build their custom website, in plain words
+// for people who are not technical. Two versions of the checklist: artists (example: soulnicolas.com) and businesses (example:
+// nrnszn.com). The client owns every account (domain, Cloudflare, GitHub); we set them up with them once and they edit the site
+// at /admin. Prices here must match the Services calculator (WEB_FIRST_PAGE, the sheet's PageRate, CARE_PLAN_MONTHLY, REVISION_FEE.web).
+import Site from '../layouts/Site.astro';
+import { askHref } from '../data/servicePrices.js';
+---
+<Site title="Website guide | NuRenaissance" description="Getting a custom website from NuRenaissance Media: how it works, what you will own, and the checklist of what we need from you, for artists and businesses.">
+  <article class="wg">
+    <p class="kicker">Web design</p>
+    <h1>Your website, step by step</h1>
+    <p class="lead">Everything you need to know before we build your custom website. No tech knowledge needed: if a word here is new to you, that's fine. We handle the technical side, and you change your site yourself with a simple editor.</p>
+
+    <section aria-labelledby="how-h">
+      <h2 id="how-h">How it works</h2>
+      <ol class="steps">
+        <li><b>Tell us what you need.</b> Pick Web design on the Services page and send the request (the button at the bottom of this page takes you there). We reply within 2 business days.</li>
+        <li><b>A 30-minute call.</b> We talk about your goals, the pages you need and sites you like.</li>
+        <li><b>Your written quote.</b> The final price, what is included and the dates. A $50 deposit books your spot and counts toward the total.</li>
+        <li><b>We set up your accounts with you.</b> We open your website accounts in your name, with your e-mail (see "What you'll own" below). You approve a couple of sign-up e-mails, once.</li>
+        <li><b>You send your content.</b> Use the checklist below. Missing something? Tell us and we will help.</li>
+        <li><b>We build it.</b> You see it before anyone else does. Two rounds of changes are included.</li>
+        <li><b>Launch.</b> Your site goes live at your own address.</li>
+        <li><b>A short walkthrough of your editor.</b> We show you how to change your words, photos and links whenever you like.</li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="own-h">
+      <h2 id="own-h">What you'll own</h2>
+      <p>Your website is yours, not ours. Everything is in your name:</p>
+      <ul class="own">
+        <li><b>Your address</b> (like yourname.com). Registered to you, in your own account.</li>
+        <li><b>Your Cloudflare account.</b> This is where your site lives on the internet. It keeps it fast and secure.</li>
+        <li><b>Your GitHub account.</b> This keeps the master copy of your site's design and its history, so nothing is ever lost.</li>
+        <li><b>Your editor</b> at yourname.com/admin, with your own password. This is the only one you will use day to day.</li>
+      </ul>
+      <p>After setup you never need to log in to Cloudflare or GitHub. We get access by being invited as a helper on your accounts, so we never need your passwords, and you can remove that access whenever you like.</p>
+    </section>
+
+    <section aria-labelledby="cost-h">
+      <h2 id="cost-h">What it costs</h2>
+      <ul class="own">
+        <li><b>The build:</b> $350 for the first page, $150 for each page after that. The editor is included, never an extra charge. Two rounds of changes are included; more are $50 a round.</li>
+        <li><b>Hosting:</b> your site runs on Cloudflare's and GitHub's free plans, which are enough for most personal and business sites.</li>
+        <li><b>Your address:</b> a yearly fee you pay to Cloudflare at their cost (a .com is usually about $10 to $15 a year).</li>
+        <li><b>Optional care plan:</b> $75 a month if you would rather we make your edits for you: checks, updates and up to 1 hour of edits a month. Cancel any time. You own your site either way.</li>
+      </ul>
+      <p class="small">See every price and build your estimate on <a href="/services">the Services page</a>. Prefer a Wix site you redesign yourself? That's an option there too.</p>
+    </section>
+
+    <section aria-labelledby="need-h">
+      <h2 id="need-h">What we need from you</h2>
+      <p>Pick the one that fits you. You don't need everything on day one: send what you have and we will fill the gaps together.</p>
+      <div class="switch" role="group" aria-label="Show the checklist for">
+        <button type="button" data-wg="artist" aria-pressed="true">I'm an artist</button>
+        <button type="button" data-wg="business" aria-pressed="false">I'm a business</button>
+      </div>
+
+      <div class="list" id="wg-artist" data-list="artist">
+        <h3>For artists</h3>
+        <p class="eg">An example of an artist site we built: <a href="https://soulnicolas.com/" target="_blank" rel="noopener noreferrer">soulnicolas.com</a></p>
+        <ul class="check">
+          <li><b>Your name as you want it shown</b>, and your logo if you have one.</li>
+          <li><b>A short bio</b> (2 or 3 sentences) <b>and a longer bio</b> (a few paragraphs).</li>
+          <li><b>5 to 10 photos:</b> a headshot, live shots, press photos. The bigger the files, the better.</li>
+          <li><b>Your music links:</b> Spotify, Apple Music, YouTube, SoundCloud, Bandcamp, whatever you use.</li>
+          <li><b>Your social links:</b> Instagram, TikTok and the rest.</li>
+          <li><b>Shows:</b> upcoming dates (with ticket links) and past shows you are proud of.</li>
+          <li><b>Press:</b> links to articles, interviews or features about you.</li>
+          <li><b>Videos</b> you want on the site (YouTube links are perfect).</li>
+          <li><b>A booking e-mail address</b> for promoters and press.</li>
+          <li><b>The one thing fans should do first:</b> stream your new song, join your e-mail list, buy merch or come to a show.</li>
+        </ul>
+      </div>
+
+      <div class="list" id="wg-business" data-list="business">
+        <h3>For businesses</h3>
+        <p class="eg">An example of a business site we built: <a href="/">nrnszn.com</a>, the site you are on.</p>
+        <ul class="check">
+          <li><b>Your business name and logo</b>, and colours if you already use some.</li>
+          <li><b>One sentence on what you do</b> and who it is for.</li>
+          <li><b>Your services or products</b>, with prices, or "contact us for a quote".</li>
+          <li><b>About you:</b> your story, and photos of you or your team (real people only).</li>
+          <li><b>Photos of your work</b>, your space or your products.</li>
+          <li><b>Contact details:</b> e-mail, phone if you want it shown, and your hours.</li>
+          <li><b>Where you are</b>, if customers visit you (or the area you serve).</li>
+          <li><b>Reviews from customers</b>, with their OK to show their name.</li>
+          <li><b>How people pay or book:</b> a booking link, a payment link, or "contact us".</li>
+          <li><b>Your social links.</b></li>
+        </ul>
+      </div>
+
+      <h3 class="both-h">Everyone</h3>
+      <ul class="check">
+        <li><b>The address you want</b> (yourname.com), or the one you already have.</li>
+        <li><b>2 or 3 websites you like the look of</b>, and what you like about them.</li>
+        <li><b>The pages you want</b> (for example Home, About, Music, Shows, Contact). Not sure? We will suggest them on the call.</li>
+        <li><b>Who will edit the site</b>, and the e-mail address they use.</li>
+        <li><b>Already have e-mail at your address</b> (like you@yourname.com)? Tell us before we move anything, so it keeps working.</li>
+      </ul>
+      <p class="small">No good photos or no logo yet? We do <a href="/services">photography and graphic design</a> too.</p>
+    </section>
+
+    <section aria-labelledby="faq-h">
+      <h2 id="faq-h">Questions</h2>
+      <details><summary>Do I need to know anything about tech?</summary><p>No. We set everything up. You only use your editor, which works like filling in a form: type, add a photo, press Save.</p></details>
+      <details><summary>I already have a website or an address. Can I keep it?</summary><p>Usually, yes. We move your address into your own Cloudflare account and switch it to the new site when it is ready. Tell us about any e-mail that uses the address first, so it keeps working.</p></details>
+      <details><summary>What if I forget my editor password?</summary><p>Reply to any of our e-mails and we will help you set a new one.</p></details>
+      <details><summary>What if we stop working together?</summary><p>Nothing changes for your site: it stays in your accounts, under your name. You can remove our access whenever you like.</p></details>
+    </section>
+
+    <div class="cta">
+      <a class="btn primary" href="/services">Start on the Services page</a>
+      <a class="btn" href={askHref}>Ask a question</a>
+    </div>
+  </article>
+</Site>
+
+<script>
+  // Show one checklist at a time once the script runs (both show without it).
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('.wg .switch [data-wg]')];
+  const pick = (which: string) => {
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.wg === which)));
+    document.querySelectorAll<HTMLElement>('.wg .list').forEach((l) => { l.hidden = l.dataset.list !== which; });
+  };
+  buttons.forEach((b) => b.addEventListener('click', () => pick(b.dataset.wg || 'artist')));
+  pick(location.hash === '#business' ? 'business' : 'artist');
+</script>
+
+<style>
+  .wg { max-width: 760px; margin: 0 auto; padding: var(--space-6) var(--space-4); color: #e6e0f2; font-size: 16px; line-height: 1.65; min-width: 0; }
+  .kicker { margin: 0 0 var(--space-1); color: var(--pink-300); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 13px; }
+  h1 { font-family: var(--font-display); font-size: clamp(30px, 7vw, 42px); line-height: 1.15; margin: 0 0 var(--space-3); color: var(--gold-300); }
+  h2 { font-family: var(--font-display); font-size: 23px; line-height: 1.3; margin: var(--space-6) 0 var(--space-3); color: #f3f0fa; }
+  h3 { font-size: 18px; margin: var(--space-4) 0 var(--space-2); color: #fff; }
+  .lead { color: #cfc6e4; font-size: 17px; margin: 0; }
+  p { margin: 0 0 var(--space-3); }
+  a { color: var(--gold-300); }
+  .small { font-size: 15px; color: #cfc6e4; }
+  .steps { margin: 0; padding-left: 1.4em; display: grid; gap: var(--space-2); }
+  .steps b, .own b, .check b { color: #fff; }
+  .own { margin: 0 0 var(--space-3); padding-left: 1.2em; display: grid; gap: var(--space-2); }
+  .switch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2); margin: var(--space-3) 0 var(--space-2); }
+  .switch button { min-height: 48px; font: inherit; font-weight: 700; color: #e6e0f2; background: #1a1526; border: 1px solid #5a4c78; border-radius: var(--radius-pill); cursor: pointer; }
+  .switch button[aria-pressed='true'] { background: #c8175f; border-color: #c8175f; color: #fff; }
+  .list { padding: var(--space-2) var(--space-4) var(--space-3); border: 1px solid #2e2640; border-radius: 18px; background: #1a1526; margin: var(--space-3) 0; }
+  .eg { font-size: 15px; color: #cfc6e4; }
+  .check { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-2); }
+  .check li { position: relative; padding-left: 30px; }
+  .check li::before { content: ''; position: absolute; left: 2px; top: 4px; width: 16px; height: 16px; border: 2px solid var(--gold-300); border-radius: 5px; }
+  .both-h { margin-top: var(--space-5); }
+  details { border-top: 1px solid #2e2640; }
+  details:last-of-type { border-bottom: 1px solid #2e2640; }
+  summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: #f3f0fa; }
+  details p { color: #cfc6e4; }
+  .cta { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 var(--space-5); font-weight: 700; color: #fff; background: #2c2440; border: 1px solid #5a4c78; border-radius: var(--radius-pill); text-decoration: none; }
+  .btn.primary { background: #c8175f; border-color: #c8175f; }
+  .switch button:focus-visible, .btn:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid var(--gold-300); outline-offset: 2px; }
+</style>

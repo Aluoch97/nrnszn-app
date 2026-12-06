@@ -10,7 +10,7 @@ export const place = { city: 'Nashville', region: 'TN' };
 
 export const nav = [
   { label: 'Home', href: '/', icon: 'home' },
-  { label: 'Services', href: '/services', icon: 'services' },
+  { label: 'Services', href: '/services', icon: 'services', also: ['/website-guide'] },
   { label: 'Media', href: '/media', icon: 'media', also: ['/gallery', '/cinema'] },
   { label: 'Events', href: '/events', icon: 'events' },
   { label: 'Apps', href: '/apps', icon: 'apps', also: ['/directory', '/play'] },
@@ -47,4 +47,5 @@ export const footer = [
   { label: 'Give feedback', href: '/survey' },   // Nov 29, 2026 (Nick): the same survey CERTIFIED's "Give us feedback" button opens
   { label: 'Privacy policy', href: '/privacy-policy' },
   { label: 'Terms', href: '/terms' },
+  { label: 'Team login', href: '/team' },   // Dec 6, 2026 (Nick): the team's SOPs, own sign-in per person (src/pages/team.astro)
 ];
