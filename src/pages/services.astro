@@ -801,6 +801,10 @@ const SCRIPT_URL = SERVICES_API_URL;
             k.label + (k.quote ? ' (custom quote)' : ' ($' + r.first + ' first page, $' + r.extra + ' each after)') + '<span class="nrn-tier-sub">' + k.note + '</span></button>';
         }).join('') + '</span></span>';
     }
+    if (s.pricingModel === 'per_page' && wk === 'custom') {
+      // Dec 6, 2026 (Nick): what a custom site needs from the client, and what they will own (/website-guide).
+      html += '<span class="nrn-help-text" style="margin:0 0 8px;">New to this? <a class="nrn-inline-link" href="/website-guide">Read the website guide</a>: how it works, what you will own, and what we need from you.</span>';
+    }
     if (s.pricingModel === 'per_page' && wk !== 'app') {
       html += '<span class="nrn-config-row"><label class="nrn-config-label" for="nrn-pages-' + s.id + '">📄 Pages ($' + wr.first + ' for the first, $' + wr.extra + ' each after)' + (minPages(s) > 1 ? ', at least ' + minPages(s) : '') + '</label>' +
         '<input type="number" id="nrn-pages-' + s.id + '" min="' + minPages(s) + '" step="1" class="nrn-hours-input" data-service="' + s.id + '" data-field="pages" value="' + cfg.pages + '" /></span>';

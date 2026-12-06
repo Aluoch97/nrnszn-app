@@ -1,0 +1,175 @@
+---
+// /team (Dec 6, 2026, Nick): the team's SOPs. Each person signs in with their OWN NuRenaissance account; only e-mails in the
+// Cloudflare variable TEAM_EMAILS (or ADMIN_EMAILS) get in. Nothing secret is in this page: the SOP list and text come from
+// /api/team after the server checks the sign-in (src/edge/team.js, SOP files in sops/). Not in the sitemap, not indexed.
+// Everything an SOP says is drawn with textContent (src/lib/sopmd.js reads the Markdown), so no SOP text can run as HTML.
+import Site from '../layouts/Site.astro';
+---
+<Site title="Team | NuRenaissance" description="Team login for NuRenaissance Media: how we work, step by step." noindex={true}>
+  <article class="team">
+    <h1 id="team-title">Team</h1>
+    <p id="team-loading" class="lead" role="status">Loading…</p>
+
+    <section id="team-off" class="card" hidden>
+      <h2>Not switched on yet</h2>
+      <p>The team page is not set up yet. If you are on the team, check back soon.</p>
+    </section>
+
+    <section id="team-out" class="card" hidden>
+      <h2>Team login</h2>
+      <p>This page is for the NuRenaissance Media team. Sign in with your own NuRenaissance account (Google or an e-mail link). You come straight back here.</p>
+      <a class="btn primary" id="team-signin" href="/account?return=%2Fteam">Sign in</a>
+    </section>
+
+    <section id="team-no" class="card" hidden>
+      <h2>Not on the team list</h2>
+      <p>You are signed in as <b id="team-no-email"></b>, but that address is not on the team list. If you are on the team, ask the owner to add this exact e-mail address. Signed in with the wrong account? <a href="/account">Switch accounts</a>.</p>
+    </section>
+
+    <section id="team-err" class="card" hidden>
+      <h2>Something went wrong</h2>
+      <p id="team-err-msg">The page could not load. Check your connection and try again.</p>
+      <button type="button" class="btn" id="team-retry">Try again</button>
+    </section>
+
+    <section id="team-list" hidden aria-labelledby="team-title">
+      <p class="lead">Hi<span id="team-hi"></span>. Each guide below is a step-by-step SOP: how we do something, in order. Start with <b>Start here</b>.</p>
+      <ul id="sop-list" class="sops"></ul>
+    </section>
+
+    <section id="team-sop" hidden>
+      <a class="back" href="#" id="sop-back">‹ All guides</a>
+      <h2 id="sop-title" class="sop-title"></h2>
+      <p id="sop-meta" class="meta"></p>
+      <div id="sop-body" class="sop"></div>
+      <p class="meta foot-note">Something here wrong or out of date? Tell the owner so the guide can be fixed.</p>
+    </section>
+  </article>
+</Site>
+
+<script>
+  import { parseSop } from '../lib/sopmd.js';
+  type Inl = { t: string; v: string; href?: string }[];
+  const $ = (id: string) => document.getElementById(id) as HTMLElement;
+  const VIEWS = ['team-loading', 'team-off', 'team-out', 'team-no', 'team-err', 'team-list', 'team-sop'];
+  const show = (id: string) => VIEWS.forEach((v) => { $(v).hidden = v !== id; });
+  const el = (tag: string, cls?: string, txt?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const niceDay = (d: string) => (d ? new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) : '');
+
+  function fill(parent: HTMLElement, parts: Inl) {
+    for (const p of parts) {
+      if (p.t === 'b') parent.appendChild(el('strong', '', p.v));
+      else if (p.t === 'code') parent.appendChild(el('code', '', p.v));
+      else if (p.t === 'a' && p.href) { const a = el('a', '', p.v) as HTMLAnchorElement; a.href = p.href; if (/^https:/.test(p.href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } parent.appendChild(a); }
+      else parent.appendChild(document.createTextNode(p.v));
+    }
+    return parent;
+  }
+
+  // Ticked steps are remembered on this device only (a convenience while working through a guide).
+  const TICK = (slug: string) => `nrn_team_ticks_${slug}`;
+  const readTicks = (slug: string): number[] => { try { return JSON.parse(localStorage.getItem(TICK(slug)) || '[]'); } catch { return []; } };
+  const saveTicks = (slug: string, v: number[]) => { try { localStorage.setItem(TICK(slug), JSON.stringify(v)); } catch { /* private mode */ } };
+
+  function drawSop(sop: { slug: string; title: string; updated: string; body: string }) {
+    $('sop-title').textContent = sop.title;
+    $('sop-meta').textContent = `Last updated ${niceDay(sop.updated)}`;
+    const box = $('sop-body'); box.textContent = '';
+    const ticks = new Set(readTicks(sop.slug));
+    let n = 0;
+    for (const b of parseSop(sop.body) as any[]) {
+      if (b.type === 'h2' || b.type === 'h3') box.appendChild(fill(el(b.type), b.inl));
+      else if (b.type === 'p') box.appendChild(fill(el('p'), b.inl));
+      else if (b.type === 'hr') box.appendChild(el('hr'));
+      else if (b.type === 'note') box.appendChild(fill(el('p', 'note'), b.inl));
+      else if (b.type === 'ul' || b.type === 'ol') { const l = el(b.type); b.items.forEach((it: Inl) => l.appendChild(fill(el('li'), it))); box.appendChild(l); }
+      else if (b.type === 'check') {
+        const l = el('ul', 'checks');
+        b.items.forEach((it: Inl) => {
+          const i = n++, li = el('li'), lab = el('label'), cb = document.createElement('input');
+          cb.type = 'checkbox'; cb.checked = ticks.has(i);
+          cb.addEventListener('change', () => { cb.checked ? ticks.add(i) : ticks.delete(i); saveTicks(sop.slug, [...ticks]); });
+          lab.append(cb, fill(el('span'), it)); li.appendChild(lab); l.appendChild(li);
+        });
+        box.appendChild(l);
+      }
+    }
+    if (n) { const reset = el('button', 'btn small', 'Clear my ticks') as HTMLButtonElement; reset.type = 'button'; reset.addEventListener('click', () => { saveTicks(sop.slug, []); drawSop(sop); }); box.appendChild(reset); }
+  }
+
+  async function get(q = '') {
+    const r = await fetch('/api/team' + q, { credentials: 'same-origin', cache: 'no-store' });
+    return { status: r.status, ...(await r.json()) };
+  }
+
+  let listed: any = null;
+  async function route() {
+    const slug = decodeURIComponent(location.hash.slice(1));
+    try {
+      if (!listed) {
+        const j = await get();
+        if (j.mode === 'not-set-up') return show('team-off');
+        if (j.mode === 'signed-out') return show('team-out');
+        if (j.mode === 'not-on-team') { $('team-no-email').textContent = j.email || ''; return show('team-no'); }
+        if (!j.ok) throw new Error(j.message || 'error');
+        listed = j;
+        $('team-hi').textContent = j.name ? `, ${String(j.name).split(' ')[0]}` : '';
+        const ul = $('sop-list'); ul.textContent = '';
+        for (const s of j.sops) {
+          const li = el('li'), a = el('a', 'sop-card') as HTMLAnchorElement;
+          a.href = '#' + encodeURIComponent(s.slug);
+          a.append(el('b', '', s.title), el('span', '', s.summary), el('small', '', `Updated ${niceDay(s.updated)}`));
+          li.appendChild(a); ul.appendChild(li);
+        }
+      }
+      if (!slug) { show('team-list'); return; }
+      const j = await get('?sop=' + encodeURIComponent(slug));
+      if (!j.ok) { $('team-err-msg').textContent = j.message || 'That guide could not be opened.'; return show('team-err'); }
+      drawSop(j.sop); show('team-sop'); window.scrollTo({ top: 0 });
+    } catch {
+      $('team-err-msg').textContent = 'The page could not load. Check your connection and try again.';
+      show('team-err');
+    }
+  }
+  $('sop-back').addEventListener('click', (e) => { e.preventDefault(); history.pushState(null, '', location.pathname); route(); });
+  $('team-retry').addEventListener('click', () => { listed = null; show('team-loading'); route(); });
+  addEventListener('hashchange', route);
+  route();
+</script>
+
+<style is:global>
+  .team { max-width: 760px; margin: 0 auto; padding: var(--space-6) var(--space-4); color: #e6e0f2; font-size: 16px; line-height: 1.65; min-width: 0; }
+  .team h1 { font-family: var(--font-display); font-size: clamp(30px, 7vw, 40px); line-height: 1.15; margin: 0 0 var(--space-3); color: var(--gold-300); }
+  .team h2 { font-family: var(--font-display); font-size: 21px; line-height: 1.3; margin: 0 0 var(--space-2); color: #f3f0fa; }
+  .team .lead { color: #cfc6e4; margin: 0 0 var(--space-4); }
+  .team .card { padding: var(--space-4); border: 1px solid #2e2640; border-radius: 18px; background: #1a1526; margin: 0 0 var(--space-3); }
+  .team .card p { margin: 0 0 var(--space-3); }
+  .team a { color: var(--gold-300); }
+  .team .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 var(--space-5); font: inherit; font-weight: 700; color: #fff; background: #2c2440; border: 1px solid #5a4c78; border-radius: var(--radius-pill); cursor: pointer; text-decoration: none; }
+  .team .btn.primary { background: #c8175f; border-color: #c8175f; }
+  .team .btn.small { min-height: 44px; padding: 0 var(--space-4); margin-top: var(--space-4); }
+  .team .btn:focus-visible, .team a:focus-visible, .team input:focus-visible { outline: 3px solid var(--gold-300); outline-offset: 2px; }
+  .team .sops { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+  .team .sop-card { display: grid; gap: 4px; padding: var(--space-4); border: 1px solid #2e2640; border-radius: 18px; background: #1a1526; text-decoration: none; color: #e6e0f2; }
+  .team .sop-card:hover { border-color: #5a4c78; }
+  .team .sop-card b { color: #fff; font-size: 18px; }
+  .team .sop-card span { color: #cfc6e4; font-size: 15px; }
+  .team .sop-card small { color: #a99fc6; font-size: 13px; }
+  .team .back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
+  .team .sop-title { font-size: clamp(24px, 6vw, 30px); color: var(--gold-300); margin-top: var(--space-2); }
+  .team .meta { color: #a99fc6; font-size: 14px; margin: 0 0 var(--space-5); }
+  .team .foot-note { margin-top: var(--space-6); }
+  .team .sop h2 { margin-top: var(--space-6); }
+  .team .sop h3 { font-size: 17px; margin: var(--space-5) 0 var(--space-2); color: #f3f0fa; }
+  .team .sop p { margin: 0 0 var(--space-3); }
+  .team .sop ul, .team .sop ol { margin: 0 0 var(--space-3); padding-left: 1.3em; }
+  .team .sop li { margin-bottom: var(--space-2); }
+  .team .sop strong { color: #fff; }
+  .team .sop code { font-size: 0.92em; background: #2c2440; color: #f3f0fa; padding: 1px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+  .team .sop hr { border: 0; border-top: 1px solid #2e2640; margin: var(--space-5) 0; }
+  .team .sop .note { border-left: 4px solid var(--gold-300); background: #221b33; padding: var(--space-3) var(--space-4); border-radius: 0 12px 12px 0; }
+  .team .sop .checks { list-style: none; padding: 0; }
+  .team .sop .checks label { display: flex; gap: var(--space-3); align-items: flex-start; min-height: 44px; cursor: pointer; }
+  .team .sop .checks input { flex: none; width: 24px; height: 24px; margin: 2px 0 0; accent-color: #c8175f; }
+  .team .sop .checks span { min-width: 0; }
+</style>

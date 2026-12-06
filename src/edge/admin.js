@@ -102,6 +102,7 @@ export function setupChecklist(env) {
       { name: 'GOOGLE_CLIENT_ID', label: 'Google sign-in client id', present: has('GOOGLE_CLIENT_ID') },
       { name: 'STRIPE_WEBHOOK_SECRET', label: 'Stripe payments reach accounts (webhook signing secret)', present: has('STRIPE_WEBHOOK_SECRET') },
       { name: 'ADMIN_EMAILS', label: 'Admin e-mails (sign in here with your account if you forget the password)', present: adminEmails(env).length > 0 },
+      { name: 'TEAM_EMAILS', label: 'Team e-mails (who can open the Team login page, /team)', present: String(env.TEAM_EMAILS || '').trim().length > 0 },
     ] },
     { group: 'Page videos', items: [
       { name: 'MEDIA', label: 'Page video storage bucket (R2 binding)', present: !!(env.MEDIA && typeof env.MEDIA.put === 'function') },
