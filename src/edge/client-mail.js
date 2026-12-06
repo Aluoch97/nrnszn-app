@@ -81,7 +81,7 @@ export function leadEmails(p) {
     heading: `Thanks, ${first}. We got your request.`,
     paragraphs: [
       'Here is what you picked. The total is an estimate from our published prices; your quote is confirmed after we talk.',
-      'What happens next:\n1. We read every request and reply within 2 business days.\n2. We set up a short call (or you can book one yourself with the button below).\n3. You get a written quote with the final price, dates and what is included.\n4. A $50 deposit books your date. It counts toward the total.',
+      'What happens next:\n1. We read every request and reply within 3 business days.\n2. We set up a short call (or you can book one yourself with the button below).\n3. You get a written quote with the final price, dates and what is included.\n4. A $50 deposit books your date. It counts toward the total.',
       // Dec 6, 2026 (Nick): a custom website request also gets the guide (what we need from you, what you will own).
       ...(/Custom site/.test(summary) ? [`Getting a custom website? Our website guide explains what you will own and has the checklist of what we need from you: ${SITE}/website-guide`] : []),
     ],
@@ -93,7 +93,7 @@ export function leadEmails(p) {
     subject: `New service request: ${name}`,
     preheader: summary.slice(0, 120),
     heading: `New request from ${name}`,
-    paragraphs: ['Reply to the client within 2 business days (the confirmation e-mail promised that). It is also saved in the NuServices sheet.'],
+    paragraphs: ['Reply to the client within 3 business days (the confirmation e-mail promised that). It is also saved in the NuServices sheet.'],
     rows: [['Name', name], ['E-mail', one(p.email, 200)], ['Phone', one(p.phone, 40) || '(none)'], ['Where', one(p.location, 120) || '(none)'], ['Artist or business', one(p.role, 60) || '(none)'],
       ['Timeline', one(p.timeline, 120) || '(none)'], ['Heard about us', one(p.heardAbout, 120) || '(none)'], ['Services', summary || '(none)'],
       ['Estimate', Number.isFinite(total) ? usd(total) : '(none)'], ['Details', String(p.details || '').slice(0, 3000) || '(none)']],
@@ -104,7 +104,7 @@ export function leadEmails(p) {
 
 // ---- 4. a project's status changed ---------------------------------------------------------------------------------------------
 const STATUS_TEXT = {
-  requested: ['We got your request', 'Thanks for reaching out. We will reply within 2 business days with next steps.'],
+  requested: ['We got your request', 'Thanks for reaching out. We will reply within 3 business days with next steps.'],
   quote: ['Your quote is ready', 'Your quote is ready. The total and what is included are below; reply to this e-mail with any questions. A $50 deposit books your date.'],
   booked: ['You are booked', 'You are booked. Your date is held, and we will be in touch before we start.'],
   'in-progress': ['Work has started', 'Work on your project has started.'],

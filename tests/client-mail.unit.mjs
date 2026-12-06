@@ -10,7 +10,7 @@ const resend = () => { const sent = []; return { sent, f: async (url, init) => {
 
 test('a new request: the client gets what happens next, Nick gets every detail, and typed text is escaped', () => {
   const { client, owner } = leadEmails({ name: 'Jo <b>Client</b>', email: 'jo@example.com', summary: 'Video production: Music video', total: 900, timeline: 'This month', details: '<script>x</script>', phone: '615' });
-  assert.match(client.subject, /We got your request/); assert.match(client.html, /within 2 business days/); assert.match(client.html, /\$900/);
+  assert.match(client.subject, /We got your request/); assert.match(client.html, /within 3 business days/); assert.match(client.html, /\$900/);
   assert.match(client.html, /deposit books your date/i); assert.match(client.text, /Book a 30-minute call: https:\/\/www\.nrnszn\.com\/services/);
   assert.equal(client.html.includes('<b>Client</b>'), false); assert.match(client.html, /Jo &lt;b&gt;Client&lt;\/b&gt;|Thanks, Jo/);
   assert.match(owner.subject, /New service request/); assert.match(owner.html, /jo@example\.com/); assert.equal(owner.html.includes('<script>'), false);

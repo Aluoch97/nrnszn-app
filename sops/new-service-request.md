@@ -14,7 +14,7 @@ When a client sends the request form:
 - The owner gets an e-mail: "New service request" with everything the client typed.
 - If the client is signed in to a NuRenaissance account, a project appears for them in [Admin](/admin) under **Clients & projects** with the status **Quote requested**.
 
-## 2. Reply within 2 business days
+## 2. Reply within 3 business days
 
 - [ ] Read the request in full (services, budget, timeline, notes).
 - [ ] If they have not booked a call yet, reply and invite them to book one with the button in their e-mail.
