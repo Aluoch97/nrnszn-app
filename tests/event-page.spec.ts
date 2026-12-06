@@ -26,7 +26,7 @@ test('an older event has its own page: title, date, place, flyer, the story and 
   await expect(page.locator('.evp-btn', { hasText: 'Watch the recap' })).toHaveAttribute('href', '#recap');   // played on the page (see the recap tests)
   await expect(page.locator('.evp-note')).toContainText('has passed');
   await expect(page.locator('a', { hasText: 'All events' })).toHaveAttribute('href', '/events');
-  expect(await page.locator('link[rel="canonical"]').getAttribute('href')).toBe('https://www.nrnszn.com/events/2026-10-17-certified-lounge-fall-2026');
+  expect(await page.locator('link[rel="canonical"]').getAttribute('href')).toBe('https://www.nrnszn.com/events/2026-10-17-certified-lounge-fall-2026/'); // same address as the sitemap (Search Console, Dec 6, 2026)
   expect(await page.locator('meta[name="robots"]').count(), 'it can be found in search').toBe(0);
   const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent() || '{}'); expect([ld['@type'], ld.startDate]).toEqual(['Event', '2026-10-17']);
   expect(await page.locator('meta[property="og:image"]').getAttribute('content')).toContain('/img/events/certified-lounge-fall-2026.webp');

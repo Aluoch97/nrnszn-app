@@ -20,3 +20,14 @@ test('old artist and sitemap addresses redirect', () => {
   for (const from of ['/soulnicolas', '/nicolassoul']) expect(rules).toContain(`${from}  https://soulnicolas.com/  301`);
   expect(rules).toContain('/sitemap.xml  /sitemap-index.xml  301');
 });
+
+test('every page in the sitemap names itself as its canonical address (Search Console, Dec 6, 2026)', () => {
+  // Google reports "Alternate page with proper canonical tag" when a sitemap address and the page's canonical differ (e.g. a missing trailing slash).
+  const locs = [...readFileSync('dist/sitemap-0.xml', 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  expect(locs.length).toBeGreaterThan(5);
+  for (const loc of locs) {
+    const path = new URL(loc).pathname;
+    const html = readFileSync(`dist${path}${path.endsWith('/') ? '' : '/'}index.html`, 'utf8');
+    expect(/<link rel="canonical" href="([^"]+)"/.exec(html)?.[1], loc).toBe(loc);
+  }
+});
