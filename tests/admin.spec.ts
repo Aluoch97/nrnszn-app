@@ -323,3 +323,12 @@ test('forgot the password: the help explains how to reset it, and an admin signe
   await expect(page.locator('#dash')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('nrn_admin'))).toBe(TOKEN);
 });
+
+test('a link to /admin#clients (the button in the new-request e-mail) opens Clients & projects and only that folder', async ({ page }, info) => {
+  only(info);
+  await fakeApi(page);
+  await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
+  await page.goto('/admin/#clients');
+  await expect(page.locator('details[data-folder="clients"]')).toHaveAttribute('open', '');
+  await expect(page.locator('details[data-folder="feeds"]')).not.toHaveAttribute('open', '');
+});

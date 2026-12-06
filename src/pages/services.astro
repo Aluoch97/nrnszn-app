@@ -209,6 +209,14 @@ const SCRIPT_URL = SERVICES_API_URL;
 
   loadStoredSelection();
 
+  // Dec 6, 2026 (Nick): the "Book a 30-minute call" button in the e-mails opens /services?book=1, which goes straight to the
+  // Google Calendar picker (step 05) instead of making the client pick services again. Back from there returns to the services.
+  var bookDirect = /(?:^|[?&])book=1(?:&|$)/.test(location.search);
+  if (bookDirect) {
+    showPage('nrn-page-flow');
+    renderBookingPanel();
+  }
+
   // (A copy kept on this device shows at once; see /feed-cache.js.)
   nrnFeed('/api/feed/services', SCRIPT_URL + '?action=data', { valid: function (d) { return !!d && !d.error && Array.isArray(d.services) && d.services.length > 0; } })
     .then(function (data) {
@@ -931,7 +939,7 @@ const SCRIPT_URL = SERVICES_API_URL;
   // ---------------- Loadout, booking, and estimate ----------------
 
   function selectionSummary() {
-    return Object.keys(selected).map(function (id) {
+    return Object.keys(selected).filter(function (id) { return services.some(function (x) { return x.id === id; }); }).map(function (id) {
       var s = services.find(function (x) { return x.id === id; });
       var price = computePrice(s, selected[id]);
       return s.name + ' (' + price.label + ', $' + price.total + ')';
@@ -941,7 +949,7 @@ const SCRIPT_URL = SERVICES_API_URL;
   function selectionTotal() {
     return Object.keys(selected).reduce(function (sum, id) {
       var s = services.find(function (x) { return x.id === id; });
-      return sum + computePrice(s, selected[id]).total;
+      return s ? sum + computePrice(s, selected[id]).total : sum;
     }, 0);
   }
 
@@ -1181,7 +1189,7 @@ const SCRIPT_URL = SERVICES_API_URL;
       '</div>';
 
     document.getElementById('nrn-back-to-actions').addEventListener('click', function () {
-      showPage('nrn-page-actions');
+      showPage(document.getElementById('nrn-actions').innerHTML ? 'nrn-page-actions' : 'nrn-page-services');
     });
     document.getElementById('nrn-book-date-btn').addEventListener('click', function () {
       calendarOpen = !calendarOpen;

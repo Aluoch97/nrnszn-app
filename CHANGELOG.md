@@ -4,6 +4,10 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.77 · Dec 6, 2026
+- The "Book a 30-minute call" button in our e-mails now opens the calendar right away, so you can pick a time for the call without choosing your services again.
+- "See your project" and "Review it" in project e-mails now open your projects in Your account, not the account's front page.
+
 ## 3.76 · Dec 6, 2026
 - About is now just the story, the founder and how to reach us. Its "What we do" list is gone (Home and Services already show every service).
 - "How a project works" moved from About to Services, under the picker. "How do I pay?" joined the Services questions; the questions that were on both pages now live only on Services.
