@@ -84,7 +84,7 @@ export function leadEmails(p) {
       'What happens next:\n1. We read every request and reply within 2 business days.\n2. We set up a short call (or you can book one yourself with the button below).\n3. You get a written quote with the final price, dates and what is included.\n4. A $50 deposit books your date. It counts toward the total.',
     ],
     rows: [['Services', summary || '(not listed)'], ...(Number.isFinite(total) && total > 0 ? [['Estimated total', usd(total)]] : []), ...(p.timeline ? [['Timeline', one(p.timeline, 120)]] : [])],
-    button: { label: 'Book a 30-minute call', url: `${SITE}/services` },
+    button: { label: 'Book a 30-minute call', url: `${SITE}/services?book=1` },
     footnote: 'Questions in the meantime? Just reply to this e-mail. If you have a NuRenaissance account, you can follow your request at nrnszn.com/account.',
   });
   const owner = branded({
@@ -95,7 +95,7 @@ export function leadEmails(p) {
     rows: [['Name', name], ['E-mail', one(p.email, 200)], ['Phone', one(p.phone, 40) || '(none)'], ['Where', one(p.location, 120) || '(none)'], ['Artist or business', one(p.role, 60) || '(none)'],
       ['Timeline', one(p.timeline, 120) || '(none)'], ['Heard about us', one(p.heardAbout, 120) || '(none)'], ['Services', summary || '(none)'],
       ['Estimate', Number.isFinite(total) ? usd(total) : '(none)'], ['Details', String(p.details || '').slice(0, 3000) || '(none)']],
-    button: { label: 'Open Clients & projects', url: `${SITE}/admin` },
+    button: { label: 'Open Clients & projects', url: `${SITE}/admin#clients` },
   });
   return { client, owner };
 }
@@ -127,7 +127,7 @@ export function statusEmail(p) {
     heading: title,
     paragraphs: [`Hi ${one(p.clientName, 60).split(' ')[0] || 'there'},`, line],
     rows,
-    button: link ? { label: p.status === 'done' ? 'Get your files' : 'Review it here', url: link } : { label: 'See your project', url: `${SITE}/account` },
+    button: link ? { label: p.status === 'done' ? 'Get your files' : 'Review it here', url: link } : { label: 'See your project', url: `${SITE}/account#nrn` },
     footnote: 'You can follow every project at nrnszn.com/account (sign in with this e-mail address). Reply to this e-mail to reach us.',
   });
 }
@@ -140,7 +140,7 @@ export function fileEmail(p) {
     heading: 'A file is ready for your review',
     paragraphs: [`Hi ${one(p.clientName, 60).split(' ')[0] || 'there'},`, `We added "${one(p.title, 120)}" to your project "${one(p.projectTitle, 120)}". Open your account to watch or download it, then approve it or tell us what to change. Two rounds of changes are included.`],
     rows: p.note ? [['Note from us', String(p.note).slice(0, 1000)]] : [],
-    button: { label: 'Review it', url: `${SITE}/account` },
+    button: { label: 'Review it', url: `${SITE}/account#nrn` },
     footnote: 'Sign in at nrnszn.com/account with this e-mail address. Reply to this e-mail to reach us.',
   });
 }

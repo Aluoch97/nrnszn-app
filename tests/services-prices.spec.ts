@@ -135,3 +135,16 @@ test('web design & apps: the web app choice is a custom quote; demo recording is
   await expect(rec.locator('.nrn-config-total')).toHaveText('Total: $110');
   await expect(rec).toContainText('Mastering, 2 songs @ $10: $20');
 });
+
+test('the e-mail "Book a 30-minute call" link (/services?book=1) opens the Google Calendar picker at once; Back goes to the services', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone-390', 'one size');
+  await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
+  await page.route('**/script.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
+  await page.goto('/services/?book=1');
+  await expect(page.locator('#nrn-booking')).toContainText('Pick a time');
+  await expect(page.locator('#nrn-book-date-btn')).toBeVisible();
+  await expect(page.locator('#nrn-page-services')).toBeHidden();
+  await page.locator('#nrn-back-to-actions').click();
+  await expect(page.locator('#nrn-page-services')).toBeVisible();
+  await expect(page.locator('.nrn-card[data-id="web"]')).toBeVisible();
+});

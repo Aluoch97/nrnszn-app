@@ -800,7 +800,7 @@ function emailEstimate(email, summary, total) {
   if (!isValidEmail(email)) {
     return { success: false, error: 'Invalid email' };
   }
-  var bookUrl = 'https://www.nrnszn.com/services';
+  var bookUrl = 'https://www.nrnszn.com/services?book=1';
   var body = [
     'Hi,',
     '',
