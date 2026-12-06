@@ -9,7 +9,7 @@ Welcome. This page is the short list of rules that keep clients happy and keep t
 ## How we talk to clients
 
 - We write as **"we"** and **"NuRenaissance Media"**, never "I" or "my", in e-mails, quotes, pages and messages.
-- We reply to every request and message within **2 business days** (Monday to Friday). That promise is in the e-mail every client gets, so keep it.
+- We reply to every request and message within **3 business days** (Monday to Friday). That promise is in the e-mail every client gets, so keep it.
 - Clients reach us through the request form, the "Ask a question" link or e-mail. We don't move client work to texts or social media messages.
 - Never promise a price, date or feature that is not in the written quote. If you are not sure, say "let me confirm and get back to you".
 - Every quote includes **two rounds of changes** unless it says otherwise.
