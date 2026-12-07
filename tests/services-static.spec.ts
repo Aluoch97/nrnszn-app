@@ -27,6 +27,6 @@ test('the footer offers Ask a question instead of the written address', async ({
 test('Home and Services offer Ask a question', async ({ page }) => {
   for (const path of ['/', '/services/']) {
     await page.goto(path);
-    await expect(page.getByRole('main').getByRole('link', { name: 'Ask a question' }).first()).toHaveAttribute('href', /^mailto:nurrenaissance@gmail\.com/);
+    await expect(page.getByRole('main').getByRole('link', { name: 'Ask a question' }).first()).toHaveAttribute('href', /^mailto:support@nrnszn\.com/);
   }
 });
