@@ -10,6 +10,7 @@ import Icon from '../components/Icon.astro';
 import { nav, tabs, footer } from '../data/site.js';
 import { socials } from '../data/portal.js';
 import { askHref } from '../data/servicePrices.js';
+import changelog from '../../CHANGELOG.md?raw';
 
 interface Props { title: string; description: string; back?: { href: string; label: string }; canonicalPath?: string; noindex?: boolean; image?: string; }
 const { title, description, back, canonicalPath, noindex, image } = Astro.props;
@@ -17,12 +18,14 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const inSection = (href: string) => href === path || (href !== '/' && path.startsWith(href + '-'));
 const isCurrent = (href: string) => inSection(href) || (nav.find((n) => n.href === href)?.also ?? []).some(inSection);
 const tabLinks = tabs.map((t) => nav.find((n) => n.href === t)!).filter(Boolean);
+// The version people see (newest "## x.y" heading in CHANGELOG.md), shown in the About window the logo opens.
+const release = (changelog.match(/^## (\d+\.\d+)\b/m) || [])[1] || '';
 ---
 <Base title={title} description={description} canonicalPath={canonicalPath} noindex={noindex} image={image}>
   <div class="site">
     <a class="skip" href="#content">Skip to content</a>
     <header class="bar">
-      <a class="brand" href="/">
+      <a class="brand" href="/" data-about-open aria-haspopup="dialog" aria-label="NuRenaissance Media: about this site">
         <img src="/img/mascot.webp" alt="" width="40" height="40" />
         <span class="word"><span class="word-1">NuRenaissance</span> <span class="word-2">Media</span></span>
       </a>
@@ -56,6 +59,36 @@ const tabLinks = tabs.map((t) => nav.find((n) => n.href === t)!).filter(Boolean)
       <p class="contact"><a href={askHref}>Ask a question</a></p>
       <p class="copy">© {new Date().getFullYear()} NuRenaissance Media</p>
     </footer>
+
+    <!-- About window (Dec 7, 2026, Nick: the logo opens the same kind of About window as the other apps, with the version and links).
+         Without script the logo is still a plain link to Home. -->
+    <dialog class="about-app" id="about-app" aria-labelledby="about-app-t">
+      <div class="aa-head">
+        <img src="/img/mascot.webp" alt="" width="48" height="48" />
+        <div class="aa-name">
+          <h2 id="about-app-t"><span class="word-1">NuRenaissance</span> <span class="word-2">Media</span></h2>
+          <p>Creative studio, Renaissance Certified and free tools for creatives.</p>
+        </div>
+        <button type="button" class="aa-x" data-about-close aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      {release && <p class="aa-ver">Version {release} · <a href="/whats-new">What's new</a></p>}
+      <div class="aa-btns">
+        <a class="aa-btn aa-main" href={askHref}>Ask a question</a>
+        <a class="aa-btn" href="/">Home</a>
+      </div>
+      <nav class="aa-links" aria-label="About this site">
+        <a href="/about">About us</a>
+        <a href="/account">Your account</a>
+        <a href="/apps">Our apps</a>
+        <a href="/install">Add to Home Screen</a>
+        <a href="/support">Pay or support</a>
+        <a href="/survey">Give feedback</a>
+      </nav>
+      <p class="aa-small"><a href="/privacy-policy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/team">Team login</a> · <a href="/admin">Admin</a></p>
+      <p class="aa-small aa-copy">© {new Date().getFullYear()} NuRenaissance Media</p>
+    </dialog>
 
     <nav class="tabbar" aria-label="Tabs">
       {tabLinks.map((n) => (
@@ -240,6 +273,34 @@ const tabLinks = tabs.map((t) => nav.find((n) => n.href === t)!).filter(Boolean)
     .brand { gap: 6px; } .brand img { width: 30px; height: 30px; }
     .bar-actions { gap: 6px; } .acct-btn { width: 40px; height: 40px; } .book-btn { min-height: 40px; padding: 0 11px; font-size: 13px; }
   }
+
+  /* About window the logo opens (Dec 7, 2026). */
+  .about-app {
+    width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain;
+    margin: auto; padding: 18px 20px 16px; border: 1px solid var(--shell-line); border-radius: 20px;
+    background: #17111f; color: var(--shell-text); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  }
+  .about-app::backdrop { background: rgba(5, 3, 10, 0.65); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  .aa-head { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .aa-head img { width: 48px; height: 48px; object-fit: contain; filter: drop-shadow(0 0 10px rgba(155, 93, 229, 0.55)); }
+  .aa-name { min-width: 0; }
+  .aa-name h2 { margin: 0; font-size: 20px; line-height: 1.15; font-family: var(--font-display, inherit); }
+  .aa-name h2 .word-1 { background: linear-gradient(90deg, var(--gold-200, #f6dd9a), var(--gold-300, #e8bb52)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .aa-name h2 .word-2 { font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--shell-muted); }
+  .aa-name p { margin: 4px 0 0; font-size: 14px; line-height: 1.35; color: var(--shell-muted); }
+  .aa-x { align-self: start; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -10px 0 0; border: 0; border-radius: 999px; background: transparent; color: var(--shell-muted); cursor: pointer; }
+  .aa-x:hover { background: rgba(255, 255, 255, 0.08); color: var(--shell-text); }
+  .aa-ver { margin: 14px 0 0; font-size: 14px; color: var(--shell-muted); }
+  .aa-ver a { color: var(--gold-300); display: inline-flex; align-items: center; min-height: 24px; }
+  .aa-btns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 14px; }
+  .aa-btn { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; border: 1px solid var(--shell-line); border-radius: 12px; background: rgba(255, 255, 255, 0.04); color: var(--shell-text); font-weight: 600; font-size: 15px; text-decoration: none; text-align: center; }
+  .aa-btn.aa-main { background: var(--gold-300); border-color: var(--gold-300); color: #1a1226; }
+  .aa-links { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--shell-line); }
+  .aa-links a { display: flex; align-items: center; min-height: 44px; color: var(--shell-text); font-size: 15px; text-decoration: none; }
+  .aa-links a:hover { color: var(--gold-300); }
+  .aa-small { margin: 10px 0 0; text-align: center; font-size: 13px; color: var(--shell-muted); }
+  .aa-small a { display: inline-flex; align-items: center; min-height: 24px; color: var(--shell-muted); }
+  .aa-copy { margin-top: 2px; }
 </style>
 
 
@@ -247,6 +308,23 @@ const tabLinks = tabs.map((t) => nav.find((n) => n.href === t)!).filter(Boolean)
   /* Main-site pages are dark; keep the page behind them dark too (shows on overscroll). */
   html:has(.site), html:has(.site) body { background: #0e0b16; }
 </style>
+
+<script>
+  // The logo opens the About window (version + links), like the other NuRenaissance apps. Closes on ×, Esc or a tap outside.
+  {
+    const dlg = document.getElementById('about-app') as HTMLDialogElement | null;
+    const logo = document.querySelector<HTMLAnchorElement>('[data-about-open]');
+    if (dlg && logo && typeof dlg.showModal === 'function') {
+      logo.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;   // a new-tab click still opens Home
+        e.preventDefault(); dlg.showModal();
+      });
+      dlg.querySelector('[data-about-close]')?.addEventListener('click', () => dlg.close());
+      dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+      dlg.addEventListener('close', () => logo.focus());
+    }
+  }
+</script>
 
 <script>
   // The header tightens a little once the page scrolls.
