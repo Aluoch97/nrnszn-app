@@ -75,7 +75,10 @@ export function setupChecklist(env) {
   const groups = [
     { group: 'Survey and e-mails', items: [
       { name: 'SURVEY_SERVICE_ACCOUNT_JSON', label: 'Survey sheet key', present: has('SURVEY_SERVICE_ACCOUNT_JSON') },
-      { name: 'RESEND_API_KEY', label: 'E-mail sending key (Resend)', present: has('RESEND_API_KEY') },
+      { name: 'RESEND_API_KEY', label: 'E-mail sending key (Resend; the fallback once Amazon SES is on)', present: has('RESEND_API_KEY') },
+      { name: 'AWS_ACCESS_KEY_ID', label: 'Amazon SES key ID (e-mail sending)', present: has('AWS_ACCESS_KEY_ID') },
+      { name: 'AWS_SECRET_ACCESS_KEY', label: 'Amazon SES secret key', present: has('AWS_SECRET_ACCESS_KEY') },
+      { name: 'MAIL_PROVIDER', label: 'E-mail provider switch (set to ses to send through Amazon SES)', present: String(env.MAIL_PROVIDER || '').trim().toLowerCase() === 'ses' },
       { name: 'SURVEY_UNSUB_SECRET', label: 'Unsubscribe link secret', present: has('SURVEY_UNSUB_SECRET') },
       { name: 'DIRECTORY_SUBSCRIBERS_KEY', label: 'NuDirectory subscriber list key (lets Submissions read NuDirectory\u2019s subscribers)', present: has('DIRECTORY_SUBSCRIBERS_KEY') },
       { name: 'CERTIFIED_HOST_KEY', label: 'Certified host passcode (lets Submissions read the Perform at Certified list)', present: has('CERTIFIED_HOST_KEY') },

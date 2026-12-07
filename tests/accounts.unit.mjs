@@ -98,7 +98,7 @@ test('sign-in requests from another site are refused (no signing people in from 
 test('e-mail link: sent once, works once for 30 minutes, signs in and goes back where the person came from', async () => {
   const { call, mails, env } = setup();
   const r = await call('email', { method: 'POST', body: { email: ' New@Fan.com ', return: 'https://luoh.nrnszn.com/' } });
-  assert.equal(r.status, 200); assert.equal(mails.length, 1); assert.equal(mails[0].to, 'new@fan.com');
+  assert.equal(r.status, 200); assert.equal(mails.length, 1); assert.deepEqual(mails[0].to, ['new@fan.com']);
   assert.match(mails[0].from, /mail\.nrnszn\.com/);
   const link = mails[0].text.match(/https:\/\/\S+/)[0], t = new URL(link).searchParams.get('t');
   assert.ok(!JSON.stringify(await env.ACCOUNTS_DB.prepare('SELECT * FROM login_links').all()).includes(t), 'only a hash of the link is stored');

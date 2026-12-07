@@ -9,6 +9,7 @@
 // unsubscribe page, recap newsletter) are done. See docs/survey-migration-plan.md.
 
 // Same values as Code.gs (a test keeps them equal).
+import { mailReady, sendMessage } from './mailer.js';
 export const NOTIFY_EMAIL = 'nurrenaissance@gmail.com';
 export const SHOP_URL = 'https://www.nrnszn.com/shop';
 export const SHOP_BANNER_URL = 'https://static.wixstatic.com/media/355bb7_4dfc63c136b24d95ad49376494971eb3~mv2.jpg/v1/fill/w_2000,h_2000,al_c,q_90,enc_avif,quality_auto/355bb7_4dfc63c136b24d95ad49376494971eb3~mv2.jpg';
@@ -244,21 +245,10 @@ export function buildNotifyServiceSubmission(row, subscribeResult) {
   ].join('\n') };
 }
 
-// ---------------------------------------------------------------- sending (Resend)
-/** Sends one e-mail through Resend (secret RESEND_API_KEY; sender from SURVEY_FROM_EMAIL). Throws when Resend refuses. */
+// ---------------------------------------------------------------- sending (Resend or Amazon SES, see mailer.js)
+/** Sends one e-mail (sender from SURVEY_FROM_EMAIL). Throws when it could not be sent. */
 export async function sendEmail({ to, subject, html, text }, env) {
-  const key = String(env.RESEND_API_KEY || '').trim();
-  if (!key) throw new Error('RESEND_API_KEY is not set');
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      from: env.SURVEY_FROM_EMAIL || 'NuRenaissance <survey@mail.nrnszn.com>',
-      to: [to], subject: String(subject).replace(/[\r\n]+/g, ' '), reply_to: NOTIFY_EMAIL,
-      ...(html ? { html, text: text || 'Please view this email in an HTML-compatible client.' } : { text: text || '' }),
-    }),
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!res.ok) throw new Error(`Resend answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  if (!mailReady(env)) throw new Error('RESEND_API_KEY is not set (and Amazon SES is not switched on)');
+  await sendMessage(env, { from: env.SURVEY_FROM_EMAIL || 'NuRenaissance <survey@mail.nrnszn.com>', to, subject, replyTo: NOTIFY_EMAIL, html, text: html ? (text || 'Please view this email in an HTML-compatible client.') : (text || '') });
   return true;
 }
