@@ -56,7 +56,7 @@ test('each kind of video has its own price; the $50 deposit is part of the total
   await expect(card.locator('.nrn-deposit-note')).toContainText('part of this total');
 });
 
-test('after a call is booked, the deposit is offered (amount from the picks, e-mail prefilled); no deposit service means no card', async ({ page }, info) => {
+test('after a call is booked, the deposit is offered (amount from the picks, email prefilled); no deposit service means no card', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone-390', 'one size');
   await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
   await page.route('**/api/service-lead', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' }));
@@ -136,7 +136,7 @@ test('web design & apps: the web app choice is a custom quote; demo recording is
   await expect(rec.locator('.nrn-config-total')).toHaveText('Total: $90');
 });
 
-test('the e-mail "Book a 30-minute call" link (/services?book=1) opens the Google Calendar picker at once; Back goes to the services', async ({ page }, info) => {
+test('the email "Book a 30-minute call" link (/services?book=1) opens the Google Calendar picker at once; Back goes to the services', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone-390', 'one size');
   await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
   await page.route('**/script.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));

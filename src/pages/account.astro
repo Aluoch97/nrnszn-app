@@ -1,5 +1,5 @@
 ---
-// One NuRenaissance account for every app: sign in with Google or an e-mail link, see your client projects (status, total, paid,
+// One NuRenaissance account for every app: sign in with Google or an email link, see your client projects (status, total, paid,
 // balance) and jump into the apps already signed in. Backend: src/edge/accounts.js (/api/account/*). Everything drawn from the
 // server is put in with textContent, never as HTML.
 import Site from '../layouts/Site.astro';
@@ -37,14 +37,14 @@ const SHOW_NAMES = Object.fromEntries(pastEvents.map((e) => [e.day, e.title]));
           <p class="or"><span>or</span></p>
         </div>
         <form id="mail-form" class="mail" hidden>
-          <label for="mail">Your e-mail</label>
+          <label for="mail">Your email</label>
           <input id="mail" type="email" autocomplete="email" inputmode="email" required maxlength="200" />
-          <button type="submit" class="btn primary" id="mail-go">E-mail me a sign-in link</button>
+          <button type="submit" class="btn primary" id="mail-go">Email me a sign-in link</button>
           <p class="hint">The link works once, for 30 minutes. No password to remember.</p>
         </form>
         <p id="mail-sent" class="ok" role="status" hidden></p>
       </div>
-      <p class="small">By signing in you agree to our <a href="/privacy-policy">privacy policy</a>. We keep your e-mail, your name (from Google) and when you last signed in.</p>
+      <p class="small">By signing in you agree to our <a href="/privacy-policy">privacy policy</a>. We keep your email, your name (from Google) and when you last signed in.</p>
     </section>
 
     <section id="acct-me" hidden data-view="list">
@@ -120,7 +120,7 @@ const SHOW_NAMES = Object.fromEntries(pastEvents.map((e) => [e.day, e.title]));
             <section class="card">
               <form id="del-form" class="mail danger">
                 <label for="del-in">Delete my account</label>
-                <p class="hint">This erases your account, your picture, your saved songs and listings, and any luoh projects saved on it, on every app. Your project history with NuRenaissance stays with us as a business record. Type your e-mail to confirm.</p>
+                <p class="hint">This erases your account, your picture, your saved songs and listings, and any luoh projects saved on it, on every app. Your project history with NuRenaissance stays with us as a business record. Type your email to confirm.</p>
                 <input id="del-in" type="email" autocomplete="off" />
                 <button type="submit" class="btn danger">Delete my account</button>
                 <p id="del-st" class="hint" role="alert"></p>
@@ -134,7 +134,7 @@ const SHOW_NAMES = Object.fromEntries(pastEvents.map((e) => [e.day, e.title]));
             <div id="proj-list" class="projects" aria-live="polite"></div>
             <section id="pay-wrap" hidden>
               <h3 class="sec">Your payments</h3>
-              <p class="small">Card and Apple Pay payments made with this e-mail. PayPal, Cash App, Venmo and Zelle payments show on the project once we mark them.</p>
+              <p class="small">Card and Apple Pay payments made with this email. PayPal, Cash App, Venmo and Zelle payments show on the project once we mark them.</p>
               <ul class="pays-list" id="pay-list"></ul>
             </section>
           </div>
@@ -206,7 +206,7 @@ const SHOW_NAMES = Object.fromEntries(pastEvents.map((e) => [e.day, e.title]));
       if (p.note) card.appendChild(el('p', 'note', p.note));
       if (p.link) { const a = el('a', 'btn small', 'Open the files') as HTMLAnchorElement; a.href = p.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; card.appendChild(a); }
       if (p.balance && p.status !== 'cancelled' && p.status !== 'requested') {
-        // Card or Apple Pay through Stripe: the project id and e-mail go along, so the payment lands on this project by itself.
+        // Card or Apple Pay through Stripe: the project id and email go along, so the payment lands on this project by itself.
         const a = el('a', 'btn small primary', 'Pay by card') as HTMLAnchorElement;
         a.href = payLink ? `${payLink}?prefilled_email=${encodeURIComponent(meEmail)}&client_reference_id=${encodeURIComponent(p.id)}` : '/support';
         a.target = '_blank'; a.rel = 'noopener noreferrer'; card.appendChild(a);

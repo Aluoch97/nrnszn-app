@@ -3,7 +3,7 @@
 // Stripe calls POST /api/stripe-webhook (functions/api/stripe-webhook.js) after each card / Apple Pay checkout (Payment Links included).
 // The call is believed only with a valid `Stripe-Signature` (HMAC-SHA256 of "<timestamp>.<raw body>" with the Cloudflare secret
 // STRIPE_WEBHOOK_SECRET, the "whsec_…" value Stripe shows for the endpoint; at most 5 minutes old). Then:
-//   * the payment is kept in `account_payments` under the e-mail typed at checkout, so it shows in Your account for that e-mail;
+//   * the payment is kept in `account_payments` under the email typed at checkout, so it shows in Your account for that email;
 //   * when the checkout carried `client_reference_id` = one of our client project ids (the "Pay a balance" button adds it), the payment is
 //     also added to that project (method "stripe"), so the balance goes down by itself.
 // Each Stripe checkout is stored once, however often Stripe retries. PayPal, Cash App, Venmo and Zelle cannot be seen here: mark those by hand.
@@ -36,7 +36,7 @@ export async function recordCheckout(db, session, now = Date.now()) {
   if (s.object !== 'checkout.session' || s.payment_status !== 'paid' || !/^cs_[\w]+$/.test(String(s.id || ''))) return { skipped: 'not a paid checkout' };
   const email = cleanEmail((s.customer_details && s.customer_details.email) || s.customer_email);
   const amount = Number(s.amount_total);
-  if (!email || !Number.isInteger(amount) || amount <= 0) return { skipped: 'no e-mail or amount' };
+  if (!email || !Number.isInteger(amount) || amount <= 0) return { skipped: 'no email or amount' };
   const ref = String(s.client_reference_id || '');
   const project = /^[0-9a-f]{12}$/.test(ref) ? await db.prepare('SELECT id, title FROM client_projects WHERE id = ?').bind(ref).first() : null;
   const what = project ? project.title : String((s.metadata && s.metadata.what) || '').slice(0, 120) || 'Card payment';

@@ -1,4 +1,4 @@
-// E-mails about service work (src/edge/client-mail.js): "we got your request" + Nick's copy, status-change e-mails from /admin,
+// Emails about service work (src/edge/client-mail.js): "we got your request" + Nick's copy, status-change emails from /admin,
 // the shared daily limit, and that typed text is escaped. Fake Resend, real SQLite (tests/_d1.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,7 +21,7 @@ test('a new request: the client gets what happens next, Nick gets every detail, 
   assert.match(statusEmail({ status: 'booked', title: 'x', clientName: 'Jo' }).text, /See your project: https:\/\/www\.nrnszn\.com\/account#nrn/);
 });
 
-test('status e-mails say what each step means, show the target date and balance, and link files only when ready', () => {
+test('status emails say what each step means, show the target date and balance, and link files only when ready', () => {
   const m = statusEmail({ status: 'in-progress', title: 'SIN CITY video', clientName: 'Jo Client', due: '2026-12-15', totalCents: 90000, balanceCents: 85000, note: 'Rough cut next week' });
   assert.match(m.subject, /Work has started: SIN CITY video/); assert.match(m.html, /Target date/); assert.match(m.html, /December 15, 2026/);
   assert.match(m.html, /\$850/); assert.match(m.html, /Rough cut next week/); assert.match(m.html, /nrnszn\.com\/account/);
@@ -39,16 +39,16 @@ test('sending: no key = nothing sent; a daily limit protects the shared Resend a
   assert.equal(r.sent.length, CLIENT_MAILS_PER_DAY); assert.equal(r.sent[0].reply_to, 'support@nrnszn.com'); assert.match(r.sent[0].from, /projects@mail\.nrnszn\.com/);
 });
 
-test('/admin: a new project or a status change e-mails the client; saving without a change, or with the switch off, does not', async () => {
+test('/admin: a new project or a status change emails the client; saving without a change, or with the switch off, does not', async () => {
   const r = resend(), env = { ADMIN_PASSWORD: 'correct horse battery staple', ACCOUNTS_DB: fakeD1(), RESEND_API_KEY: 're_x', __fetch: r.f };
   const token = await makeToken(env);
   const post = async (body) => (await adminPost({ request: new Request('https://www.nrnszn.com/api/admin', { method: 'POST', body: JSON.stringify(body), headers: { authorization: `Bearer ${token}` } }), env })).json();
   const a = await post({ action: 'client-save', project: { email: 'k@l.co', clientName: 'Kay', title: 'Shoot', total: 300, status: 'booked', due: '2026-12-01' } });
   assert.equal(a.emailed, true); assert.match(r.sent[0].subject, /You are booked: Shoot/); assert.deepEqual(r.sent[0].to, ['k@l.co']);
   await post({ action: 'client-save', project: { id: a.id, email: 'k@l.co', title: 'Shoot', total: 300, status: 'booked', note: 'typo fix' } });
-  assert.equal(r.sent.length, 1, 'same status: no e-mail');
+  assert.equal(r.sent.length, 1, 'same status: no email');
   await post({ action: 'client-save', project: { id: a.id, email: 'k@l.co', title: 'Shoot', total: 300, status: 'in-progress', notify: false } });
-  assert.equal(r.sent.length, 1, 'switch off: no e-mail');
+  assert.equal(r.sent.length, 1, 'switch off: no email');
   const c = await post({ action: 'client-save', project: { id: a.id, email: 'k@l.co', title: 'Shoot', total: 300, status: 'review', link: 'https://drive.google.com/x' } });
   assert.equal(c.emailed, true); assert.match(r.sent[1].subject, /Ready for your review/); assert.match(r.sent[1].html, /Review it here/);
 });

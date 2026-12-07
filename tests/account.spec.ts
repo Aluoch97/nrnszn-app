@@ -46,7 +46,7 @@ test('not switched on yet: it says so, no sign-in form', async ({ page }, info) 
   await expect(page.locator('#acct-off')).toBeVisible(); await expect(page.locator('#mail-form')).toBeHidden();
 });
 
-test('signed out: the e-mail link form sends a link and keeps where to go back to', async ({ page }, info) => {
+test('signed out: the email link form sends a link and keeps where to go back to', async ({ page }, info) => {
   only(info); const st = await fake(page);
   await page.goto('/account/?return=' + encodeURIComponent('https://play.nrnszn.com/'));
   await expect(page.locator('h1')).toHaveCount(1);

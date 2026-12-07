@@ -5,7 +5,7 @@
 //                                                address lock that address out for 15 minutes (best effort: counted per Cloudflare data centre).
 //   GET  /api/admin   + Authorization: Bearer <token>   the setup checklist: which secrets and bindings exist (yes/no only, never a value).
 //   POST /api/admin {action:'account-login'}  (no password) the signed-in NuRenaissance account (cookie nrn_session) gets the same session token, but
-//                                                ONLY when its e-mail is in the Cloudflare variable ADMIN_EMAILS. This is the way in when the password is forgotten.
+//                                                ONLY when its email is in the Cloudflare variable ADMIN_EMAILS. This is the way in when the password is forgotten.
 //   POST /api/admin {action:'backup'} + token             "Back up now": runs the sheet backup (src/edge/backup.js) once.
 //   GET  /api/admin?section=events | analytics&days=7|30|90  + token   the events list / the website numbers (need the D1 database binding DB).
 //   POST /api/admin {action:'event-save', event} | {action:'event-delete', id}  + token   add, edit or delete an event.
@@ -33,7 +33,7 @@ const reply = (obj, status = 200) => new Response(JSON.stringify(obj), { status,
 export const SESSION_MS = 30 * 24 * 3600 * 1000;
 export const MAX_TRIES = 5, LOCK_MS = 15 * 60 * 1000;
 export const adminReady = (env) => String((env && env.ADMIN_PASSWORD) || '').length >= 10;
-/** The e-mails allowed into /admin through their NuRenaissance account (ADMIN_EMAILS, separated by commas or spaces). */
+/** The emails allowed into /admin through their NuRenaissance account (ADMIN_EMAILS, separated by commas or spaces). */
 export const adminEmails = (env) => String((env && env.ADMIN_EMAILS) || '').toLowerCase().split(/[\s,]+/).filter(Boolean);
 const accountDoor = (env) => accountsOn(env) && adminEmails(env).length > 0;
 
@@ -73,9 +73,9 @@ function wrong(ip, now) {
 export function setupChecklist(env) {
   const has = (k) => !!String(env[k] || '').trim();
   const groups = [
-    { group: 'Survey and e-mails', items: [
+    { group: 'Survey and emails', items: [
       { name: 'SURVEY_SERVICE_ACCOUNT_JSON', label: 'Survey sheet key', present: has('SURVEY_SERVICE_ACCOUNT_JSON') },
-      { name: 'RESEND_API_KEY', label: 'E-mail sending key (Resend)', present: has('RESEND_API_KEY') },
+      { name: 'RESEND_API_KEY', label: 'Email sending key (Resend)', present: has('RESEND_API_KEY') },
       { name: 'SURVEY_UNSUB_SECRET', label: 'Unsubscribe link secret', present: has('SURVEY_UNSUB_SECRET') },
       { name: 'DIRECTORY_SUBSCRIBERS_KEY', label: 'NuDirectory subscriber list key (lets Submissions read NuDirectory\u2019s subscribers)', present: has('DIRECTORY_SUBSCRIBERS_KEY') },
       { name: 'CERTIFIED_HOST_KEY', label: 'Certified host passcode (lets Submissions read the Perform at Certified list)', present: has('CERTIFIED_HOST_KEY') },
@@ -101,8 +101,8 @@ export function setupChecklist(env) {
       { name: 'NRN_ACCOUNT_SECRET', label: 'Account sign-in secret (same value in luoh)', present: accountsOn(env) },
       { name: 'GOOGLE_CLIENT_ID', label: 'Google sign-in client id', present: has('GOOGLE_CLIENT_ID') },
       { name: 'STRIPE_WEBHOOK_SECRET', label: 'Stripe payments reach accounts (webhook signing secret)', present: has('STRIPE_WEBHOOK_SECRET') },
-      { name: 'ADMIN_EMAILS', label: 'Admin e-mails (sign in here with your account if you forget the password)', present: adminEmails(env).length > 0 },
-      { name: 'TEAM_EMAILS', label: 'Team e-mails (who can open the Team login page, /team)', present: String(env.TEAM_EMAILS || '').trim().length > 0 },
+      { name: 'ADMIN_EMAILS', label: 'Admin emails (sign in here with your account if you forget the password)', present: adminEmails(env).length > 0 },
+      { name: 'TEAM_EMAILS', label: 'Team emails (who can open the Team login page, /team)', present: String(env.TEAM_EMAILS || '').trim().length > 0 },
     ] },
     { group: 'Page videos', items: [
       { name: 'MEDIA', label: 'Page video storage bucket (R2 binding)', present: !!(env.MEDIA && typeof env.MEDIA.put === 'function') },
@@ -171,7 +171,7 @@ export async function adminPost({ request, env, waitUntil }) {
   if (body && body.action === 'account-login') {
     const o = request.headers.get('origin');
     if (o && o !== new URL(request.url).origin) return reply({ ok: false, message: 'Not allowed from another site.' }, 403);
-    if (!accountDoor(env)) return reply({ ok: false, result: 'not-set-up', message: 'Signing in with your account is not set up yet: add your e-mail to ADMIN_EMAILS in Cloudflare (see docs/admin-setup.md).' }, 503);
+    if (!accountDoor(env)) return reply({ ok: false, result: 'not-set-up', message: 'Signing in with your account is not set up yet: add your email to ADMIN_EMAILS in Cloudflare (see docs/admin-setup.md).' }, 503);
     let who = null; try { who = await currentAccount(request, env); } catch (e) { console.error('admin account-login', e); }
     if (!who) return reply({ ok: false, result: 'signed-out', message: 'Sign in to your NuRenaissance account first.' }, 401);
     if (!adminEmails(env).includes(String(who.email).toLowerCase())) return reply({ ok: false, result: 'not-admin', message: `${who.email} is not on the admin list.` }, 403);
@@ -197,7 +197,7 @@ export async function adminPost({ request, env, waitUntil }) {
       const db = await accountsDb(env), a = body.action;
       const before = a === 'client-save' && body.project && body.project.id ? await db.prepare('SELECT status FROM client_projects WHERE id = ?').bind(String(body.project.id)).first() : null;
       const out = a === 'client-save' ? await saveProject(db, body.project) : a === 'client-delete' ? await deleteProject(db, body.id) : a === 'client-pay' ? await addPayment(db, body.payment) : a === 'file-save' ? await saveDeliverable(db, body.file) : a === 'file-delete' ? await deleteDeliverable(db, body.id) : await deletePayment(db, body.id);
-      // A new project, or a status change, e-mails the client what it means (unless "E-mail the client" was turned off).
+      // A new project, or a status change, emails the client what it means (unless "Email the client" was turned off).
       if (a === 'client-save' && out.ok && body.project.notify !== false && (!before || before.status !== body.project.status)) {
         const row = await db.prepare('SELECT * FROM client_projects WHERE id = ?').bind(out.id).first();
         const paid = await db.prepare('SELECT COALESCE(SUM(amount_cents), 0) AS n FROM client_payments WHERE project_id = ?').bind(out.id).first();
@@ -206,7 +206,7 @@ export async function adminPost({ request, env, waitUntil }) {
           out.emailed = r.sent; if (!r.sent) out.emailNote = r.reason;
         }
       }
-      // A NEW file to review e-mails the client (unless "E-mail the client" was turned off).
+      // A NEW file to review emails the client (unless "Email the client" was turned off).
       if (a === 'file-save' && out.ok && !body.file.id && body.file.notify !== false) {
         const row = await db.prepare('SELECT email, client_name, title FROM client_projects WHERE id = ?').bind(String(body.file.projectId)).first();
         if (row) { const r = await sendMail(env, row.email, fileEmail({ clientName: row.client_name, projectTitle: row.title, title: body.file.title, note: body.file.note })); out.emailed = r.sent; if (!r.sent) out.emailNote = r.reason; }

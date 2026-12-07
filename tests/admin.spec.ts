@@ -41,7 +41,7 @@ async function fakeApi(page: Page, opts: { mode?: Mode; backupLast?: boolean } =
           pages: [{ name: '/', views: 60 }, { name: '/events', views: 30 }], referrers: [{ name: 'l.instagram.com', views: 20 }], devices: [{ name: 'phone', views: 90 }, { name: 'computer', views: 30 }], cities: [{ name: 'Nashville, Tennessee', views: 70 }], countries: [] }));
       }
       return route.fulfill(json({ status: 'ok', mode: 'ready', signedIn: true, setup: [
-        { group: 'Survey and e-mails', items: [{ name: 'RESEND_API_KEY', label: 'E-mail sending key (Resend)', present: true }, { name: 'RECAP_CRON_TOKEN', label: 'Daily recap job password', present: false }] },
+        { group: 'Survey and emails', items: [{ name: 'RESEND_API_KEY', label: 'Email sending key (Resend)', present: true }, { name: 'RECAP_CRON_TOKEN', label: 'Daily recap job password', present: false }] },
         { group: 'Backups and sign-in', items: [{ name: 'BACKUPS', label: 'Backup storage bucket (R2 binding)', present: false }, { name: 'ADMIN_PASSWORD', label: 'Admin password (this page)', present: true }] },
       ] }));
     }
@@ -113,7 +113,7 @@ test('the settings: eleven folders in four groups, honest counts, the setup chec
   // the setup checklist says Set / Missing, never a value
   await page.locator('details[data-folder="setup"] > summary').evaluate((e) => (e as HTMLElement).click());
   await expect(page.locator('#b-setup')).toHaveText('2');
-  await expect(page.locator('#setup-list')).toContainText('E-mail sending key'); await expect(page.locator('#setup-list')).toContainText('Missing');
+  await expect(page.locator('#setup-list')).toContainText('Email sending key'); await expect(page.locator('#setup-list')).toContainText('Missing');
   // back up now
   await page.locator('details[data-folder="keep"] > summary').evaluate((e) => (e as HTMLElement).click());
   await page.click('#backup-now');
@@ -324,7 +324,7 @@ test('forgot the password: the help explains how to reset it, and an admin signe
   expect(await page.evaluate(() => localStorage.getItem('nrn_admin'))).toBe(TOKEN);
 });
 
-test('a link to /admin#clients (the button in the new-request e-mail) opens Clients & projects and only that folder', async ({ page }, info) => {
+test('a link to /admin#clients (the button in the new-request email) opens Clients & projects and only that folder', async ({ page }, info) => {
   only(info);
   await fakeApi(page);
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);

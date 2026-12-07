@@ -104,7 +104,7 @@ const SCRIPT_URL = SERVICES_API_URL;
         <li><b>Tell us what you need.</b> Pick services above and see the price as you go, or send us a question. You get a confirmation right away, and we reply within 3 business days.</li>
         <li><b>A 30-minute call.</b> Book it yourself in step 04. We go over your idea, dates and budget.</li>
         <li><b>Your written quote.</b> The final price, what is included and the payment schedule. A $50 deposit books your date and counts toward the total.</li>
-        <li><b>We make it, and you can follow along.</b> We e-mail you when work starts, when it is ready for your review (two rounds of changes are included) and when it is done. Sign in at nrnszn.com/account to see the status, dates and balance any time.</li>
+        <li><b>We make it, and you can follow along.</b> We email you when work starts, when it is ready for your review (two rounds of changes are included) and when it is done. Sign in at nrnszn.com/account to see the status, dates and balance any time.</li>
       </ol>
     </section>
 
@@ -122,7 +122,7 @@ const SCRIPT_URL = SERVICES_API_URL;
         <details><summary>Can I edit my website myself?</summary>
           <p>Yes. A custom site comes with a simple editor (included, no extra charge) for your text, photos, prices and posts, and a Wix site can be changed in Wix itself. Your domain and accounts are in your name, so the site is yours. If you would rather we make the edits, there is an optional care plan for $75 a month that you can cancel any time.</p></details>
         <details><summary>Can I move or cancel my call?</summary>
-          <p>Yes, at no charge. Reply to your confirmation e-mail, or change or decline it from the calendar invite.</p></details>
+          <p>Yes, at no charge. Reply to your confirmation email, or change or decline it from the calendar invite.</p></details>
         <details><summary>What if I need to move or cancel a booked shoot?</summary>
           <p>You can move a shoot once at no charge with at least 48 hours' notice; weather and emergencies are always moved free. If you cancel before work starts, we keep the $50 deposit and you owe nothing else. If you cancel after work has started, you pay for the work completed (the deposit counts toward it) and receive those files. If we cancel, you get everything back. Your written quote can set different terms for a project, and then the quote wins. Full wording is in our <a href="/terms">terms</a>.</p></details>
         <details><summary>Would you rather talk to a person?</summary>
@@ -191,7 +191,7 @@ const SCRIPT_URL = SERVICES_API_URL;
   var chosenSlot = null;
   var leadName = '';
   var leadEmail = '';
-  // Signed in to a NuRenaissance account? Fill in the name and e-mail, and the request also shows up in Your account (Quote requested).
+  // Signed in to a NuRenaissance account? Fill in the name and email, and the request also shows up in Your account (Quote requested).
   var leadSignedIn = false;
   fetch('/api/account/me', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
     if (!j || !j.user) return;
@@ -209,7 +209,7 @@ const SCRIPT_URL = SERVICES_API_URL;
 
   loadStoredSelection();
 
-  // Dec 6, 2026 (Nick): the "Book a 30-minute call" button in the e-mails opens /services?book=1, which goes straight to the
+  // Dec 6, 2026 (Nick): the "Book a 30-minute call" button in the emails opens /services?book=1, which goes straight to the
   // Google Calendar picker (step 05) instead of making the client pick services again. Back from there returns to the services.
   var bookDirect = /(?:^|[?&])book=1(?:&|$)/.test(location.search);
   if (bookDirect) {
@@ -957,7 +957,7 @@ const SCRIPT_URL = SERVICES_API_URL;
     }, 0);
   }
   // After a call is booked: the deposit is offered right there. It counts toward the total (never extra) and the payment is matched to the
-  // e-mail used for booking (Stripe link, same one as the Support page and Your account).
+  // email used for booking (Stripe link, same one as the Support page and Your account).
   var DEPOSIT_LINK = 'https://buy.stripe.com/fZueVf0nt4Ws4fl7GPd3i01';
   function depositCard(email) {
     var dep = selectionDeposit();
@@ -1126,7 +1126,7 @@ const SCRIPT_URL = SERVICES_API_URL;
       if (!r.ok) {
         btn.disabled = false;
         btn.textContent = 'Try again';
-        intakeProblem(errorEl, (r.friendly || 'We could not send your request.') + ' Nothing has been lost: your answers are still here. Check your connection and tap Try again, or use “Ask a question” at the top of the page to e-mail us.', btn);
+        intakeProblem(errorEl, (r.friendly || 'We could not send your request.') + ' Nothing has been lost: your answers are still here. Check your connection and tap Try again, or use “Ask a question” at the top of the page to email us.', btn);
         return;
       }
       finishIntake();
@@ -1401,12 +1401,12 @@ const SCRIPT_URL = SERVICES_API_URL;
       } else {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Confirm ' + chosenSlot.label;
-        intakeProblem(errorEl, (res.error || 'We could not book that time.') + ' Nothing was booked. Pick another time, or use “Ask a question” at the top of the page to e-mail us.', submitBtn);
+        intakeProblem(errorEl, (res.error || 'We could not book that time.') + ' Nothing was booked. Pick another time, or use “Ask a question” at the top of the page to email us.', submitBtn);
       }
     }).catch(function () {
       submitBtn.disabled = false;
       submitBtn.textContent = 'Confirm ' + chosenSlot.label;
-      intakeProblem(errorEl, 'We could not reach the booking calendar, so nothing was booked. Check your connection and tap Confirm again, or use “Ask a question” at the top of the page to e-mail us.', submitBtn);
+      intakeProblem(errorEl, 'We could not reach the booking calendar, so nothing was booked. Check your connection and tap Confirm again, or use “Ask a question” at the top of the page to email us.', submitBtn);
     });
   }
 
@@ -1454,11 +1454,11 @@ const SCRIPT_URL = SERVICES_API_URL;
           statusEl.textContent = "Sent — check your inbox.";
           statusEl.style.display = 'block';
         } else {
-          intakeProblem(errorEl, (res.error || 'We could not send the estimate.') + ' Nothing was sent. Check your connection and tap Send again, or use “Ask a question” at the top of the page to e-mail us.', document.getElementById('nrn-estimate-submit'));
+          intakeProblem(errorEl, (res.error || 'We could not send the estimate.') + ' Nothing was sent. Check your connection and tap Send again, or use “Ask a question” at the top of the page to email us.', document.getElementById('nrn-estimate-submit'));
         }
       }).catch(function () {
         sendBtn.disabled = false; sendBtn.textContent = 'Send';
-        intakeProblem(errorEl, 'We could not send the estimate, so nothing was sent. Check your connection and tap Send again, or use “Ask a question” at the top of the page to e-mail us.', document.getElementById('nrn-estimate-submit'));
+        intakeProblem(errorEl, 'We could not send the estimate, so nothing was sent. Check your connection and tap Send again, or use “Ask a question” at the top of the page to email us.', document.getElementById('nrn-estimate-submit'));
       });
     });
   }
