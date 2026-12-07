@@ -41,3 +41,11 @@
 /copy-of-rc-jan-2023-1  /cinema  301
 /copy-of-bluu-2  /services  301
 /contact  /about  301
+# Old Wix addresses Google still asked for (Search Console 404 list, Dec 7, 2026)
+/nicolas-soul  https://soulnicolas.com/  301
+/soulless  https://soulnicolas.com/vault/2019-soulless  301
+/troubleinparadise  https://soulnicolas.com/vault/2018-trouble-in-paradise  301
+/showcase  /events  301
+/event  /events  301
+/rcphotos  /gallery  301
+/product-page/*  /support  302
