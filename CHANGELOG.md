@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.84 · Dec 9, 2026
+Privacy policy: removed a mention of Google Fonts (the site no longer uses them) and updated the date.
+
 ## 3.84 · Dec 7, 2026
 Old links from the previous website (an artist page, two album pages, the showcase and event pages, the photo pages, the Certified pages and the old sticker shop) now open the right page instead of "page not found".
 
