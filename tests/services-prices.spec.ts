@@ -104,7 +104,7 @@ test('no "Not sure what you need?" quiz (removed as redundant); who the work is 
   await expect.poll(() => lead && lead.role).toBe('Event or organization');
 });
 
-test('web design & apps: the web app choice is a custom quote; demo recording is $30 an hour, 2-hour minimum, no deposit, mixing included, mastering $10 a song', async ({ page }, info) => {
+test('web design & apps: the web app choice is a custom quote; demo recording is $30 an hour, 2-hour minimum, no deposit, mixing and mastering not included', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone-390', 'one size');
   const feed = { ...FEED, services: [...FEED.services, svc({ id: 'recording', name: 'Demo recording', icon: 'mic', pricingModel: 'hourly', hourlyRate: 30, minHours: 2, deposit: 0, startingPrice: 60 })] };
   await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(feed) }));
@@ -129,11 +129,11 @@ test('web design & apps: the web app choice is a custom quote; demo recording is
   await expect(rec.locator('.nrn-config-total')).toHaveText('Total: $90');
   await expect(rec).toContainText('No deposit: paid at the session');
   await expect(rec.locator('.nrn-deposit-note')).toHaveCount(0);
-  // mixing is included; mastering is optional at $10 a song
-  await expect(rec).toContainText('Mixing: included');
-  await page.fill('#nrn-master-recording', '2'); await page.locator('#nrn-master-recording').dispatchEvent('change');
-  await expect(rec.locator('.nrn-config-total')).toHaveText('Total: $110');
-  await expect(rec).toContainText('Mastering, 2 songs @ $10: $20');
+  // Dec 7, 2026: mixing and mastering are not included (mixing depends on the engineer) and nothing is added for them
+  await expect(rec).toContainText('Mixing: not included; depends on the engineer');
+  await expect(rec).toContainText('Mastering: not included');
+  await expect(rec.locator('#nrn-master-recording')).toHaveCount(0);
+  await expect(rec.locator('.nrn-config-total')).toHaveText('Total: $90');
 });
 
 test('the e-mail "Book a 30-minute call" link (/services?book=1) opens the Google Calendar picker at once; Back goes to the services', async ({ page }, info) => {
