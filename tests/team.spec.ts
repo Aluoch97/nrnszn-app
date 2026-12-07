@@ -18,7 +18,7 @@ async function fake(page, mode: string) {
   });
 }
 
-test('signed out: one Sign in button that comes back to /team; not on the list: says which e-mail', async ({ page }, info) => {
+test('signed out: one Sign in button that comes back to /team; not on the list: says which email', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone-390', 'one size');
   await fake(page, 'signed-out');
   await page.goto('/team/');

@@ -1,6 +1,6 @@
 // /team (Dec 6, 2026, Nick): the team's SOPs, behind a per-person sign-in. A team member signs in with their own NuRenaissance
-// account (Google or e-mail link, /account); if that e-mail is in the Cloudflare variable TEAM_EMAILS (or ADMIN_EMAILS, the
-// owner), /api/team hands over the list of SOPs and each SOP's text. Removing an e-mail from TEAM_EMAILS takes the access away;
+// account (Google or email link, /account); if that email is in the Cloudflare variable TEAM_EMAILS (or ADMIN_EMAILS, the
+// owner), /api/team hands over the list of SOPs and each SOP's text. Removing an email from TEAM_EMAILS takes the access away;
 // nobody shares a password, and the /admin password is never involved. The SOP text lives in sops/*.md, bundled into the server
 // code by scripts/gen-sops.mjs (src/edge/sops-data.js), so it is never a public file that could be opened by its address.
 import { accountsOn, currentAccount } from './accounts.js';

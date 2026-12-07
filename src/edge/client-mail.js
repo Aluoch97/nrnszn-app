@@ -1,7 +1,7 @@
-// E-mails to clients and to Nick about service work (Nov 25, 2026, Nick: "do all 6" after the services review):
+// Emails to clients and to Nick about service work (Nov 25, 2026, Nick: "do all 6" after the services review):
 //   * leadEmails: when someone sends the Services request form, the client gets "We got your request" (what happens next) and
 //     Nick gets the full request (functions/api/service-lead.js, only after the lead was saved);
-//   * statusEmail: when Nick changes a client project's status in /admin > Clients & projects (and leaves "E-mail the client" on),
+//   * statusEmail: when Nick changes a client project's status in /admin > Clients & projects (and leaves "Email the client" on),
 //     the client gets what it means, the target date and a link to their account (src/edge/admin.js, client-save).
 // Sent through Resend (RESEND_API_KEY, the same key as sign-in links and the survey), from projects@mail.nrnszn.com with replies
 // going to Nick. The Resend free tier (100 a day) is shared with NuDirectory and the newsletters, so these are capped at
@@ -15,7 +15,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</
 const one = (s, n = 200) => String(s == null ? '' : s).replace(/[\r\n]+/g, ' ').trim().slice(0, n);
 export const usd = (n) => '$' + (Math.round(Number(n) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 
-/** A branded e-mail (same look as the sign-in e-mail). paragraphs: plain text; rows: [label, value] pairs; button: {label, url}. */
+/** A branded email (same look as the sign-in email). paragraphs: plain text; rows: [label, value] pairs; button: {label, url}. */
 export function branded({ subject, preheader = '', heading, paragraphs = [], rows = [], button = null, footnote = '' }) {
   const p = (t) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.55;color:#3d3450;">${esc(t).replace(/\n/g, '<br>')}</p>`;
   const table = rows.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 18px;border-collapse:collapse;">${rows.map(([k, v]) => `<tr><td style="padding:9px 0;border-top:1px solid #eee8f5;font-size:14px;color:#6f6585;vertical-align:top;width:38%;">${esc(k)}</td><td style="padding:9px 0;border-top:1px solid #eee8f5;font-size:15px;color:#1d1528;vertical-align:top;">${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>` : '';
@@ -36,7 +36,7 @@ export function branded({ subject, preheader = '', heading, paragraphs = [], row
     ${footnote ? `<tr><td style="padding:16px 30px;background:#faf8fd;border-top:1px solid #eee8f5;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#6f6585;">${esc(footnote)}</td></tr>` : ''}
   </table>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;"><tr><td align="center" style="padding:18px 16px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#8a8199;">
-    NuRenaissance Media · Reply to this e-mail to reach us<br><a href="${SITE}" style="color:#8a8199;">nrnszn.com</a> · <a href="${SITE}/terms" style="color:#8a8199;">Terms</a> · <a href="${SITE}/privacy-policy" style="color:#8a8199;">Privacy policy</a>
+    NuRenaissance Media · Reply to this email to reach us<br><a href="${SITE}" style="color:#8a8199;">nrnszn.com</a> · <a href="${SITE}/terms" style="color:#8a8199;">Terms</a> · <a href="${SITE}/privacy-policy" style="color:#8a8199;">Privacy policy</a>
   </td></tr></table>
 </td></tr></table></body></html>`;
   const text = [heading, '', ...paragraphs.flatMap((t) => [t, '']), ...rows.map(([k, v]) => `${k}: ${v}`), ...(rows.length ? [''] : []),
@@ -87,14 +87,14 @@ export function leadEmails(p) {
     ],
     rows: [['Services', summary || '(not listed)'], ...(Number.isFinite(total) && total > 0 ? [['Estimated total', usd(total)]] : []), ...(p.timeline ? [['Timeline', one(p.timeline, 120)]] : [])],
     button: { label: 'Book a 30-minute call', url: `${SITE}/services?book=1` },
-    footnote: 'Questions in the meantime? Just reply to this e-mail. If you have a NuRenaissance account, you can follow your request at nrnszn.com/account.',
+    footnote: 'Questions in the meantime? Just reply to this email. If you have a NuRenaissance account, you can follow your request at nrnszn.com/account.',
   });
   const owner = branded({
     subject: `New service request: ${name}`,
     preheader: summary.slice(0, 120),
     heading: `New request from ${name}`,
-    paragraphs: ['Reply to the client within 3 business days (the confirmation e-mail promised that). It is also saved in the NuServices sheet.'],
-    rows: [['Name', name], ['E-mail', one(p.email, 200)], ['Phone', one(p.phone, 40) || '(none)'], ['Where', one(p.location, 120) || '(none)'], ['Artist or business', one(p.role, 60) || '(none)'],
+    paragraphs: ['Reply to the client within 3 business days (the confirmation email promised that). It is also saved in the NuServices sheet.'],
+    rows: [['Name', name], ['Email', one(p.email, 200)], ['Phone', one(p.phone, 40) || '(none)'], ['Where', one(p.location, 120) || '(none)'], ['Artist or business', one(p.role, 60) || '(none)'],
       ['Timeline', one(p.timeline, 120) || '(none)'], ['Heard about us', one(p.heardAbout, 120) || '(none)'], ['Services', summary || '(none)'],
       ['Estimate', Number.isFinite(total) ? usd(total) : '(none)'], ['Details', String(p.details || '').slice(0, 3000) || '(none)']],
     button: { label: 'Open Clients & projects', url: `${SITE}/admin#clients` },
@@ -105,13 +105,13 @@ export function leadEmails(p) {
 // ---- 4. a project's status changed ---------------------------------------------------------------------------------------------
 const STATUS_TEXT = {
   requested: ['We got your request', 'Thanks for reaching out. We will reply within 3 business days with next steps.'],
-  quote: ['Your quote is ready', 'Your quote is ready. The total and what is included are below; reply to this e-mail with any questions. A $50 deposit books your date.'],
+  quote: ['Your quote is ready', 'Your quote is ready. The total and what is included are below; reply to this email with any questions. A $50 deposit books your date.'],
   booked: ['You are booked', 'You are booked. Your date is held, and we will be in touch before we start.'],
   'in-progress': ['Work has started', 'Work on your project has started.'],
   review: ['Ready for your review', 'Your project is ready for you to review. Take a look and send us your notes; two rounds of changes are included.'],
   done: ['Your project is done', 'Your project is finished. Thank you for working with us.'],
   paused: ['Your project is paused', 'Your project is on hold for now. We will let you know when it picks back up.'],
-  cancelled: ['Your project was cancelled', 'Your project has been cancelled. If this is a surprise, reply to this e-mail.'],
+  cancelled: ['Your project was cancelled', 'Your project has been cancelled. If this is a surprise, reply to this email.'],
 };
 export function statusEmail(p) {
   const [title, line] = STATUS_TEXT[p.status] || STATUS_TEXT.booked;
@@ -130,7 +130,7 @@ export function statusEmail(p) {
     paragraphs: [`Hi ${one(p.clientName, 60).split(' ')[0] || 'there'},`, line],
     rows,
     button: link ? { label: p.status === 'done' ? 'Get your files' : 'Review it here', url: link } : { label: 'See your project', url: `${SITE}/account#nrn` },
-    footnote: 'You can follow every project at nrnszn.com/account (sign in with this e-mail address). Reply to this e-mail to reach us.',
+    footnote: 'You can follow every project at nrnszn.com/account (sign in with this email address). Reply to this email to reach us.',
   });
 }
 
@@ -143,6 +143,6 @@ export function fileEmail(p) {
     paragraphs: [`Hi ${one(p.clientName, 60).split(' ')[0] || 'there'},`, `We added "${one(p.title, 120)}" to your project "${one(p.projectTitle, 120)}". Open your account to watch or download it, then approve it or tell us what to change. Two rounds of changes are included.`],
     rows: p.note ? [['Note from us', String(p.note).slice(0, 1000)]] : [],
     button: { label: 'Review it', url: `${SITE}/account#nrn` },
-    footnote: 'Sign in at nrnszn.com/account with this e-mail address. Reply to this e-mail to reach us.',
+    footnote: 'Sign in at nrnszn.com/account with this email address. Reply to this email to reach us.',
   });
 }

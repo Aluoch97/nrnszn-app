@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.91 · Dec 7, 2026
+One spelling everywhere: "email" (it was a mix of "e-mail" and "email" across the pages and messages). No other change.
+
 ## 3.90 · Dec 9, 2026
 The About window that opens from the logo is simpler: the version number, Ask a question and the quick links. The Home button and the version history link are gone (the history is now kept for the site's admins). The footer is now just the social links, About, Support and the copyright; everything else that was there is in the About window.
 
