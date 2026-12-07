@@ -18,10 +18,14 @@ test('if the price list cannot load, the written prices stay', async ({ page }) 
   await expect(page.locator('.nrn-static li')).toHaveCount(startingPrices.length);
 });
 
-test('the footer offers Ask a question instead of the written address', async ({ page }) => {
+test('the footer is only the social icons, About, Support and the copyright; Ask a question is in the logo window', async ({ page }) => {
   await page.goto('/events/');
-  await expect(page.locator('.foot .contact a')).toHaveText('Ask a question');
+  expect(await page.locator('.foot .links a').allTextContents()).toEqual(['About', 'Support']);
+  await expect(page.locator('.foot .socials a').first()).toBeVisible();
+  await expect(page.locator('.foot .copy')).toContainText(/© \d{4} NuRenaissance Media/);
+  expect(await page.locator('.foot a').evaluateAll((els) => els.filter((e) => !e.closest('.socials')).length)).toBe(2);
   await expect(page.locator('.foot')).not.toContainText('@gmail.com');
+  await expect(page.locator('#about-app a', { hasText: 'Ask a question' })).toHaveAttribute('href', /^mailto:support@nrnszn\.com/);
 });
 
 test('Home and Services offer Ask a question', async ({ page }) => {
