@@ -4,37 +4,40 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.93 · Dec 7, 2026
+The dates in What's new now match the day each change really went out (some said a day or more ahead, even dates that have not happened yet). No other change.
+
 ## 3.92 · Dec 7, 2026
 The "A new version is ready. Tap to update" bar now also shows for the site opened from your Home Screen. Before, an older saved copy opened, read the new version and thought it was already up to date, so the bar never appeared. The page now knows which build it is and compares that.
 
 ## 3.91 · Dec 7, 2026
 One spelling everywhere: "email" (it was a mix of "e-mail" and "email" across the pages and messages). No other change.
 
-## 3.90 · Dec 9, 2026
+## 3.90 · Dec 7, 2026
 The About window that opens from the logo is simpler: the version number, Ask a question and the quick links. The Home button and the version history link are gone (the history is now kept for the site's admins). The footer is now just the social links, About, Support and the copyright; everything else that was there is in the About window.
 
 ## 3.89 · Dec 9, 2026
 The "Pick a time" and "Email me the estimate" forms now work like the request form: visible "(required)" labels, one message that lists everything missing, the cursor goes to the first empty box, and a failure says plainly that nothing was booked or sent and what to do next. The Send button shows "Sending…" while it works.
 
-## 3.88 · Dec 9, 2026
+## 3.88 · Dec 7, 2026
 Tap the NuRenaissance logo at the top left to open a small About window, like in our other apps: the version number, What's new, Ask a question, and quick links (About us, your account, our apps, Add to Home Screen, Pay or support, feedback, privacy, terms). The footer is unchanged.
 
-## 3.87 · Dec 9, 2026
+## 3.87 · Dec 7, 2026
 The Services request form is clearer and more honest. Name, email and who it is for are marked "(required)". If something is missing, one message lists everything missing, uses the real three choices (Artist, Small business, or Event or organization) and puts the cursor in the first empty box. The button says "Sending…" while it works. If the request does not go through, the page now says so, keeps your answers and offers "Try again" instead of showing the thank-you screen. Step 1 also says, if you are unsure, that you can pick the closest service and leave the extras alone: the call sorts out the details.
 
-## 3.86 · Dec 9, 2026
+## 3.86 · Dec 7, 2026
 Behind the scenes: a check that the "Ask a question" link uses the new contact address. Nothing changes on the site.
 
-## 3.85 · Dec 9, 2026
+## 3.85 · Dec 7, 2026
 Contact address: Email support, the privacy and terms pages and the contact links now use support@nrnszn.com (no change to how anything works). The privacy policy also no longer mentions Google Fonts (the site does not use them).
 
 ## 3.84 · Dec 7, 2026
 Old links from the previous website (an artist page, two album pages, the showcase and event pages, the photo pages, the Certified pages and the old sticker shop) now open the right page instead of "page not found".
 
-## 3.83 · Dec 9, 2026
+## 3.83 · Dec 7, 2026
 Wording fix in an older What's new entry (no change to how anything works).
 
-## 3.82 · Dec 7, 2026
+## 3.82 · Dec 6, 2026
 Services: demo recording no longer includes mixing or mastering, and the $10-a-song mastering option is gone. Whether mixing costs extra depends on the engineer (some include it with the session, some charge for it); we confirm it before your session.
 
 ## 3.81 · Dec 6, 2026
@@ -131,7 +134,7 @@ NuCinema plays like Netflix: when an episode ends, "Up next" counts down from 10
 ## 3.56 · Nov 30, 2026
 NuCinema: film and show posters made from YouTube thumbnails no longer show black lines above and below the picture (Originals and Vlogumentaries especially), and Raise the Bar is the featured show at the top.
 
-## 3.55 · Nov 30, 2026
+## 3.55 · Nov 29, 2026
 Raise the Bar, our one mic performance series, is in NuCinema under Shows > Originals with its own poster and all 7 performances.
 
 ## 3.54 · Nov 29, 2026
@@ -161,7 +164,7 @@ The privacy policy now says what is kept when we share a file with you to review
 ## 3.46 · Nov 29, 2026
 **Add to calendar** on events. Upcoming events on the Events page (the next Certified Lounge and any event added in /admin) and each event's own page now have an **Add to calendar** button. It downloads a small calendar file (.ics) with the date, time, place, a link back and a reminder a day before. A time like "7–11 PM" becomes that time; an event with no time is an all-day entry. Nothing is sent anywhere.
 
-## 3.45 · Nov 29, 2026
+## 3.45 · Nov 28, 2026
 The footer on every page now has a **Give feedback** link to the feedback survey (the same survey CERTIFIED's feedback button opens).
 
 ## 3.44 · Nov 28, 2026
@@ -245,23 +248,23 @@ The Cinema and Gallery widget pages now have a short description for search engi
 The NuRenaissance icon now shows on every page.
 - The four widget pages (Cinema, Gallery, Support, Survey) and the survey "Unsubscribed" page were missing the browser tab icon. They have it now, and a test fails if one loses it.
 
-## 3.23 · Nov 22, 2026
+## 3.23 · Nov 21, 2026
 Terms of Use for the website and apps.
 - A new **Terms** page (services and quotes, payments, events, your account, fair use) is linked in the footer next to the Privacy policy.
 
-## 3.22 · Nov 22, 2026
+## 3.22 · Nov 21, 2026
 Download everything we hold about your account.
 - **Account settings > Download my data** gives you one file with your details, saved songs and listings, saved luoh projects, and any projects and payments with us.
 
-## 3.21 · Nov 22, 2026
+## 3.21 · Nov 21, 2026
 - **Page videos start by themselves more often on iPhones**: the video stays visible while it loads, and it tries again to start when the page loads, when the header comes into view and when you come back to the page. One exception that no website can get around: iPhone Low Power Mode does not play any videos by themselves, so those phones see the video's still picture until you tap.
 - **Videos frame themselves**: when you pick a video in /admin, the site finds where the movement and detail are and centers the header there for both phones and computers. **Find the action** does the same for a video that is already up, and the sliders still let you move it by hand.
 
-## 3.20 · Nov 22, 2026
+## 3.20 · Nov 21, 2026
 - **Page videos on iPhones**: the video's still picture now shows at once, and the video plays on top as soon as the phone allows it. Before, a phone that would not start videos by itself (for example in Low Power Mode) showed only the old pictures.
 - New uploads leave out the hidden thumbnail track some cameras (like DJI) add, which iPhones can stumble on.
 
-## 3.19 · Nov 22, 2026
+## 3.19 · Nov 21, 2026
 The privacy policy is brought up to date.
 - It now explains the saved copy of the site that lets pages open without internet, names Supabase (the database behind the Certified app), and a garbled sentence about account deletion is fixed.
 
@@ -332,12 +335,12 @@ PODI is now luoh.
 Playlist descriptions for the Certified app.
 - The video list the Renaissance Certified app reads from this site now includes each YouTube playlist's description, so the app shows it under the player and picks up any edit made on YouTube.
 
-## 3.5 · Nov 19, 2026
+## 3.5 · Nov 18, 2026
 A way back from the version history, and a tidier Account folder.
 - The What's new page now has a **← Back to admin** button at the top (and "‹ Admin" in the top bar on phones).
 - In the admin page's Account folder, the version is a small line, and What's new, Refresh the app and Sign out are three full-width buttons that line up (Sign out is the quiet one). What's new used to be an underlined link in a tall, uneven box.
 
-## 3.4 · Nov 19, 2026
+## 3.4 · Nov 18, 2026
 The admin page has a new look, like Soul Vault's Settings.
 - The folders are now in four coloured groups: **Create & send** (Events as the big card, Phone notifications), **Visitors & activity** (Website analytics, What visitors send), **Health & data** (What visitors see, Backups, Setup checklist) and **Account**.
 - Every folder has an icon, and the number strip at the top has a soft glow. Nothing was removed: every folder and its contents are the same.
