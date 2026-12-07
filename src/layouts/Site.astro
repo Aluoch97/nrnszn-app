@@ -76,11 +76,7 @@ const release = (changelog.match(/^## (\d+\.\d+)\b/m) || [])[1] || '';
         <a class="aa-btn aa-main" href={askHref}>Ask a question</a>
       </div>
       <nav class="aa-links" aria-label="About this site">
-        <a href="/about">About us</a>
-        <a href="/account">Your account</a>
-        <a href="/apps">Our apps</a>
         <a href="/install">Add to Home Screen</a>
-        <a href="/support">Pay or support</a>
         <a href="/survey">Give feedback</a>
       </nav>
       <p class="aa-small"><a href="/privacy-policy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/team">Team login</a> · <a href="/admin">Admin</a></p>
@@ -285,7 +281,7 @@ const release = (changelog.match(/^## (\d+\.\d+)\b/m) || [])[1] || '';
   .aa-btns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 14px; }
   .aa-btn { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; border: 1px solid var(--shell-line); border-radius: 12px; background: rgba(255, 255, 255, 0.04); color: var(--shell-text); font-weight: 600; font-size: 15px; text-decoration: none; text-align: center; }
   .aa-btn.aa-main { background: var(--gold-300); border-color: var(--gold-300); color: #1a1226; }
-  .aa-links { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--shell-line); }
+  .aa-links { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--shell-line); }
   .aa-links a { display: flex; align-items: center; min-height: 44px; color: var(--shell-text); font-size: 15px; text-decoration: none; }
   .aa-links a:hover { color: var(--gold-300); }
   .aa-small { margin: 10px 0 0; text-align: center; font-size: 13px; color: var(--shell-muted); }

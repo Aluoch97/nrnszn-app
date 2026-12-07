@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.91 · Dec 9, 2026",
+  "intro": [
+   "The logo's About window is shorter: About us, Your account, Our apps and Pay or support are gone from it, since the footer's About and Support links, the account button and the Apps tab already lead there."
+  ],
+  "items": []
+ },
+ {
   "title": "3.90 · Dec 9, 2026",
   "intro": [
    "The About window that opens from the logo is simpler: the version number, Ask a question and the quick links. The Home button and the version history link are gone (the history is now kept for the site's admins). The footer is now just the social links, About, Support and the copyright; everything else that was there is in the About window."
