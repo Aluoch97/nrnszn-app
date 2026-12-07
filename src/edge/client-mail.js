@@ -7,6 +7,7 @@
 // going to Nick. The Resend free tier (100 a day) is shared with NuDirectory and the newsletters, so these are capped at
 // CLIENT_MAILS_PER_DAY when a database is connected. Every bit of text people typed is escaped.
 import { NOTIFY_EMAIL } from './survey.js';
+import { mailReady, sendMessage } from './mailer.js';
 
 export const CLIENT_MAILS_PER_DAY = 30;
 export const FROM = 'NuRenaissance Media <projects@mail.nrnszn.com>';
@@ -58,17 +59,13 @@ async function capOk(env, now) {
 /** Sends one message. Never throws: returns { sent, reason }. */
 export async function sendMail(env, to, msg, now = Date.now()) {
   env = env || {};
-  if (!env.RESEND_API_KEY) return { sent: false, reason: 'no-key' };
+  if (!mailReady(env)) return { sent: false, reason: 'no-key' };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(to || ''))) return { sent: false, reason: 'bad-address' };
   try {
     if (!(await capOk(env, now))) return { sent: false, reason: 'daily-limit' };
-    const r = await (env.__fetch || fetch)('https://api.resend.com/emails', {
-      method: 'POST', headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: env.PROJECTS_FROM_EMAIL || FROM, to: [to], reply_to: NOTIFY_EMAIL, subject: msg.subject, html: msg.html, text: msg.text }),
-      signal: AbortSignal.timeout(15000),
-    });
-    return r.ok ? { sent: true } : { sent: false, reason: `resend-${r.status}` };
-  } catch (e) { console.error('client mail', e); return { sent: false, reason: 'error' }; }
+    await sendMessage(env, { from: env.PROJECTS_FROM_EMAIL || FROM, to, replyTo: NOTIFY_EMAIL, subject: msg.subject, html: msg.html, text: msg.text });
+    return { sent: true };
+  } catch (e) { console.error('client mail', e); return { sent: false, reason: e && e.status ? `mail-${e.status}` : 'error' }; }
 }
 
 // ---- 1. a new service request --------------------------------------------------------------------------------------------------

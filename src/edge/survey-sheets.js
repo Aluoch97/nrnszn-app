@@ -207,7 +207,7 @@ export async function refreshSummary(sheets) {
 // ---------------------------------------------------------------- recording one submission (the body of doPost, after the rate limit)
 /**
  * Saves one response and sends the e-mails. `env` needs PAYMENTS-style secrets: SURVEY_SERVICE_ACCOUNT_JSON (Editor on the Surveys sheet),
- * RESEND_API_KEY and SURVEY_UNSUB_SECRET. Returns what doPost answered: { ok: true, subscribeResult }.
+ * SURVEY_UNSUB_SECRET and an e-mail sender. Returns what doPost answered: { ok: true, subscribeResult }.
  * The response row is always saved first: a failing e-mail, discount code or summary never loses the response (they are logged).
  */
 export async function recordSubmission(body, env, { sheets, now = new Date(), uuid, log = console.error } = {}) {

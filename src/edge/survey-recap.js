@@ -236,9 +236,11 @@ export async function checkForRecapVideo(env, { sheets, now = new Date(), log = 
       const chunk = today.slice(i, i + BATCH_SIZE);
       const messages = [];
       for (const r of chunk) messages.push({ to: r.email, ...(await buildRecapEmail(r.email, r.name, show, latest.url, env.SURVEY_UNSUB_SECRET, { unsubBase: env.SURVEY_UNSUB_BASE || SITE_SURVEY_URL })) });
-      await sendEmailBatch(messages, env);
-      sent += chunk.length;
-      await appendLog(sheets, chunk.map((r) => [r.email, show, dateToSerial(now), latest.url])); // logged right after each batch: a later failure cannot make anyone get it twice
+      const ok = await sendEmailBatch(messages, env);
+      const done = chunk.filter((_, k) => ok[k] !== false);
+      sent += done.length;
+      if (done.length) await appendLog(sheets, done.map((r) => [r.email, show, dateToSerial(now), latest.url])); // logged right after each batch (only those that really went out): a later failure cannot make anyone get it twice
+      if (done.length < chunk.length) throw new Error(`${chunk.length - done.length} of ${chunk.length} recap e-mails were refused; the rest will be retried on the next daily check`);
     }
     if (recipients.length > today.length) {
       await notify('Certified Lounge recap needs a look', 'Sent ' + sent + ' of ' + recipients.length + ' recap emails for ' + show +

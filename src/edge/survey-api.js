@@ -3,7 +3,7 @@
 // identical to the old script); this file is only the front door: size limit, trap and flood checks, the choice of backend and the answers.
 //
 // It switches on only when ALL THREE Cloudflare secrets exist: SURVEY_SERVICE_ACCOUNT_JSON (a Google service account that is Editor on
-// the NuRenaissance Surveys sheet), RESEND_API_KEY and SURVEY_UNSUB_SECRET (copied from the old script so e-mailed unsubscribe links keep working).
+// the NuRenaissance Surveys sheet), SURVEY_UNSUB_SECRET and a way to send e-mail (RESEND_API_KEY, or MAIL_PROVIDER=ses with the AWS keys) (copied from the old script so e-mailed unsubscribe links keep working).
 // Otherwise the answer comes from the old Apps Script exactly as before.
 //
 // A response goes to exactly ONE backend. Nothing is written before the response row is added, so until then any failure
@@ -12,16 +12,17 @@
 import { parseServiceAccount, getAccessToken, SHEETS_WRITE_SCOPE } from './google.js';
 import { shouldDrop, SURVEY_APPS_SCRIPT_URL, verifyUnsubToken, unsubscribePageHtml, unsubscribeMessage } from './survey.js';
 import { SurveySheet, SURVEYS_SHEET_ID, TABS, recordSubmission, unsubscribeFromSheet } from './survey-sheets.js';
+import { mailReady } from './mailer.js';
 import { rateLimitOk } from './payments.js';
 
 export const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, GET, OPTIONS', 'access-control-allow-headers': 'content-type' };
 export const RATE_LIMIT_PER_MINUTE = 60; // same circuit breaker as RATE_LIMIT_PER_MINUTE in Code.gs (kept per Cloudflare data centre, so approximate)
 export const MAX_BODY = 50000;
 export const SITE_SURVEY_URL = 'https://www.nrnszn.com/api/survey'; // where the unsubscribe links in new e-mails point (they used to point at the Apps Script)
-const SECRETS = ['SURVEY_SERVICE_ACCOUNT_JSON', 'RESEND_API_KEY', 'SURVEY_UNSUB_SECRET'];
+const SECRETS = ['SURVEY_SERVICE_ACCOUNT_JSON', 'SURVEY_UNSUB_SECRET'];
 
 const reply = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json;charset=utf-8', 'cache-control': 'no-store', ...CORS } });
-export const surveyReady = (env) => SECRETS.every((k) => String(env[k] || '').trim());
+export const surveyReady = (env) => SECRETS.every((k) => String(env[k] || '').trim()) && mailReady(env); // mail = Resend key, or SES switched on with its keys
 
 /** GET: a harmless "is it alive" answer, plus which backend would take a response. */
 export function surveyStatus(env) {

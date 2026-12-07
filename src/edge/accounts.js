@@ -20,6 +20,7 @@
 // LINKS_PER_DAY in total per 24 hours (luoh's links count too, they are in the same table).
 import { branded, sendMail } from './client-mail.js';
 import { NOTIFY_EMAIL } from './survey.js';
+import { mailReady, sendMessage } from './mailer.js';
 
 export const COOKIE = 'nrn_session';
 export const DAYS = 180;
@@ -236,7 +237,7 @@ export function signInEmail(link, origin = 'https://www.nrnszn.com') {
 }
 
 export async function sendLink(db, env, { email, returnTo, origin }, now = Date.now()) {
-  if (!env.RESEND_API_KEY) return { ok: false, status: 503, message: 'E-mail sign-in is not set up yet. Use Google for now.' };
+  if (!mailReady(env)) return { ok: false, status: 503, message: 'E-mail sign-in is not set up yet. Use Google for now.' };
   const to = cleanEmail(email);
   if (!to) return { ok: false, status: 400, message: 'That does not look like an e-mail address.' };
   const mine = await db.prepare('SELECT COUNT(*) AS n FROM login_links WHERE email = ? AND created_at > ?').bind(to, now - 10 * 60_000).first();
@@ -249,14 +250,9 @@ export async function sendLink(db, env, { email, returnTo, origin }, now = Date.
     db.prepare('INSERT OR REPLACE INTO link_returns (token_hash, return_to) VALUES (?, ?)').bind(hash, safeReturn(returnTo)),
   ]);
   const link = `${origin}/api/account/verify?t=${token}`;
-  const r = await (env.__fetch || fetch)('https://api.resend.com/emails', {
-    method: 'POST', headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      from: env.ACCOUNTS_FROM_EMAIL || 'NuRenaissance <account@mail.nrnszn.com>', to,
-      ...signInEmail(link, origin),
-    }),
-  });
-  if (!r.ok) { console.error('resend', r.status); return { ok: false, status: 502, message: 'The e-mail could not be sent. Try again, or use Google.' }; }
+  try {
+    await sendMessage(env, { from: env.ACCOUNTS_FROM_EMAIL || 'NuRenaissance <account@mail.nrnszn.com>', to, ...signInEmail(link, origin) });
+  } catch (e) { console.error('mail', e && e.message); return { ok: false, status: 502, message: 'The e-mail could not be sent. Try again, or use Google.' }; }
   return { ok: true, sent: true };
 }
 export async function useLink(db, token, now = Date.now()) {
@@ -553,7 +549,7 @@ export async function accountRequest({ request, env, params }) {
   if (method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '600' } });
   try {
     if (what === 'me' && method === 'GET') {
-      const info = { on: accountsOn(env), google: !!env.GOOGLE_CLIENT_ID, email: !!env.RESEND_API_KEY, clientId: env.GOOGLE_CLIENT_ID || '' };
+      const info = { on: accountsOn(env), google: !!env.GOOGLE_CLIENT_ID, email: mailReady(env), clientId: env.GOOGLE_CLIENT_ID || '' };
       if (!info.on) return reply({ ...info, user: null }, 200, cors);
       const u = await currentAccount(request, env);
       if (!u) return reply({ ...info, user: null }, 200, cors);
