@@ -127,3 +127,27 @@ test('the setup checklist also says whether the database is connected', () => {
   const flat = Object.fromEntries(setupChecklist(env({ DB: fakeD1() })).flatMap((g) => g.items.map((i) => [i.name, i.present])));
   assert.equal(flat.DB, true); assert.equal(setupChecklist(env()).flatMap((g) => g.items).find((i) => i.name === 'DB').present, false);
 });
+
+// ---- What's new is admin only (Dec 7, 2026, Nick) ----------------------------------------------------------------------------------
+import { readFileSync as readF, readdirSync as readD, statSync as statF, existsSync as existsF } from 'node:fs';
+import { buildChangelog } from '../scripts/gen-sops.mjs';
+import { RELEASES } from '../src/edge/changelog-data.js';
+
+test('the version history comes only from a signed-in /api/admin, matches CHANGELOG.md and is plain text', async () => {
+  assert.equal(readF('src/edge/changelog-data.js', 'utf8'), buildChangelog(), 'run npm run build (scripts/gen-sops.mjs) and commit src/edge/changelog-data.js');
+  assert.equal((await getSection('whatsnew')).status, 200);
+  assert.equal((await (await getSection('whatsnew')).json()).releases, undefined, 'nothing without a sign-in');
+  assert.equal((await getSection('whatsnew', { token: 'nope' })).status, 401);
+  const j = await (await getSection('whatsnew', { token: await makeToken(env()) })).json();
+  assert.equal(j.ok, true); assert.deepEqual(j.releases, RELEASES);
+  assert.match(j.releases[0].title, /^\d+\.\d+ · /, 'newest first');
+  for (const r of j.releases) for (const t of [...r.intro, ...r.items]) assert.ok(!/\*\*/.test(t), 'bold marks dropped');
+});
+
+test('no version history is in the public site files', () => {
+  if (!existsF('dist')) return;
+  assert.ok(!existsF('dist/whats-new'), 'the public /whats-new page is gone');
+  const files = (d) => readD(d).flatMap((n) => { const p = `${d}/${n}`; return statF(p).isDirectory() ? files(p) : /\.(html|js|json|txt|xml|md)$/.test(n) ? [p] : []; });
+  const needles = RELEASES.flatMap((r) => r.intro).filter((l) => l.length > 80).slice(0, 25);
+  for (const f of files('dist')) { const t = readF(f, 'utf8'); for (const n of needles) assert.ok(!t.includes(n), `${f} contains version-history text`); }
+});

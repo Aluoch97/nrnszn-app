@@ -53,10 +53,8 @@ const release = (changelog.match(/^## (\d+\.\d+)\b/m) || [])[1] || '';
         ))}
       </ul>
       <nav class="links" aria-label="Site links">
-        {footer.filter((f) => f.main).map((f) => (<a href={f.href}>{f.label}</a>))}
+        {footer.map((f) => (<a href={f.href}>{f.label}</a>))}
       </nav>
-      <p class="tools">{footer.filter((f) => !f.main).map((f) => (<a class="ver" href={f.href}>{f.label}</a>))}<a class="ver" href="/admin">Admin</a></p>
-      <p class="contact"><a href={askHref}>Ask a question</a></p>
       <p class="copy">© {new Date().getFullYear()} NuRenaissance Media</p>
     </footer>
 
@@ -73,10 +71,9 @@ const release = (changelog.match(/^## (\d+\.\d+)\b/m) || [])[1] || '';
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
-      {release && <p class="aa-ver">Version {release} · <a href="/whats-new">What's new</a></p>}
+      {release && <p class="aa-ver">Version {release}</p>}
       <div class="aa-btns">
         <a class="aa-btn aa-main" href={askHref}>Ask a question</a>
-        <a class="aa-btn" href="/">Home</a>
       </div>
       <nav class="aa-links" aria-label="About this site">
         <a href="/about">About us</a>
@@ -253,17 +250,10 @@ const release = (changelog.match(/^## (\d+\.\d+)\b/m) || [])[1] || '';
     border-radius: var(--radius-pill); color: var(--gold-300); background: #1a1526;
   }
   .socials a:hover { background: #241d34; }
-  /* Footer, top to bottom: social icons, the page links, a quiet row of tools, then the copyright on its own line. */
-  .links, .tools, .copy, .contact { margin: 0; }
-  .contact { font-size: 14px; line-height: 1.6; color: var(--shell-muted); text-align: center; }
-  .contact a { color: var(--gold-300); display: inline-flex; align-items: center; min-height: 32px; }
+  /* Footer (Dec 7, 2026, Nick): social icons, About and Support, then the copyright. The rest lives in the logo's About window. */
+  .links, .copy { margin: 0; }
   .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-5); font-size: 15px; }
-  .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0; max-width: 440px; }
-  .tools .ver, .tools .refresh { padding: 0 6px; }
-  .tools .ver, .tools .refresh { color: var(--shell-muted); font-size: 13px; }
   .copy { font-size: 12px; color: var(--shell-muted); text-align: center; }
-  .refresh[hidden] { display: none; }
-  .ver, .refresh { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--space-2); color: var(--shell-text); font: inherit; text-decoration: underline; background: none; border: 0; cursor: pointer; }
   .links a { color: var(--shell-text); display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 600; }
   .links a:hover, .links a:focus-visible { text-decoration: underline; }
   /* (Nov 21, 2026, Nick; Nov 25: Add to Home Screen replaced Your account) First row: About and Add to Home Screen in bold; second row: the smaller links. Phone notifications live on /account, signed in. */
@@ -292,7 +282,7 @@ const release = (changelog.match(/^## (\d+\.\d+)\b/m) || [])[1] || '';
   .aa-x:hover { background: rgba(255, 255, 255, 0.08); color: var(--shell-text); }
   .aa-ver { margin: 14px 0 0; font-size: 14px; color: var(--shell-muted); }
   .aa-ver a { color: var(--gold-300); display: inline-flex; align-items: center; min-height: 24px; }
-  .aa-btns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 14px; }
+  .aa-btns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 14px; }
   .aa-btn { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; border: 1px solid var(--shell-line); border-radius: 12px; background: rgba(255, 255, 255, 0.04); color: var(--shell-text); font-weight: 600; font-size: 15px; text-decoration: none; text-align: center; }
   .aa-btn.aa-main { background: var(--gold-300); border-color: var(--gold-300); color: #1a1226; }
   .aa-links { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--shell-line); }

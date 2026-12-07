@@ -18,6 +18,7 @@
 //
 // Switches on only when the Cloudflare secret ADMIN_PASSWORD exists (at least 10 characters). The session token is signed with a key made
 // from that password, so changing the password signs every device out. The token lives in the browser's localStorage, like Soul Vault's owner key.
+import { RELEASES } from './changelog-data.js';
 import { sameToken } from './survey-recap-api.js';
 import { runBackup, backupStatus } from './backup.js';
 import { hasDb } from './db.js';
@@ -140,6 +141,7 @@ export async function adminGet({ request, env }) {
     if (!hasDb(env)) return reply({ ok: false, result: 'no-db', message: 'The site database is not connected yet (see docs/admin-setup.md).' }, 503);
     try { return reply({ ok: true, ...(await pushStatus(env.DB, env)), auto: await getAutoSettings(env.DB) }); } catch (e) { console.error('admin push', e); return reply({ ok: false, message: 'The database did not answer. Try again in a minute.' }, 502); }
   }
+  if (section === 'whatsnew') return reply({ ok: true, releases: RELEASES });   // version history: admin only (Dec 7, 2026)
   if (section === 'submissions') {
     try { return reply(await allSubmissions(env)); } catch (e) { console.error('admin submissions', e); return reply({ ok: false, message: 'Could not load the submissions. Try again in a minute.' }, 502); }
   }

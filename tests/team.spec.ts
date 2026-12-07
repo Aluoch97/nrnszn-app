@@ -54,7 +54,7 @@ test('a team member: the guides, a guide drawn safely as text, ticks remembered,
   expect(dialogs).toEqual([]);
 });
 
-test('the footer has a Team login link on every page', async ({ page }) => {
+test('the logo window has a Team login link on every page', async ({ page }) => {
   await page.goto('/terms/');
-  await expect(page.locator('.foot a[href="/team"]')).toHaveText('Team login');
+  await expect(page.locator('#about-app a[href="/team"]')).toHaveText('Team login');
 });
