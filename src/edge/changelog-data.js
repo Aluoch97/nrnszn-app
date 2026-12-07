@@ -1,9 +1,23 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
-  "title": "3.91 · Dec 9, 2026",
+  "title": "3.93 · Dec 7, 2026",
   "intro": [
    "The logo's About window is shorter: About us, Your account, Our apps and Pay or support are gone from it, since the footer's About and Support links, the account button and the Apps tab already lead there."
+  ],
+  "items": []
+ },
+ {
+  "title": "3.92 · Dec 7, 2026",
+  "intro": [
+   "The \"A new version is ready. Tap to update\" bar now also shows for the site opened from your Home Screen. Before, an older saved copy opened, read the new version and thought it was already up to date, so the bar never appeared. The page now knows which build it is and compares that."
+  ],
+  "items": []
+ },
+ {
+  "title": "3.91 · Dec 7, 2026",
+  "intro": [
+   "One spelling everywhere: \"email\" (it was a mix of \"e-mail\" and \"email\" across the pages and messages). No other change."
   ],
   "items": []
  },

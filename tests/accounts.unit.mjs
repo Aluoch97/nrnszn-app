@@ -1,4 +1,4 @@
-// The one NuRenaissance account (src/edge/accounts.js): shared cookie, Google + e-mail sign-in, tickets for our own sites' backends,
+// The one NuRenaissance account (src/edge/accounts.js): shared cookie, Google + email sign-in, tickets for our own sites' backends,
 // who may read what (CORS), and client projects. Real SQLite (tests/_d1.mjs), fake Google keys and a fake Resend. No network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -72,7 +72,7 @@ test('a cookie is only believed with the right signature and before it expires',
   assert.equal(await sessionUserId(req(`${COOKIE}=bad.1.x; ${v}`), env), 'user-1', 'a stale cookie next to a good one does not block it');
 });
 
-test('Google sign-in: a real token signs in (account made once, by e-mail); forged, wrong-audience, expired or unverified ones do not', async () => {
+test('Google sign-in: a real token signs in (account made once, by email); forged, wrong-audience, expired or unverified ones do not', async () => {
   const g = await googleKit(), { call, env } = setup({ __googleCerts: undefined });
   env.__googleCerts = g.certs;
   const res = await call('google', { method: 'POST', body: { credential: await g.token(good()), return: '/account' }, origin: 'https://www.nrnszn.com' });
@@ -95,7 +95,7 @@ test('sign-in requests from another site are refused (no signing people in from 
   assert.equal((await call('email', { method: 'POST', origin: 'https://play.nrnszn.com', body: { email: 'a@b.co' } })).status, 403);
 });
 
-test('e-mail link: sent once, works once for 30 minutes, signs in and goes back where the person came from', async () => {
+test('email link: sent once, works once for 30 minutes, signs in and goes back where the person came from', async () => {
   const { call, mails, env } = setup();
   const r = await call('email', { method: 'POST', body: { email: ' New@Fan.com ', return: 'https://luoh.nrnszn.com/' } });
   assert.equal(r.status, 200); assert.equal(mails.length, 1); assert.equal(mails[0].to, 'new@fan.com');
@@ -108,7 +108,7 @@ test('e-mail link: sent once, works once for 30 minutes, signs in and goes back 
   assert.equal((await call('verify?t=made-up')).headers.get('location'), '/account?expired=1');
 });
 
-test('e-mail link limits: 3 per address per 10 minutes, and a daily total so the shared Resend allowance is kept', async () => {
+test('email link limits: 3 per address per 10 minutes, and a daily total so the shared Resend allowance is kept', async () => {
   const { call, mails, env } = setup();
   for (let i = 0; i < 3; i++) assert.equal((await call('email', { method: 'POST', body: { email: 'x@y.co' } })).status, 200);
   assert.equal((await call('email', { method: 'POST', body: { email: 'x@y.co' } })).status, 429);
@@ -157,7 +157,7 @@ test('Soul Vault has no account: no sign-in hop, no ticket, no app token, no sav
   assert.equal((await call('saved', { method: 'POST', cookie: c, origin: 'https://www.nrnszn.com', body: { app: 'vault', kind: 'song', id: 't1', title: 'A song', on: true } })).status, 400, 'vault is not a saved-items app');
 });
 
-test('sign out clears both the domain cookie and any old host-only one; delete needs the e-mail typed', async () => {
+test('sign out clears both the domain cookie and any old host-only one; delete needs the email typed', async () => {
   const g = await googleKit(), { call, env } = setup(); env.__googleCerts = g.certs;
   const c = pair(cookieOf(await call('google', { method: 'POST', body: { credential: await g.token(good()) } })));
   const out = await call('logout', { method: 'POST', body: {} });
@@ -264,7 +264,7 @@ test('saved items: the cookie on our sites; each person sees only their own; bad
   assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM account_saved WHERE item_id = 'trk_12'").first()).n, 0, 'deleting the account deletes what it saved');
 });
 
-test('a Services request sent while signed in shows in Your projects as Quote requested (once), under the account e-mail; signed out or from another site, nothing', async () => {
+test('a Services request sent while signed in shows in Your projects as Quote requested (once), under the account email; signed out or from another site, nothing', async () => {
   const { recordRequest, projectsFor } = await import('../src/edge/accounts.js');
   const g = await googleKit(), { call, env } = setup(); env.__googleCerts = g.certs;
   const c = pair(cookieOf(await call('google', { method: 'POST', body: { credential: await g.token(good()) } })));
@@ -278,7 +278,7 @@ test('a Services request sent while signed in shows in Your projects as Quote re
   assert.equal(list.length, 1); assert.equal(list[0].status, 'requested'); assert.equal(list[0].statusLabel, 'Quote requested'); assert.equal(list[0].total, 85000); assert.equal(list[0].title, 'Music video + photos');
 });
 
-test('the sign-in e-mail: branded, the link in the button and written out (escaped), a plain-text copy, and who sent it', async () => {
+test('the sign-in email: branded, the link in the button and written out (escaped), a plain-text copy, and who sent it', async () => {
   const { signInEmail } = await import('../src/edge/accounts.js');
   const m = signInEmail('https://www.nrnszn.com/api/account/verify?t=abc&x=<b>"', 'https://www.nrnszn.com');
   assert.equal(m.subject, 'Sign in to NuRenaissance');
@@ -305,7 +305,7 @@ test('NuDirectory My listings goes through this server: cookie + the directory\'
   assert.equal((await r.json()).listings[0].status, 'Live');
   assert.match(seen[0].url, /functions\/v1\/nu-account$/); assert.match(seen[0].headers.apikey, /^sb_publishable_/); assert.equal(seen[0].headers.origin, 'https://directory.nrnszn.com');
   const back = await (await call('redeem', { method: 'POST', origin: 'https://directory.nrnszn.com', body: { ticket: seen[0].body.ticket } })).json();
-  assert.equal(back.user.email, 'fan@example.com', 'the ticket it sent is one the function can trade for the e-mail');
+  assert.equal(back.user.email, 'fan@example.com', 'the ticket it sent is one the function can trade for the email');
   await call('listings', { method: 'POST', body: { action: 'claim', table: 'shows', id: '00000000-0000-4000-8000-000000000001' }, cookie: c, origin: 'https://directory.nrnszn.com' });
   assert.deepEqual([seen[1].body.action, seen[1].body.table], ['claim', 'shows']);
   assert.equal((await call('listings', { method: 'POST', body: { action: 'drop' }, cookie: c, origin: 'https://directory.nrnszn.com' })).status, 400);
@@ -411,7 +411,7 @@ test('"Download my data": only the signed-in person, only from this site, only t
   assert.ok(!/token|password|secret/i.test(Object.keys(d.account).join(',')), 'the account block has no credential fields');
 });
 
-test('files to review: Nick adds a link, only the owner of the project can approve or ask for changes, and Nick is e-mailed', async () => {
+test('files to review: Nick adds a link, only the owner of the project can approve or ask for changes, and Nick is emailed', async () => {
   const g = await googleKit(), { call, env, mails } = setup(); env.__googleCerts = g.certs; env.LEADS_NOTIFY_EMAIL = 'nick@example.com';
   const { saveDeliverable, deleteDeliverable } = await import('../src/edge/accounts.js');
   const db = await accountsDb(env);
@@ -436,7 +436,7 @@ test('files to review: Nick adds a link, only the owner of the project can appro
   let shown = (await ch.json()).projects[0].deliverables[0];
   assert.equal(shown.state, 'changes'); assert.equal(shown.reply, 'Make the logo bigger');
   assert.equal(mails.length, 1); assert.deepEqual(mails[0].to, ['nick@example.com']);
-  assert.ok(mails[0].html.includes('&lt;b&gt;Final cut v1&lt;/b&gt;') && !mails[0].html.includes('<b>Final cut'), 'text typed by people is escaped in the e-mail');
+  assert.ok(mails[0].html.includes('&lt;b&gt;Final cut v1&lt;/b&gt;') && !mails[0].html.includes('<b>Final cut'), 'text typed by people is escaped in the email');
   assert.ok(mails[0].html.includes('Make the logo bigger'));
   // editing the link puts it back to "waiting"
   await saveDeliverable(db, { id: f.id, projectId: proj.id, title: 'Final cut v2', link: 'https://drive.google.com/y' });

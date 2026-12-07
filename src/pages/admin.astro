@@ -21,12 +21,12 @@ import Site from '../layouts/Site.astro';
         <details class="forgot" id="forgot">
           <summary>Forgot your password?</summary>
           <div id="acct-door" hidden>
-            <p>Sign in with your NuRenaissance account instead (the Google account or e-mail you use at <a href="/account">Your account</a>).</p>
+            <p>Sign in with your NuRenaissance account instead (the Google account or email you use at <a href="/account">Your account</a>).</p>
             <button type="button" class="btn" id="acct-login">Sign in with my account</button>
             <p id="acct-error" class="error" role="alert"></p>
           </div>
           <p>Or set a new password: Cloudflare → <strong>Workers &amp; Pages</strong> → nrnszn-app → <strong>Settings</strong> → <strong>Variables and Secrets</strong> → <code>ADMIN_PASSWORD</code> → <strong>Edit</strong> → type a new one (10+ characters) → <strong>Save</strong>, then <strong>Deployments</strong> → latest → <strong>⋯</strong> → <strong>Retry deployment</strong>. This signs every device out.</p>
-          <p id="acct-door-off" class="hint">To be able to sign in with your account here, add a <strong>Text</strong> variable <code>ADMIN_EMAILS</code> with your e-mail in the same place.</p>
+          <p id="acct-door-off" class="hint">To be able to sign in with your account here, add a <strong>Text</strong> variable <code>ADMIN_EMAILS</code> with your email in the same place.</p>
         </details>
       </form>
       <div id="not-set-up" hidden class="callout">
@@ -156,7 +156,7 @@ import Site from '../layouts/Site.astro';
           <div class="actions"><button type="button" class="btn primary" id="cl-add">Add a project</button></div>
           <form id="cl-form" class="evform" hidden>
             <h3 id="cl-form-title">New project</h3>
-            <label for="cl-email">Client's e-mail <span class="hint">(their account finds the project by this address)</span></label><input id="cl-email" type="text" inputmode="email" maxlength="200" autocomplete="off" required />
+            <label for="cl-email">Client's email <span class="hint">(their account finds the project by this address)</span></label><input id="cl-email" type="text" inputmode="email" maxlength="200" autocomplete="off" required />
             <label for="cl-name">Client's name <span class="hint">(optional, only you see it)</span></label><input id="cl-name" type="text" maxlength="120" autocomplete="off" />
             <label for="cl-title">Project</label><input id="cl-title" type="text" maxlength="120" autocomplete="off" required />
             <label for="cl-service">Service <span class="hint">(optional, for example Music video)</span></label><input id="cl-service" type="text" maxlength="120" autocomplete="off" />
@@ -167,7 +167,7 @@ import Site from '../layouts/Site.astro';
             <label for="cl-note">Note for the client <span class="hint">(optional, they see it)</span></label><textarea id="cl-note" rows="3" maxlength="2000"></textarea>
             <label for="cl-link">Files link <span class="hint">(optional, starts with https://, they see it)</span></label><input id="cl-link" type="url" maxlength="500" autocomplete="off" />
             <p id="cl-error" class="error" role="alert"></p>
-            <label class="check"><input id="cl-notify" type="checkbox" checked /> E-mail the client when the status changes <span class="hint">(what it means, the target date, your note and a link to their account)</span></label>
+            <label class="check"><input id="cl-notify" type="checkbox" checked /> Email the client when the status changes <span class="hint">(what it means, the target date, your note and a link to their account)</span></label>
             <div class="actions"><button type="submit" class="btn primary" id="cl-save">Save project</button><button type="button" class="btn" id="cl-cancel">Cancel</button><button type="button" class="btn danger" id="cl-delete" hidden>Delete project</button></div>
           </form>
           <form id="cp-form" class="evform" hidden>
@@ -186,7 +186,7 @@ import Site from '../layouts/Site.astro';
             <label for="cf-link">Link <span class="hint">(starts with https://; a Drive, Dropbox or YouTube link works)</span></label><input id="cf-link" type="url" maxlength="500" autocomplete="off" required />
             <label for="cf-note">Note for the client <span class="hint">(optional)</span></label><input id="cf-note" type="text" maxlength="1000" autocomplete="off" />
             <p id="cf-error" class="error" role="alert"></p>
-            <label class="check"><input id="cf-notify" type="checkbox" checked /> E-mail the client that it is ready</label>
+            <label class="check"><input id="cf-notify" type="checkbox" checked /> Email the client that it is ready</label>
             <div class="actions"><button type="submit" class="btn primary">Save file</button><button type="button" class="btn" id="cf-cancel">Cancel</button></div>
           </form>
         </div>
@@ -200,7 +200,7 @@ import Site from '../layouts/Site.astro';
             <button type="button" class="btn small" id="sb-tab-directory" aria-pressed="false">NuDirectory subscribers</button>
           </div>
           <label for="sb-search" class="inline">Search this list</label>
-          <input id="sb-search" type="text" maxlength="80" autocomplete="off" placeholder="Name, e-mail, city…" />
+          <input id="sb-search" type="text" maxlength="80" autocomplete="off" placeholder="Name, email, city…" />
           <p id="sb-msg" class="result" role="status" aria-live="polite"></p>
           <ul class="rows" id="sb-list"></ul>
           <p class="hint">Read only. To star, archive or delete a Certified submission use Certified &rarr; Admin &rarr; Settings &rarr; Fans. Soul Vault&rsquo;s fan list stays in Soul Vault (Settings &rarr; Soul Tribe fan list).</p>
@@ -215,7 +215,7 @@ import Site from '../layouts/Site.astro';
         </div>
       </details>
       <details class="folder" data-folder="send">
-        <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span class="ft"><b>Connection checks</b><span>Are the survey, recap e-mail, payments and services connected?</span></span><span class="badge" id="b-send">…</span></summary>
+        <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span class="ft"><b>Connection checks</b><span>Are the survey, recap email, payments and services connected?</span></span><span class="badge" id="b-send">…</span></summary>
         <ul class="rows" data-group="send"></ul>
       </details>
       </section>
@@ -284,10 +284,10 @@ import Site from '../layouts/Site.astro';
     { group: 'feeds', name: 'Cinema', url: '/api/feed/cinema', read: (j) => (j && j.source === 'sheet' ? { tone: 'ok', text: 'New: read straight from the NuCinema sheet', note: plural(count(j.films), 'film', 'films') } : j && count(j.films) ? { tone: 'old', text: 'Old fallback: the previous Google script answered' } : { tone: 'bad', text: 'No films came back' }) },
     { group: 'feeds', name: 'Services', url: '/api/feed/services', read: (j) => (j && j.source === 'sheet' ? { tone: 'ok', text: 'New: read straight from the NuServices sheet', note: plural(count(j.services), 'service', 'services') } : j && count(j.services) ? { tone: 'old', text: 'Old fallback: the previous Google script answered' } : { tone: 'bad', text: 'No services came back' }) },
     { group: 'feeds', name: 'Latest videos', url: '/api/feed/latest', read: (j) => (j && j.ok ? { tone: 'ok', text: 'Answering', note: j.music && j.music.publishedAt ? `Newest music video: ${when(j.music.publishedAt)}` : undefined } : { tone: 'bad', text: 'No videos came back' }) },
-    { group: 'send', name: 'Accounts', url: '/api/account/me', read: (j) => (j && j.on ? { tone: 'ok', text: 'On: people can sign in at /account', note: [j.google ? 'Google' : '', j.email ? 'e-mail link' : ''].filter(Boolean).join(' and ') || 'No sign-in way is set up yet' } : { tone: 'todo', text: 'Not switched on yet', note: 'See docs/accounts-setup.md' }) },
+    { group: 'send', name: 'Accounts', url: '/api/account/me', read: (j) => (j && j.on ? { tone: 'ok', text: 'On: people can sign in at /account', note: [j.google ? 'Google' : '', j.email ? 'email link' : ''].filter(Boolean).join(' and ') || 'No sign-in way is set up yet' } : { tone: 'todo', text: 'Not switched on yet', note: 'See docs/accounts-setup.md' }) },
     { group: 'send', name: 'Stripe payments', url: '/api/stripe-webhook', read: (j) => (j && j.mode === 'ready' ? { tone: 'ok', text: 'On: card and Apple Pay payments show in people\'s accounts' } : { tone: 'todo', text: 'Not switched on yet', note: 'See docs/accounts-setup.md (Stripe)' }) },
-    { group: 'send', name: 'Survey answers', url: '/api/survey', read: mode('Saves each response to the sheet and sends the e-mails') },
-    { group: 'send', name: 'Daily recap e-mail', url: '/api/survey-recap', read: mode('The daily check for a new livestream recap') },
+    { group: 'send', name: 'Survey answers', url: '/api/survey', read: mode('Saves each response to the sheet and sends the emails') },
+    { group: 'send', name: 'Daily recap email', url: '/api/survey-recap', read: mode('The daily check for a new livestream recap') },
     { group: 'send', name: 'Payment taps', url: '/api/payment', read: mode('Logs each tap on PayPal, Cash App, Venmo, Zelle, Apple Pay') },
     { group: 'send', name: 'Service clicks', url: '/api/service-click', read: mode('Counts which services people look at') },
     { group: 'send', name: 'Service requests', url: '/api/service-lead', read: mode('Saves the intake form') },
@@ -376,7 +376,7 @@ import Site from '../layouts/Site.astro';
 
   // remember which folders are open (this tab only)
   try {
-    // A link to /admin#clients (the "Open Clients & projects" button in the new-request e-mail, Dec 6, 2026) opens that folder only.
+    // A link to /admin#clients (the "Open Clients & projects" button in the new-request email, Dec 6, 2026) opens that folder only.
     const want = location.hash.slice(1);
     const linked = want && document.querySelector(`details.folder[data-folder="${CSS.escape(want)}"]`) ? [want] : null;
     const open = new Set<string>(linked || JSON.parse(sessionStorage.getItem(OPEN) || 'null') || ['feeds']);
@@ -652,7 +652,7 @@ import Site from '../layouts/Site.astro';
   const PMETHOD: Record<string, string> = { stripe: 'Card (Stripe)', 'apple-pay': 'Apple Pay', paypal: 'PayPal', 'cash-app': 'Cash App', venmo: 'Venmo', zelle: 'Zelle', cash: 'Cash', check: 'Check', other: 'Other' };
   function drawClients(totals: any) {
     const ul = $('cl-list'); ul.textContent = '';
-    $('cl-msg').textContent = projects.length ? `${totals.open} open ${totals.open === 1 ? 'project' : 'projects'}, ${usd(totals.owed)} still owed. ${totals.accounts} ${totals.accounts === 1 ? 'person has' : 'people have'} a NuRenaissance account.` : 'No client projects yet. Add one, and the client sees it at nrnszn.com/account when they sign in with that e-mail.';
+    $('cl-msg').textContent = projects.length ? `${totals.open} open ${totals.open === 1 ? 'project' : 'projects'}, ${usd(totals.owed)} still owed. ${totals.accounts} ${totals.accounts === 1 ? 'person has' : 'people have'} a NuRenaissance account.` : 'No client projects yet. Add one, and the client sees it at nrnszn.com/account when they sign in with that email.';
     for (const p of projects) {
       const li = document.createElement('li'); li.className = 'row'; li.dataset.tone = p.status === 'done' ? 'ok' : p.status === 'cancelled' ? 'bad' : p.balance ? 'todo' : 'ok';
       li.innerHTML = '<span class="name"></span><span class="tag"></span><span class="note"></span><span class="note"></span><span class="rowact"></span>';
@@ -809,7 +809,7 @@ import Site from '../layouts/Site.astro';
     e.preventDefault(); if (!fileFor) return;
     const file = { id: fileEdit ? fileEdit.id : undefined, projectId: fileFor.id, title: fld('cf-name').value, link: fld('cf-link').value, note: fld('cf-note').value, notify: fld('cf-notify').checked };
     const j: any = await clientPost({ action: 'file-save', file }, 'cf-error');
-    if (j) { $('cf-form').hidden = true; fileFor = null; fileEdit = null; $('cl-msg').textContent = j.emailed ? 'File saved, and the client was e-mailed.' : 'File saved. The client sees it in their account.'; }
+    if (j) { $('cf-form').hidden = true; fileFor = null; fileEdit = null; $('cl-msg').textContent = j.emailed ? 'File saved, and the client was emailed.' : 'File saved. The client sees it in their account.'; }
   });
   $('cl-add').addEventListener('click', () => openProj(null));
   $('cl-cancel').addEventListener('click', closeProj);
@@ -819,7 +819,7 @@ import Site from '../layouts/Site.astro';
     const project = { id: editingP ? editingP.id : undefined, email: fld('cl-email').value, clientName: fld('cl-name').value, title: fld('cl-title').value, service: fld('cl-service').value,
       status: fld<HTMLSelectElement>('cl-status').value, total: fld('cl-total').value, due: fld('cl-due').value, note: fld<HTMLTextAreaElement>('cl-note').value, link: fld('cl-link').value, notify: fld('cl-notify').checked };
     const j: any = await clientPost({ action: 'client-save', project }, 'cl-error');
-    if (j) { closeProj(); $('cl-msg').textContent = j.emailed ? 'Saved, and the client was e-mailed about it.' : j.emailNote === 'daily-limit' ? 'Saved. The e-mail was not sent: today\'s e-mail limit is reached.' : j.emailNote === 'no-key' ? 'Saved. (E-mail is not set up, so the client was not e-mailed.)' : 'Saved. The client sees it at nrnszn.com/account.'; }
+    if (j) { closeProj(); $('cl-msg').textContent = j.emailed ? 'Saved, and the client was emailed about it.' : j.emailNote === 'daily-limit' ? 'Saved. The email was not sent: today\'s email limit is reached.' : j.emailNote === 'no-key' ? 'Saved. (Email is not set up, so the client was not emailed.)' : 'Saved. The client sees it at nrnszn.com/account.'; }
   });
   $('cl-delete').addEventListener('click', async () => {
     if (!editingP || !confirm(`Delete "${editingP.title}" and its payments? This cannot be undone.`)) return;

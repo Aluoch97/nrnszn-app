@@ -1,5 +1,5 @@
 ---
-// /team (Dec 6, 2026, Nick): the team's SOPs. Each person signs in with their OWN NuRenaissance account; only e-mails in the
+// /team (Dec 6, 2026, Nick): the team's SOPs. Each person signs in with their OWN NuRenaissance account; only emails in the
 // Cloudflare variable TEAM_EMAILS (or ADMIN_EMAILS) get in. Nothing secret is in this page: the SOP list and text come from
 // /api/team after the server checks the sign-in (src/edge/team.js, SOP files in sops/). Not in the sitemap, not indexed.
 // Everything an SOP says is drawn with textContent (src/lib/sopmd.js reads the Markdown), so no SOP text can run as HTML.
@@ -17,13 +17,13 @@ import Site from '../layouts/Site.astro';
 
     <section id="team-out" class="card" hidden>
       <h2>Team login</h2>
-      <p>This page is for the NuRenaissance Media team. Sign in with your own NuRenaissance account (Google or an e-mail link). You come straight back here.</p>
+      <p>This page is for the NuRenaissance Media team. Sign in with your own NuRenaissance account (Google or an email link). You come straight back here.</p>
       <a class="btn primary" id="team-signin" href="/account?return=%2Fteam">Sign in</a>
     </section>
 
     <section id="team-no" class="card" hidden>
       <h2>Not on the team list</h2>
-      <p>You are signed in as <b id="team-no-email"></b>, but that address is not on the team list. If you are on the team, ask the owner to add this exact e-mail address. Signed in with the wrong account? <a href="/account">Switch accounts</a>.</p>
+      <p>You are signed in as <b id="team-no-email"></b>, but that address is not on the team list. If you are on the team, ask the owner to add this exact email address. Signed in with the wrong account? <a href="/account">Switch accounts</a>.</p>
     </section>
 
     <section id="team-err" class="card" hidden>

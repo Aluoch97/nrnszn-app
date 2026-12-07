@@ -1,7 +1,7 @@
 // One NuRenaissance account for every app (Nov 2026, Nick: "sign in to all the apps").
 //
 // Where the accounts live: luoh's existing accounts database (Cloudflare D1), bound to THIS project too as `ACCOUNTS_DB`.
-// So everyone who already has a luoh account already has a NuRenaissance account (matched by e-mail), nothing is copied.
+// So everyone who already has a luoh account already has a NuRenaissance account (matched by email), nothing is copied.
 // The tables `users` and `login_links` are luoh's own (same columns, made here only if they do not exist yet); this file adds
 // `client_projects` / `client_payments` (Nick's client work, managed in /admin) and `account_tickets` (one-time tickets the Supabase
 // backends of Certified and NuDirectory trade to learn who is signed in).
@@ -15,7 +15,7 @@
 //   * Soul Vault (soulnicolas.com) has NO account (Nov 28, 2026, Nick: it is for fans of Nicólas Soul's music, not part of the suite).
 //
 // Sign-in ways: Google (the ID token is checked here: signature against Google's keys, audience = GOOGLE_CLIENT_ID, issuer, expiry,
-// verified e-mail) and a one-time e-mail link (30 minutes, stored hashed, through Resend). E-mail is capped so the shared Resend
+// verified email) and a one-time email link (30 minutes, stored hashed, through Resend). Email is capped so the shared Resend
 // free tier (100 a day, also used by NuDirectory and the newsletters) is never used up by sign-ins: 3 links per address per 10 minutes,
 // LINKS_PER_DAY in total per 24 hours (luoh's links count too, they are in the same table).
 import { branded, sendMail } from './client-mail.js';
@@ -33,7 +33,7 @@ export const ORIGINS = [
   'https://luoh.nrnszn.com', 'https://podi.nrnszn.com',
 ];
 
-// The Stripe Payment Link from the Support widget (public). "Pay a balance" adds the e-mail and the project id, so the payment lands on the project.
+// The Stripe Payment Link from the Support widget (public). "Pay a balance" adds the email and the project id, so the payment lands on the project.
 export const PAY_LINK = 'https://buy.stripe.com/fZueVf0nt4Ws4fl7GPd3i01';
 export const STATUSES = ['requested', 'quote', 'booked', 'in-progress', 'review', 'done', 'paused', 'cancelled'];
 export const STATUS_LABEL = { requested: 'Quote requested', quote: 'Quote sent', booked: 'Booked', 'in-progress': 'In progress', review: 'Ready for review', done: 'Done', paused: 'Paused', cancelled: 'Cancelled' };
@@ -63,7 +63,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS account_avatars (user_id TEXT PRIMARY KEY, mime TEXT NOT NULL, data TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS account_saved (user_id TEXT NOT NULL, app TEXT NOT NULL, kind TEXT NOT NULL, item_id TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '',
     created_at INTEGER NOT NULL, PRIMARY KEY (user_id, app, kind, item_id))`,
-  // Card / Apple Pay payments that Stripe reported (src/edge/stripe.js), matched to the account by e-mail.
+  // Card / Apple Pay payments that Stripe reported (src/edge/stripe.js), matched to the account by email.
   `CREATE TABLE IF NOT EXISTS account_payments (id TEXT PRIMARY KEY, email TEXT NOT NULL, amount_cents INTEGER NOT NULL, currency TEXT NOT NULL DEFAULT 'usd', what TEXT NOT NULL DEFAULT '',
     project_id TEXT NOT NULL DEFAULT '', paid_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS account_payments_email ON account_payments (email, paid_at)`,
@@ -137,7 +137,7 @@ export async function currentAccount(request, env, now = Date.now()) {
   return db ? db.prepare('SELECT * FROM users WHERE id = ?').bind(id).first() : null;
 }
 
-/** Adds or updates an account by e-mail (same rules as luoh's upsertUser: never turns marketing e-mail OFF here). */
+/** Adds or updates an account by email (same rules as luoh's upsertUser: never turns marketing email OFF here). */
 export async function upsertAccount(db, { email, name, provider }, now = Date.now()) {
   const old = await db.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
   if (old) {
@@ -191,16 +191,16 @@ export async function verifyGoogle(token, env, now = Date.now()) {
   return claims;
 }
 
-// ---- e-mail link -----------------------------------------------------------------------------------------------------------------
+// ---- email link -----------------------------------------------------------------------------------------------------------------
 const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-/** The sign-in e-mail (Nov 21, 2026, Nick: "more official"): a branded card that works in Gmail, Apple Mail and Outlook (tables and inline
+/** The sign-in email (Nov 21, 2026, Nick: "more official"): a branded card that works in Gmail, Apple Mail and Outlook (tables and inline
  *  styles only, no web fonts, a PNG logo from the site, a light card so dark-mode apps do not invert it badly), a hidden preview line,
  *  the button, the link written out in case the button is blocked, and a footer that says who sent it and why. Plain-text copy too. */
 export function signInEmail(link, origin = 'https://www.nrnszn.com') {
   const site = /^https:\/\/[\w.-]+$/.test(origin) ? origin : 'https://www.nrnszn.com';
   const L = escHtml(link), apps = 'Certified, NuDirectory and luoh';
   const subject = 'Sign in to NuRenaissance';
-  const text = `Sign in to NuRenaissance\n\nUse this link to sign in:\n${link}\n\nIt works once, for the next ${LINK_MINUTES} minutes, and signs you in to every NuRenaissance app (${apps}).\n\nDidn't ask for this? Ignore this e-mail: nobody can sign in without the link.\n\nNuRenaissance Media\n${site.replace('https://', '')}`;
+  const text = `Sign in to NuRenaissance\n\nUse this link to sign in:\n${link}\n\nIt works once, for the next ${LINK_MINUTES} minutes, and signs you in to every NuRenaissance app (${apps}).\n\nDidn't ask for this? Ignore this email: nobody can sign in without the link.\n\nNuRenaissance Media\n${site.replace('https://', '')}`;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><title>${subject}</title></head>
 <body style="margin:0;padding:0;background:#f3f0f8;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f3f0f8;">Your one-time link to sign in. It works for ${LINK_MINUTES} minutes.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
@@ -224,7 +224,7 @@ export function signInEmail(link, origin = 'https://www.nrnszn.com') {
       <p style="margin:0;font-size:13px;line-height:1.45;word-break:break-all;"><a href="${L}" style="color:#7a3cc4;">${L}</a></p>
     </td></tr>
     <tr><td style="padding:18px 32px;background:#faf8fd;border-top:1px solid #eee8f5;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#6f6585;">
-      Didn't ask for this? You can ignore this e-mail: nobody can sign in without the link, and your account stays as it is.
+      Didn't ask for this? You can ignore this email: nobody can sign in without the link, and your account stays as it is.
     </td></tr>
   </table>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;"><tr><td align="center" style="padding:18px 16px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#8a8199;">
@@ -236,13 +236,13 @@ export function signInEmail(link, origin = 'https://www.nrnszn.com') {
 }
 
 export async function sendLink(db, env, { email, returnTo, origin }, now = Date.now()) {
-  if (!env.RESEND_API_KEY) return { ok: false, status: 503, message: 'E-mail sign-in is not set up yet. Use Google for now.' };
+  if (!env.RESEND_API_KEY) return { ok: false, status: 503, message: 'Email sign-in is not set up yet. Use Google for now.' };
   const to = cleanEmail(email);
-  if (!to) return { ok: false, status: 400, message: 'That does not look like an e-mail address.' };
+  if (!to) return { ok: false, status: 400, message: 'That does not look like an email address.' };
   const mine = await db.prepare('SELECT COUNT(*) AS n FROM login_links WHERE email = ? AND created_at > ?').bind(to, now - 10 * 60_000).first();
   if (Number(mine && mine.n) >= 3) return { ok: false, status: 429, message: 'We sent a few links already. Check your inbox (and spam), or try again in a few minutes.' };
   const all = await db.prepare('SELECT COUNT(*) AS n FROM login_links WHERE created_at > ?').bind(now - 86400_000).first();
-  if (Number(all && all.n) >= LINKS_PER_DAY) return { ok: false, status: 429, message: 'E-mail sign-in is busy today. Please use Google, or try again tomorrow.' };
+  if (Number(all && all.n) >= LINKS_PER_DAY) return { ok: false, status: 429, message: 'Email sign-in is busy today. Please use Google, or try again tomorrow.' };
   const token = randomToken(), hash = await sha256(token);
   await db.batch([
     db.prepare('INSERT INTO login_links (token_hash, email, marketing, created_at, expires_at) VALUES (?, ?, 0, ?, ?)').bind(hash, to, now, now + LINK_MINUTES * 60_000),
@@ -256,7 +256,7 @@ export async function sendLink(db, env, { email, returnTo, origin }, now = Date.
       ...signInEmail(link, origin),
     }),
   });
-  if (!r.ok) { console.error('resend', r.status); return { ok: false, status: 502, message: 'The e-mail could not be sent. Try again, or use Google.' }; }
+  if (!r.ok) { console.error('resend', r.status); return { ok: false, status: 502, message: 'The email could not be sent. Try again, or use Google.' }; }
   return { ok: true, sent: true };
 }
 export async function useLink(db, token, now = Date.now()) {
@@ -349,7 +349,7 @@ export async function exportAccount(db, u, now = Date.now()) {
     clientProjects: await projectsFor(db, u.email),
     payments: await paymentsFor(db, u.email),
     profilePicture: av ? { updatedAt: new Date(av.updated_at).toISOString(), dataUrl: `data:${av.mime};base64,${av.data}` } : null,
-    notes: ['Your Certified Passport stamps are kept by the Certified app, and your NuDirectory listings by NuDirectory. E-mail support@nrnszn.com for a copy of those.'],
+    notes: ['Your Certified Passport stamps are kept by the Certified app, and your NuDirectory listings by NuDirectory. Email support@nrnszn.com for a copy of those.'],
   };
 }
 // ---- profile picture ------------------------------------------------------------------------------------------------------------
@@ -431,7 +431,7 @@ export async function allProjects(db) {
 export async function saveProject(db, p, now = Date.now()) {
   p = p || {};
   const email = cleanEmail(p.email), title = text(p.title, 120), total = cents(p.total);
-  if (!email) return { ok: false, message: "Type the client's e-mail address (it is how their account finds the project)." };
+  if (!email) return { ok: false, message: "Type the client's email address (it is how their account finds the project)." };
   if (!title) return { ok: false, message: 'Give the project a name.' };
   if (total === null) return { ok: false, message: 'The total must be a number of dollars, like 450 or 450.00.' };
   const status = STATUSES.includes(p.status) ? p.status : 'booked';
@@ -506,13 +506,13 @@ export async function respondDeliverable(db, user, x, now = Date.now()) {
   return { ok: true, state, file: { id: row.id, title: row.title, projectTitle: row.project_title, clientName: row.client_name || user.name || '', email: row.owner_email, reply } };
 }
 
-/** Card / Apple Pay payments Stripe reported for this e-mail (src/edge/stripe.js), newest first. */
+/** Card / Apple Pay payments Stripe reported for this email (src/edge/stripe.js), newest first. */
 export async function paymentsFor(db, email) {
   return ((await db.prepare('SELECT amount_cents AS amount, currency, what, paid_at AS at FROM account_payments WHERE email = ? ORDER BY paid_at DESC LIMIT 100').bind(email).all()).results || []);
 }
 
 /** A Services request sent while signed in (functions/api/service-lead.js, after the lead was saved) also appears in Your projects as
- *  "Quote requested", under the ACCOUNT's e-mail, with the estimate the page worked out. Our own page only; the same request twice within
+ *  "Quote requested", under the ACCOUNT's email, with the estimate the page worked out. Our own page only; the same request twice within
  *  ten minutes is kept once. Never throws: the lead itself is already saved. */
 export async function recordRequest(request, env, bodyText, now = Date.now()) {
   try {
@@ -697,7 +697,7 @@ export async function accountRequest({ request, env, params }) {
     if (what === 'delete') {
       const u = await currentAccount(request, env);
       if (!u) return reply({ ok: false, message: 'Please sign in first.' }, 401);
-      if (cleanEmail(body.confirm) !== String(u.email).toLowerCase()) return reply({ ok: false, message: 'Type your e-mail address exactly to confirm.' }, 400);
+      if (cleanEmail(body.confirm) !== String(u.email).toLowerCase()) return reply({ ok: false, message: 'Type your email address exactly to confirm.' }, 400);
       await deleteAccount(db, u);
       return reply({ ok: true, deleted: true }, 200, { 'set-cookie': clearCookie(host) });
     }
