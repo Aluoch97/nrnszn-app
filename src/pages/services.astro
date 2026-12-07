@@ -1347,11 +1347,11 @@ const SCRIPT_URL = SERVICES_API_URL;
       '<div class="nrn-booking-panel">' +
         '<button type="button" class="nrn-link-btn nrn-back-btn" id="nrn-back-to-slots">&larr; Back to times</button>' +
         '<h2>05 · Confirm ' + chosenSlot.label + '</h2>' +
-        '<div class="nrn-help-text">Enter your name and email to lock in this time.</div>' +
-        '<label for="nrn-book-name" class="nrn-sr-only">Name</label>' +
-        '<input type="text" id="nrn-book-name" class="nrn-book-field" placeholder="Your name" autocomplete="name" value="' + escapeHtml(leadName) + '" />' +
-        '<label for="nrn-book-email" class="nrn-sr-only">Email</label>' +
-        '<input type="email" id="nrn-book-email" class="nrn-book-field" placeholder="name@email.com" autocomplete="email" value="' + escapeHtml(leadEmail) + '" />' +
+        '<div class="nrn-help-text">Enter your name and email to lock in this time. Both are required.</div>' +
+        '<label class="nrn-config-label" for="nrn-book-name">Your name (required)</label>' +
+        '<input type="text" id="nrn-book-name" class="nrn-book-field" placeholder="Your name" autocomplete="name" aria-required="true" aria-describedby="nrn-book-error" value="' + escapeHtml(leadName) + '" />' +
+        '<label class="nrn-config-label" for="nrn-book-email" style="margin-top:14px;">Email (required)</label>' +
+        '<input type="email" id="nrn-book-email" class="nrn-book-field" placeholder="name@email.com" autocomplete="email" aria-required="true" aria-describedby="nrn-book-error" value="' + escapeHtml(leadEmail) + '" />' +
         '<button id="nrn-book-submit" type="button">Confirm ' + chosenSlot.label + '</button>' +
         '<div id="nrn-book-error" role="alert"></div>' +
         '<div id="nrn-book-status"></div>' +
@@ -1369,9 +1369,12 @@ const SCRIPT_URL = SERVICES_API_URL;
     var email = emailInput.value.trim();
     var validEmail = EMAIL_RE.test(email);
 
+    [nameInput, emailInput].forEach(function (el) { el.removeAttribute('aria-invalid'); });
     if (!name || !validEmail) {
-      errorEl.textContent = !name ? 'Enter your name first.' : 'Enter a valid email address first.';
-      errorEl.style.display = 'block';
+      var bad = [];
+      if (!name) { bad.push('your name'); nameInput.setAttribute('aria-invalid', 'true'); }
+      if (!validEmail) { bad.push(email ? 'a valid email address (like name@email.com)' : 'your email address'); emailInput.setAttribute('aria-invalid', 'true'); }
+      intakeProblem(errorEl, 'Please add ' + bad.join(' and ') + '.', !name ? nameInput : emailInput);
       return;
     }
     errorEl.style.display = 'none';
@@ -1380,7 +1383,7 @@ const SCRIPT_URL = SERVICES_API_URL;
     var total = selectionTotal();
     var submitBtn = document.getElementById('nrn-book-submit');
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Booking...';
+    submitBtn.textContent = 'Booking…';
 
     postAction({
       action: 'book',
@@ -1398,14 +1401,12 @@ const SCRIPT_URL = SERVICES_API_URL;
       } else {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Confirm ' + chosenSlot.label;
-        errorEl.textContent = res.error || "Couldn't book that — try another time.";
-        errorEl.style.display = 'block';
+        intakeProblem(errorEl, (res.error || 'We could not book that time.') + ' Nothing was booked. Pick another time, or use “Ask a question” at the top of the page to e-mail us.', submitBtn);
       }
     }).catch(function () {
       submitBtn.disabled = false;
       submitBtn.textContent = 'Confirm ' + chosenSlot.label;
-      errorEl.textContent = "Couldn't book that — try again.";
-      errorEl.style.display = 'block';
+      intakeProblem(errorEl, 'We could not reach the booking calendar, so nothing was booked. Check your connection and tap Confirm again, or use “Ask a question” at the top of the page to e-mail us.', submitBtn);
     });
   }
 
@@ -1415,8 +1416,8 @@ const SCRIPT_URL = SERVICES_API_URL;
       '<button type="button" class="nrn-link-btn nrn-back-btn" id="nrn-back-to-actions-2">&larr; Back</button>' +
       '<div class="nrn-help-text">Enter your email and we’ll send the total right away.</div>' +
       '<div id="nrn-estimate-form">' +
-        '<label for="nrn-estimate-email" class="nrn-sr-only">Email address</label>' +
-        '<input type="email" id="nrn-estimate-email" placeholder="name@email.com" autocomplete="email" value="' + escapeHtml(leadEmail) + '" />' +
+        '<label class="nrn-config-label" for="nrn-estimate-email">Your email address (required)</label>' +
+        '<input type="email" id="nrn-estimate-email" placeholder="name@email.com" autocomplete="email" aria-required="true" aria-describedby="nrn-estimate-error" value="' + escapeHtml(leadEmail) + '" />' +
         '<button id="nrn-estimate-submit" type="button">Send</button>' +
       '</div>' +
       '<div id="nrn-estimate-error" role="alert"></div>' +
@@ -1432,9 +1433,10 @@ const SCRIPT_URL = SERVICES_API_URL;
       var email = input.value.trim();
       var validEmail = EMAIL_RE.test(email);
 
+      input.removeAttribute('aria-invalid');
       if (!validEmail) {
-        errorEl.textContent = 'Enter a valid email address first.';
-        errorEl.style.display = 'block';
+        input.setAttribute('aria-invalid', 'true');
+        intakeProblem(errorEl, email ? 'Please add a valid email address (like name@email.com).' : 'Please add your email address.', input);
         return;
       }
       errorEl.style.display = 'none';
@@ -1442,18 +1444,21 @@ const SCRIPT_URL = SERVICES_API_URL;
       var summary = selectionSummary();
       var total = selectionTotal();
 
+      var sendBtn = document.getElementById('nrn-estimate-submit');
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'Sending…';
       postAction({ action: 'estimate', email: email, summary: summary, total: total })
         .then(function (r) { return r.json(); }).then(function (res) {
+        sendBtn.disabled = false; sendBtn.textContent = 'Send';
         if (res.success) {
           statusEl.textContent = "Sent — check your inbox.";
           statusEl.style.display = 'block';
         } else {
-          errorEl.textContent = res.error || "Couldn't send that — try again in a moment.";
-          errorEl.style.display = 'block';
+          intakeProblem(errorEl, (res.error || 'We could not send the estimate.') + ' Nothing was sent. Check your connection and tap Send again, or use “Ask a question” at the top of the page to e-mail us.', document.getElementById('nrn-estimate-submit'));
         }
       }).catch(function () {
-        errorEl.textContent = "Couldn't send that — try again in a moment.";
-        errorEl.style.display = 'block';
+        sendBtn.disabled = false; sendBtn.textContent = 'Send';
+        intakeProblem(errorEl, 'We could not send the estimate, so nothing was sent. Check your connection and tap Send again, or use “Ask a question” at the top of the page to e-mail us.', document.getElementById('nrn-estimate-submit'));
       });
     });
   }
@@ -1626,7 +1631,7 @@ const SCRIPT_URL = SERVICES_API_URL;
     outline: none; border-color: var(--purple-500);
   }
   .nrn-intake-field, .nrn-book-field { margin-top: 10px; }
-  .nrn-intake-field[aria-invalid="true"] { border-color: #b42318; box-shadow: 0 0 0 2px rgba(180, 35, 24, 0.35); }
+  .nrn-intake-field[aria-invalid="true"], .nrn-book-field[aria-invalid="true"], #nrn-estimate-email[aria-invalid="true"] { border-color: #b42318; box-shadow: 0 0 0 2px rgba(180, 35, 24, 0.35); }
   .nrn-req-note { margin-bottom: 4px; }
   #nrn-intake-submit:disabled { opacity: 0.7; cursor: progress; }
   .nrn-intake-textarea { min-height: 90px; resize: vertical; line-height: 1.5; }

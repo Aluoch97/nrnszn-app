@@ -192,3 +192,60 @@ test('request form: says everything that is missing, moves to the first empty bo
   await expect(page.locator('#nrn-cta')).toBeVisible();
   expect(posts).toBe(2);
 });
+
+test('pick-a-time and estimate forms: required labels, everything missing in one message, cursor to the box, and plain "nothing was booked/sent" on failure', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone-390', 'one size');
+  await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
+  await page.route('**/api/service-lead', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' }));
+  let mode: 'fail' | 'ok' = 'fail';
+  await page.route('**/script.google.com/**', (r) => {
+    const u = r.request().url();
+    if (r.request().method() === 'POST') {
+      if (mode === 'fail') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: false, error: 'That time was just taken.' }) });
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, time: '10:00 AM' }) });
+    }
+    if (u.includes('action=availability')) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ slots: [{ time: '10:00', label: '10:00 AM' }] }) });
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) });
+  });
+  await page.goto('/services/');
+  await page.locator('.nrn-card[data-id="video"]').click();
+  await page.locator('.nrn-card[data-id="video"] [data-field="videoType"][data-value="music"]').click();
+  await page.click('#nrn-continue');
+  await page.fill('#nrn-intake-name', 'Jo'); await page.fill('#nrn-intake-email', 'jo@example.com');
+  await page.click('#nrn-role-artist'); await page.click('#nrn-intake-submit');
+
+  // ---- estimate form
+  await page.click('#nrn-cta-estimate');
+  await expect(page.locator('label[for="nrn-estimate-email"]')).toContainText('required');
+  await page.fill('#nrn-estimate-email', '');
+  await page.click('#nrn-estimate-submit');
+  await expect(page.locator('#nrn-estimate-error')).toContainText('Please add your email address');
+  await expect(page.locator('#nrn-estimate-email')).toBeFocused();
+  await expect(page.locator('#nrn-estimate-email')).toHaveAttribute('aria-invalid', 'true');
+  await page.fill('#nrn-estimate-email', 'jo@example.com');
+  await page.click('#nrn-estimate-submit');
+  await expect(page.locator('#nrn-estimate-error')).toContainText('Nothing was sent');
+  await expect(page.locator('#nrn-estimate-submit')).toHaveText('Send');
+  await expect(page.locator('#nrn-estimate-status')).not.toBeVisible();
+
+  // ---- booking form
+  await page.click('#nrn-back-to-actions-2');
+  await page.click('#nrn-cta');
+  await page.click('#nrn-book-date-btn');
+  await page.locator('button.nrn-cal-day[data-date]:not([disabled])').last().click();
+  await page.locator('.nrn-slot').first().click();
+  await expect(page.locator('label[for="nrn-book-name"]')).toContainText('required');
+  await expect(page.locator('label[for="nrn-book-email"]')).toContainText('required');
+  await page.fill('#nrn-book-name', ''); await page.fill('#nrn-book-email', 'nope');
+  await page.click('#nrn-book-submit');
+  await expect(page.locator('#nrn-book-error')).toContainText('your name and a valid email address');
+  await expect(page.locator('#nrn-book-name')).toBeFocused();
+  await page.fill('#nrn-book-name', 'Jo'); await page.fill('#nrn-book-email', 'jo@example.com');
+  await page.click('#nrn-book-submit');
+  await expect(page.locator('#nrn-book-error')).toContainText('That time was just taken.');
+  await expect(page.locator('#nrn-book-error')).toContainText('Nothing was booked');
+  await expect(page.locator('#nrn-book-submit')).toBeEnabled();
+  mode = 'ok';
+  await page.click('#nrn-book-submit');
+  await expect(page.locator('#nrn-deposit')).toContainText('$50 deposit');
+});
