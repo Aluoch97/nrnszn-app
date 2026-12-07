@@ -46,7 +46,7 @@ const SCRIPT_URL = SERVICES_API_URL;
           <a class="nrn-ask" href={askHref}>Ask a question</a>
 
           <h2 class="nrn-step-label">01 · Choose services</h2>
-          <div class="nrn-help-text">Tap a service to add it and see your price. You can pick more than one.</div>
+          <div class="nrn-help-text">Tap a service to add it and see your price. You can pick more than one. Unsure which one fits? Pick the closest and leave the extras as they are: the 30-minute call in step 04 is where we work out the details, and your written quote comes after it.</div>
           <div id="nrn-grid">
             <ul class="nrn-static" aria-label="Services and starting prices">
               {startingPrices.map((s) => (<li><b>{s.name}</b><span>{s.price}</span></li>))}
@@ -1014,14 +1014,15 @@ const SCRIPT_URL = SERVICES_API_URL;
         '<button type="button" class="nrn-link-btn nrn-back-btn" id="nrn-back-to-services">&larr; Back</button>' +
         '<h2>03 · About you</h2>' +
         '<div class="nrn-help-text">Just a few quick questions so we know who we’re working with. Takes about 30 seconds.</div>' +
-        '<label for="nrn-intake-name" class="nrn-sr-only">Name</label>' +
-        '<input type="text" id="nrn-intake-name" class="nrn-intake-field" placeholder="Your name" autocomplete="name" value="' + escapeHtml(leadName) + '" />' +
-        '<label for="nrn-intake-email" class="nrn-sr-only">Email</label>' +
-        '<input type="email" id="nrn-intake-email" class="nrn-intake-field" placeholder="name@email.com" autocomplete="email" value="' + escapeHtml(leadEmail) + '" />' +
+        '<div class="nrn-help-text nrn-req-note">Fields marked <b>(required)</b> must be filled in.</div>' +
+        '<label class="nrn-config-label" for="nrn-intake-name">Your name (required)</label>' +
+        '<input type="text" id="nrn-intake-name" class="nrn-intake-field" placeholder="Your name" autocomplete="name" aria-required="true" aria-describedby="nrn-intake-error" value="' + escapeHtml(leadName) + '" />' +
+        '<label class="nrn-config-label" for="nrn-intake-email" style="margin-top:14px;">Email (required)</label>' +
+        '<input type="email" id="nrn-intake-email" class="nrn-intake-field" placeholder="name@email.com" autocomplete="email" aria-required="true" aria-describedby="nrn-intake-error" value="' + escapeHtml(leadEmail) + '" />' +
         '<label class="nrn-config-label" for="nrn-intake-phone" style="margin-top:14px;">📞 Phone (optional)</label>' +
         '<input type="tel" id="nrn-intake-phone" class="nrn-intake-field" placeholder="(615) 555-0123" autocomplete="tel" value="' + escapeHtml(leadPhone) + '" />' +
-        '<div class="nrn-config-row"><span class="nrn-config-label">Who is this for?</span>' +
-          '<span class="nrn-toggle-row">' +
+        '<div class="nrn-config-row"><span class="nrn-config-label" id="nrn-role-label">Who is this for? (required, pick the closest one)</span>' +
+          '<span class="nrn-toggle-row" role="group" aria-labelledby="nrn-role-label">' +
             '<button type="button" class="nrn-toggle" id="nrn-role-artist" data-value="Artist" aria-pressed="false">🎤 Artist</button>' +
             '<button type="button" class="nrn-toggle" id="nrn-role-business" data-value="Small business" aria-pressed="false">🏢 Small business</button>' +
             '<button type="button" class="nrn-toggle" id="nrn-role-org" data-value="Event or organization" aria-pressed="false">🎟️ Event or organization</button>' +
@@ -1057,15 +1058,41 @@ const SCRIPT_URL = SERVICES_API_URL;
     document.getElementById('nrn-intake-submit').addEventListener('click', submitIntake);
   }
 
+  function intakeProblem(errorEl, text, focusEl) {
+    errorEl.textContent = text;
+    errorEl.style.display = 'block';
+    if (focusEl) {
+      try { focusEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* older browsers */ }
+      focusEl.focus({ preventScroll: true });
+    }
+  }
+
+  // Did the lead endpoint say it saved the request? JSON { success: true } (the site's own endpoint and the Apps Script both answer that way).
+  // An answer that is not JSON counts as saved only when the request itself went through (the Apps Script fallback can answer without a readable body).
+  function leadSaved(res) {
+    if (!res) return Promise.resolve({ ok: false });
+    return res.clone().json().then(function (j) {
+      return { ok: !!(j && j.success), friendly: j && typeof j.error === 'string' && /try again|too many/i.test(j.error) ? j.error : '' };
+    }).catch(function () { return { ok: !!res.ok }; });
+  }
+
   function submitIntake() {
     var errorEl = document.getElementById('nrn-intake-error');
-    var name = document.getElementById('nrn-intake-name').value.trim();
-    var email = document.getElementById('nrn-intake-email').value.trim();
+    var nameEl = document.getElementById('nrn-intake-name');
+    var emailEl = document.getElementById('nrn-intake-email');
+    var name = nameEl.value.trim();
+    var email = emailEl.value.trim();
     var validEmail = EMAIL_RE.test(email);
+    [nameEl, emailEl].forEach(function (el) { el.removeAttribute('aria-invalid'); });
 
-    if (!name || !validEmail || !leadRole) {
-      errorEl.textContent = !name ? 'Enter your name first.' : (!validEmail ? 'Enter a valid email address first.' : 'Pick artist or small business.');
-      errorEl.style.display = 'block';
+    var missing = [];
+    if (!name) { missing.push('your name'); nameEl.setAttribute('aria-invalid', 'true'); }
+    if (!validEmail) { missing.push(email ? 'a valid email address (like name@email.com)' : 'your email address'); emailEl.setAttribute('aria-invalid', 'true'); }
+    if (!leadRole) missing.push('who this is for (Artist, Small business, or Event or organization)');
+    if (missing.length) {
+      var firstBad = !name ? nameEl : (!validEmail ? emailEl : document.getElementById('nrn-role-artist'));
+      var list = missing.length > 1 ? missing.slice(0, -1).join(', ') + ' and ' + missing[missing.length - 1] : missing[0];
+      intakeProblem(errorEl, 'Please add ' + list + '.', firstBad);
       return;
     }
     errorEl.style.display = 'none';
@@ -1080,6 +1107,9 @@ const SCRIPT_URL = SERVICES_API_URL;
 
     var summary = selectionSummary();
     var total = selectionTotal();
+    var btn = document.getElementById('nrn-intake-submit');
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
     postLead({
       action: 'lead',
       name: leadName,
@@ -1092,8 +1122,18 @@ const SCRIPT_URL = SERVICES_API_URL;
       details: leadDetails,
       summary: summary,
       total: total
-    }).catch(function () {});
+    }).then(leadSaved, function () { return { ok: false }; }).then(function (r) {
+      if (!r.ok) {
+        btn.disabled = false;
+        btn.textContent = 'Try again';
+        intakeProblem(errorEl, (r.friendly || 'We could not send your request.') + ' Nothing has been lost: your answers are still here. Check your connection and tap Try again, or use “Ask a question” at the top of the page to e-mail us.', btn);
+        return;
+      }
+      finishIntake();
+    });
+  }
 
+  function finishIntake() {
     leadSubmitted = true;
     document.getElementById('nrn-intake').innerHTML = '';
     showPage('nrn-page-actions');
@@ -1586,6 +1626,9 @@ const SCRIPT_URL = SERVICES_API_URL;
     outline: none; border-color: var(--purple-500);
   }
   .nrn-intake-field, .nrn-book-field { margin-top: 10px; }
+  .nrn-intake-field[aria-invalid="true"] { border-color: #b42318; box-shadow: 0 0 0 2px rgba(180, 35, 24, 0.35); }
+  .nrn-req-note { margin-bottom: 4px; }
+  #nrn-intake-submit:disabled { opacity: 0.7; cursor: progress; }
   .nrn-intake-textarea { min-height: 90px; resize: vertical; line-height: 1.5; }
   .nrn-breakdown { display: grid; gap: 6px; margin-top: 18px; padding: 12px 14px; border-radius: 14px; background: #f7f3fc; font-size: 15px; color: var(--ink-soft); line-height: 1.45; }
   .nrn-rline { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-width: 0; }
