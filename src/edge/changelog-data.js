@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.94 · Dec 7, 2026",
+  "intro": [
+   "The logo's About window is shorter: About us, Your account, Our apps and Pay or support are gone from it, since the footer's About and Support links, the account button and the Apps tab already lead there."
+  ],
+  "items": []
+ },
+ {
   "title": "3.93 · Dec 7, 2026",
   "intro": [
    "The dates in What's new now match the day each change really went out (some said a day or more ahead, even dates that have not happened yet). No other change."
@@ -29,7 +36,7 @@ export const RELEASES = [
   "items": []
  },
  {
-  "title": "3.89 · Dec 9, 2026",
+  "title": "3.89 · Dec 7, 2026",
   "intro": [
    "The \"Pick a time\" and \"Email me the estimate\" forms now work like the request form: visible \"(required)\" labels, one message that lists everything missing, the cursor goes to the first empty box, and a failure says plainly that nothing was booked or sent and what to do next. The Send button shows \"Sending…\" while it works."
   ],

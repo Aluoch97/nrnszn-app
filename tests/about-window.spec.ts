@@ -16,7 +16,8 @@ test('the logo opens the About window with the version and links; Esc and × clo
   await expect(dlg.getByRole('link', { name: "What's new" })).toHaveCount(0);   // the version history is admin only
   await expect(dlg.getByRole('link', { name: 'Home', exact: true })).toHaveCount(0);   // Nick, Dec 7, 2026: no Home button
   expect(await dlg.locator('a[href*="whats-new"]').count()).toBe(0);
-  for (const name of ['Ask a question', 'About us', 'Your account', 'Our apps', 'Add to Home Screen', 'Privacy', 'Terms', 'Admin'])
+  for (const name of ['About us', 'Your account', 'Our apps', 'Pay or support']) await expect(dlg.getByRole('link', { name, exact: true })).toHaveCount(0);   // Nick, Dec 7, 2026: redundant (header button, Apps tab, footer Support)
+  for (const name of ['Ask a question', 'Add to Home Screen', 'Give feedback', 'Privacy', 'Terms', 'Admin'])
     await expect(dlg.getByRole('link', { name, exact: true })).toBeVisible();
   for (const a of await dlg.locator('a, button').all()) {
     const b = await a.boundingBox(); expect(b!.height).toBeGreaterThanOrEqual(24); expect(b!.width).toBeGreaterThanOrEqual(24);
@@ -32,6 +33,6 @@ test('the logo opens the About window with the version and links; Esc and × clo
   await dlg.getByRole('button', { name: 'Close' }).click();
   await expect(dlg).toBeHidden();
   await page.locator('.bar .brand').click();
-  await dlg.getByRole('link', { name: 'About us', exact: true }).click();
-  await expect(page).toHaveURL(/\/about\/?$/);
+  await dlg.getByRole('link', { name: 'Give feedback', exact: true }).click();
+  await expect(page).toHaveURL(/\/survey\/?$/);
 });
