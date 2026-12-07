@@ -148,3 +148,47 @@ test('the e-mail "Book a 30-minute call" link (/services?book=1) opens the Googl
   await expect(page.locator('#nrn-page-services')).toBeVisible();
   await expect(page.locator('.nrn-card[data-id="web"]')).toBeVisible();
 });
+
+test('request form: says everything that is missing, moves to the first empty box, and never says "sent" when it was not', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone-390', 'one size');
+  await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
+  await page.route('**/script.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
+  let answer: { status: number; body: string } = { status: 502, body: '{"success":false,"error":"Something went wrong. Please try again or contact NuRenaissance Media directly."}' };
+  let posts = 0;
+  await page.route('**/api/service-lead', (r) => { posts++; return r.fulfill({ status: answer.status, contentType: 'application/json', body: answer.body }); });
+  await page.goto('/services/');
+  await expect(page.locator('#nrn-page-services')).toContainText('Unsure which one fits?');
+  await page.locator('.nrn-card[data-id="video"]').click();
+  await page.click('#nrn-continue');
+  // required fields are marked in plain words
+  await expect(page.locator('label[for="nrn-intake-name"]')).toContainText('required');
+  await expect(page.locator('label[for="nrn-intake-email"]')).toContainText('required');
+  await expect(page.locator('#nrn-role-label')).toContainText('required');
+  // nothing filled in: one message lists all three, the first empty box gets the cursor and is marked
+  await page.click('#nrn-intake-submit');
+  const err = page.locator('#nrn-intake-error');
+  await expect(err).toContainText('your name');
+  await expect(err).toContainText('your email address');
+  await expect(err).toContainText('Artist, Small business, or Event or organization');
+  await expect(page.locator('#nrn-intake-name')).toBeFocused();
+  await expect(page.locator('#nrn-intake-name')).toHaveAttribute('aria-invalid', 'true');
+  expect(posts).toBe(0);
+  // only the role missing: the message matches the three real choices and the first role button gets the cursor
+  await page.fill('#nrn-intake-name', 'Jo'); await page.fill('#nrn-intake-email', 'jo@example.com');
+  await page.click('#nrn-intake-submit');
+  await expect(err).toContainText('who this is for');
+  await expect(err).not.toContainText('your name');
+  await expect(page.locator('#nrn-role-artist')).toBeFocused();
+  // the server says it did not save: the form stays, nothing says "sent", and the button offers another try
+  await page.click('#nrn-role-artist'); await page.click('#nrn-intake-submit');
+  await expect(err).toContainText('Something went wrong');
+  await expect(err).toContainText('Nothing has been lost');
+  await expect(page.locator('#nrn-intake-submit')).toHaveText('Try again');
+  await expect(page.locator('#nrn-intake-name')).toHaveValue('Jo');
+  await expect(page.locator('#nrn-cta')).toHaveCount(0);
+  // a second try that works moves on to booking
+  answer = { status: 200, body: '{"success":true}' };
+  await page.click('#nrn-intake-submit');
+  await expect(page.locator('#nrn-cta')).toBeVisible();
+  expect(posts).toBe(2);
+});
