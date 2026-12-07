@@ -49,3 +49,6 @@
 /event  /events  301
 /rcphotos  /gallery  301
 /product-page/*  /support  302
+/shotbysoul  /gallery  301
+/exclusives  https://play.nrnszn.com/  301
+/issues  https://play.nrnszn.com/  301

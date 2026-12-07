@@ -5,7 +5,7 @@ The newest version is on top, and it is the number shown in /admin (Account). Th
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
 ## 3.84 · Dec 7, 2026
-Old links from the previous website (an artist page, two album pages, the showcase and event pages, the photo page and the old sticker shop) now open the right page instead of "page not found".
+Old links from the previous website (an artist page, two album pages, the showcase and event pages, the photo pages, the Certified pages and the old sticker shop) now open the right page instead of "page not found".
 
 ## 3.83 · Dec 9, 2026
 Wording fix in an older What's new entry (no change to how anything works).
