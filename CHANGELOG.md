@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.89 · Dec 9, 2026
+The "Pick a time" and "Email me the estimate" forms now work like the request form: visible "(required)" labels, one message that lists everything missing, the cursor goes to the first empty box, and a failure says plainly that nothing was booked or sent and what to do next. The Send button shows "Sending…" while it works.
+
 ## 3.88 · Dec 9, 2026
 Tap the NuRenaissance logo at the top left to open a small About window, like in our other apps: the version number, What's new, Ask a question, and quick links (About us, your account, our apps, Add to Home Screen, Pay or support, feedback, privacy, terms). The footer is unchanged.
 
