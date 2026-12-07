@@ -61,7 +61,7 @@ test('with all three secrets set, a response is saved to the Sheet by the survey
   assert.equal(appends.length, 1); assert.equal(appends[0][1], 'Solberg - Oct 17'); assert.equal(appends[0][2], 5);
   assert.ok(!calls.includes('APPS-SCRIPT')); assert.deepEqual([...new Set(scopes)], [SHEETS_WRITE_SCOPE]);
   assert.ok(calls.some((c) => c.includes(`/${SURVEYS_SHEET_ID}/`) || c.endsWith(SURVEYS_SHEET_ID)));
-  assert.equal(mails.length, 1); assert.equal(mails[0].to[0], 'nurrenaissance@gmail.com');               // the notification
+  assert.equal(mails.length, 1); assert.equal(mails[0].to[0], 'support@nrnszn.com');               // the notification
 });
 
 test('with any of the three secrets missing, the old Apps Script takes the response unchanged and its answer comes back', async () => {
