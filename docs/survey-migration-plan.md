@@ -33,7 +33,7 @@ unsubscribe tokens and links (so links already sent keep working).
   Each survey response sends your notification e-mail, plus a thank-you when the person opts in. On a busy show night that could run into the limit.
   (A response is always saved first, so nothing is lost, but a notification or thank-you could fail.) Options: a paid Resend plan, a second Resend account for
   surveys, or one daily digest instead of an e-mail per response.
-- E-mails will no longer come from your Gmail address. Replies still go to `nurrenaissance@gmail.com`.
+- E-mails will no longer come from your Gmail address. Replies still go to `support@nrnszn.com`.
 
 ## How stage 3 behaves
 - All three secrets present: the response is saved by the new code. Any one missing: the old Apps Script takes it, as today. `https://www.nrnszn.com/api/survey` (open it in a browser) says `"mode":"sheet"` or `"mode":"apps-script"`.

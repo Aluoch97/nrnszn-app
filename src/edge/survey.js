@@ -9,7 +9,7 @@
 // unsubscribe page, recap newsletter) are done. See docs/survey-migration-plan.md.
 
 // Same values as Code.gs (a test keeps them equal).
-export const NOTIFY_EMAIL = 'nurrenaissance@gmail.com';
+export const NOTIFY_EMAIL = 'support@nrnszn.com';
 export const SHOP_URL = 'https://www.nrnszn.com/shop';
 export const SHOP_BANNER_URL = 'https://static.wixstatic.com/media/355bb7_4dfc63c136b24d95ad49376494971eb3~mv2.jpg/v1/fill/w_2000,h_2000,al_c,q_90,enc_avif,quality_auto/355bb7_4dfc63c136b24d95ad49376494971eb3~mv2.jpg';
 export const SERVICE_DISCOUNT_PERCENT = 10;

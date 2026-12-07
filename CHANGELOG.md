@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.85 · Dec 9, 2026
+Contact address: Email support, the privacy and terms pages and the contact links now use support@nrnszn.com (no change to how anything works).
+
 ## 3.84 · Dec 9, 2026
 Privacy policy: removed a mention of Google Fonts (the site no longer uses them) and updated the date.
 

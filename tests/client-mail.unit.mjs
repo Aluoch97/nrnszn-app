@@ -36,7 +36,7 @@ test('sending: no key = nothing sent; a daily limit protects the shared Resend a
   assert.equal((await sendMail(env, 'not-an-address', { subject: 's' })).reason, 'bad-address');
   for (let i = 0; i < CLIENT_MAILS_PER_DAY; i++) assert.equal((await sendMail(env, 'a@b.co', { subject: 's', html: 'h', text: 't' })).sent, true);
   assert.equal((await sendMail(env, 'a@b.co', { subject: 's', html: 'h', text: 't' })).reason, 'daily-limit');
-  assert.equal(r.sent.length, CLIENT_MAILS_PER_DAY); assert.equal(r.sent[0].reply_to, 'nurrenaissance@gmail.com'); assert.match(r.sent[0].from, /projects@mail\.nrnszn\.com/);
+  assert.equal(r.sent.length, CLIENT_MAILS_PER_DAY); assert.equal(r.sent[0].reply_to, 'support@nrnszn.com'); assert.match(r.sent[0].from, /projects@mail\.nrnszn\.com/);
 });
 
 test('/admin: a new project or a status change e-mails the client; saving without a change, or with the switch off, does not', async () => {

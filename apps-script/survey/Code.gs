@@ -191,7 +191,7 @@ const RECAP_LOG_SHEET_NAME = 'Certified_Lounge_Recap_Log';
 const SERVICE_SURVEY_SHEET_NAME = 'NuRenaissance_Service_Surveys';
 const SERVICE_SUBSCRIBERS_SHEET_NAME = 'Service_Subscribers'; // deliberately separate from Subscribers — see setup notes
 const DISCOUNT_CODES_SHEET_NAME = 'Discount_Codes';
-const NOTIFY_EMAIL = 'nurrenaissance@gmail.com';
+const NOTIFY_EMAIL = 'support@nrnszn.com';
 
 const YOUTUBE_CHANNEL_ID = 'UCy-wvitXVh2is_RHwQBBRjQ'; // @nrnszn
 // Optional but recommended — see the YouTube Data API setup notes near the top of this file

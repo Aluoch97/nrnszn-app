@@ -349,7 +349,7 @@ export async function exportAccount(db, u, now = Date.now()) {
     clientProjects: await projectsFor(db, u.email),
     payments: await paymentsFor(db, u.email),
     profilePicture: av ? { updatedAt: new Date(av.updated_at).toISOString(), dataUrl: `data:${av.mime};base64,${av.data}` } : null,
-    notes: ['Your Certified Passport stamps are kept by the Certified app, and your NuDirectory listings by NuDirectory. E-mail nurrenaissance@gmail.com for a copy of those.'],
+    notes: ['Your Certified Passport stamps are kept by the Certified app, and your NuDirectory listings by NuDirectory. E-mail support@nrnszn.com for a copy of those.'],
   };
 }
 // ---- profile picture ------------------------------------------------------------------------------------------------------------

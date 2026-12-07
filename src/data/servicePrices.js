@@ -10,4 +10,4 @@ export const startingPrices = [   // cheapest first, like the live cards (Dec 5,
   { name: 'Livestream', price: 'From $350' },
   { name: 'Video production', price: 'From $500' },
 ];
-export const askHref = 'mailto:nurrenaissance@gmail.com?subject=Question%20for%20NuRenaissance';
+export const askHref = 'mailto:support@nrnszn.com?subject=Question%20for%20NuRenaissance';
