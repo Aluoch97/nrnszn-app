@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.82 · Dec 7, 2026
+Services: demo recording no longer includes mixing or mastering, and the $10-a-song mastering option is gone. Whether mixing costs extra depends on the engineer (some include it with the session, some charge for it); we confirm it before your session.
+
 ## 3.81 · Dec 6, 2026
 Website guide: the costs now say that Cloudflare asks for a payment card in your own account before it stores photos, and that a normal site is not charged.
 
