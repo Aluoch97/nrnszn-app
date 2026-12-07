@@ -40,12 +40,9 @@ export const apps = [
     text: 'Free guides and studio tools for independent artists: plan your release, get paid what you are owed, settle splits and spot contract traps. No ads, no login, works offline.' },
 ];
 
+// The footer is only the social icons, these two links and the copyright (Dec 7, 2026, Nick). Everything else that used to be
+// there (Add to Home Screen, feedback, privacy, terms, Team login, Admin, Ask a question) is in the About window the logo opens.
 export const footer = [
-  { label: 'About', href: '/about', main: true },          // main: the bold first row of the footer
-  { label: 'Support', href: '/support', main: true },    // Dec 1, 2026 (Nick): the Pay or support page
-  { label: 'Add to Home Screen', href: '/install', main: true },   // Nov 25, 2026 (Nick): took the account's place; the account is the header button
-  { label: 'Give feedback', href: '/survey' },   // Nov 29, 2026 (Nick): the same survey CERTIFIED's "Give us feedback" button opens
-  { label: 'Privacy policy', href: '/privacy-policy' },
-  { label: 'Terms', href: '/terms' },
-  { label: 'Team login', href: '/team' },   // Dec 6, 2026 (Nick): the team's SOPs, own sign-in per person (src/pages/team.astro)
+  { label: 'About', href: '/about' },
+  { label: 'Support', href: '/support' },   // the Pay or support page
 ];

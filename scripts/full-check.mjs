@@ -1,6 +1,6 @@
 // The scripted case check of the LIVE site (part of the "full check", see CLAUDE.md). Read-only: it only opens pages.
 //   node scripts/full-check.mjs [base]      (default https://www.nrnszn.com; PW_CHROMIUM = a Chrome if Playwright has none)
-// Every page in the sitemap (+ /account, /whats-new and a made-up address that must answer 404) at 320, 390 and 1280 px:
+// Every page in the sitemap (+ /account and a made-up address that must answer 404) at 320, 390 and 1280 px:
 // status, sideways scroll, the same header everywhere, footer, text under 11px, small tap targets, broken pictures, script
 // errors, title "Page | NuRenaissance", description length, one h1, canonical, noindex pages kept out of the sitemap,
 // duplicate titles, wording rules (Certified began in 2023, no placeholder text, city names outside the allowed pages)
@@ -13,7 +13,7 @@ await (async () => {
   const sm = await (await fetch(BASE + '/sitemap-0.xml')).text();
   const pages = [...sm.matchAll(/<loc>([^<]+)/g)].map((m) => new URL(m[1]).pathname);
   const APP = /^\/(play|vault|directory)\/$/;
-  const extra = ['/account/', '/whats-new/', '/nope-404-check/'];
+  const extra = ['/account/', '/nope-404-check/'];
   if (!pages.length) throw new Error('empty sitemap at ' + BASE);
   const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined, proxy });
   const titles = {}, descs = {}, links = new Set();
@@ -72,7 +72,6 @@ await (async () => {
       if (!d.canon && !d.robots.includes('noindex')) note('low', path, 'no canonical');
       if (d.robots.includes('noindex') && pages.includes(path)) note('med', path, 'noindex page is in the sitemap');
       if (!d.foot) note('med', path, 'no footer');
-      if (d.contact && d.contact !== 'Ask a question') note('med', path, `footer contact "${d.contact}"`);
       if (d.footLinks.length && d.footLinks.some((t) => /your account/i.test(t))) note('med', path, 'footer still has Your account');
       (titles[d.title] ||= []).push(path); (descs[d.desc] ||= []).push(path);
       if (path !== '/nope-404-check/') d.links.forEach((l) => links.add(l.split('#')[0]));

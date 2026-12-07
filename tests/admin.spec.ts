@@ -34,6 +34,7 @@ async function fakeApi(page: Page, opts: { mode?: Mode; backupLast?: boolean } =
       if (auth !== `Bearer ${TOKEN}`) return route.fulfill(json({ ok: false }, 401));
       const section = url.searchParams.get('section');
       if (section === 'events') return route.fulfill(json({ ok: true, events: state.events }));
+      if (section === 'whatsnew') return route.fulfill(json({ ok: true, releases: [{ title: '3.90 · Dec 7, 2026', intro: ['<img src=x onerror=alert(1)> stays text'], items: ['one note'] }, { title: '3.89 · Dec 6, 2026', intro: ['older'], items: [] }] }));
       if (section === 'analytics') {
         const days = Number(url.searchParams.get('days') || 30); state.ranges.push(String(days));
         return route.fulfill(json({ ok: true, days, from: '2026-11-01', to: '2026-11-30', views: 120, visitors: 80, viewsPerVisitor: 1.5, previous: { views: 100, visitors: 90 },
@@ -96,7 +97,7 @@ test('a session the server no longer accepts sends you back to the password box'
   expect(await page.evaluate(() => localStorage.getItem('nrn_admin'))).toBeNull();
 });
 
-test('the settings: eleven folders in four groups, honest counts, the setup checklist, back up now, and sign out', async ({ page }, info) => {
+test('the settings: twelve folders in four groups, honest counts, the setup checklist, back up now, and sign out', async ({ page }, info) => {
   only(info);
   const state = await fakeApi(page);
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
@@ -104,11 +105,11 @@ test('the settings: eleven folders in four groups, honest counts, the setup chec
   await expect(page.locator('#banner')).toContainText('3 of 12 need attention', { timeout: 10000 });
   await expect(page.locator('#banner')).toContainText('Services, Service requests, Nightly sheet backup');
   await expect.poll(async () => page.locator('#n-ok, #n-old, #n-todo').allTextContents()).toEqual(['9', '2', '1']);   // new, old fallback, to do
-  expect(await page.locator('details.folder').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.folder))).toEqual(['events', 'videos', 'push', 'clients', 'submissions', 'analytics', 'send', 'feeds', 'keep', 'setup', 'account']);   // in the order of their groups
+  expect(await page.locator('details.folder').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.folder))).toEqual(['events', 'videos', 'push', 'clients', 'submissions', 'analytics', 'send', 'feeds', 'keep', 'setup', 'account', 'whatsnew']);   // in the order of their groups
   // laid out like Soul Vault's Settings: coloured groups, one hero folder, an icon tile on every folder
   expect(await page.locator('.grp > h2').allTextContents()).toEqual(['Create & send', 'Visitors & activity', 'Health & data', 'Account']);
   expect(await page.locator('details.folder.hero').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.folder))).toEqual(['events']);
-  expect(await page.locator('details.folder > summary .si svg').count()).toBe(11);
+  expect(await page.locator('details.folder > summary .si svg').count()).toBe(12);
   await expect(page.locator('#b-feeds')).toHaveText('1'); await expect(page.locator('#b-send')).toHaveText('1'); await expect(page.locator('#b-keep')).toHaveText('1');
   // the setup checklist says Set / Missing, never a value
   await page.locator('details[data-folder="setup"] > summary').evaluate((e) => (e as HTMLElement).click());
@@ -203,7 +204,7 @@ test('without the database, events and analytics explain how to connect it inste
   await expect(page.locator('#an-out')).toContainText('database is not connected');
 });
 
-test('the Account folder: the version line, then three full-width buttons that line up, and the version history has a way back to admin', async ({ page }, info) => {
+test('the Account folder: the version line, then two full-width buttons that line up; the version history is its own admin-only folder', async ({ page }, info) => {
   only(info);
   await fakeApi(page);
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
@@ -211,21 +212,27 @@ test('the Account folder: the version line, then three full-width buttons that l
   await expect(page.locator('#banner')).toContainText('need attention', { timeout: 10000 });
   await page.locator('details[data-folder="account"] > summary').evaluate((e) => (e as HTMLElement).click());
   const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
-  const link = page.locator('details[data-folder="account"] a.btn');
-  const [a, b, c] = [await box('details[data-folder="account"] a.btn'), await box('details[data-folder="account"] [data-refresh]'), await box('#sign-out')];
-  for (const x of [a, b, c]) expect(x.height).toBeGreaterThanOrEqual(44);
-  expect(Math.abs(a.width - b.width)).toBeLessThan(2); expect(Math.abs(b.width - c.width)).toBeLessThan(2);   // same width, so they line up
-  expect(a.y).toBeLessThan(b.y); expect(b.y).toBeLessThan(c.y);   // What's new, Refresh, Sign out
-  expect(await link.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('none');   // a button, not an underlined link
-  const ver = await box('#ver-line'); expect(ver.y).toBeLessThan(a.y);   // the version is the line above the buttons
-  // the version history can be left again
-  await link.click();
-  await expect(page).toHaveURL(/\/whats-new\/?$/);
-  const back = page.locator('a.wn-backbtn');
-  await expect(back).toBeVisible(); await expect(back).toHaveAttribute('href', '/admin'); await expect(back).toContainText('Back to admin');
-  expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await back.click();
-  await expect(page).toHaveURL(/\/admin\/?$/);
+  const [b, c] = [await box('details[data-folder="account"] [data-refresh]'), await box('#sign-out')];
+  for (const x of [b, c]) expect(x.height).toBeGreaterThanOrEqual(44);
+  expect(Math.abs(b.width - c.width)).toBeLessThan(2); expect(b.y).toBeLessThan(c.y);
+  const ver = await box('#ver-line'); expect(ver.y).toBeLessThan(b.y);
+  await expect(page.locator('a[href*="whats-new"]')).toHaveCount(0);
+  await page.locator('details[data-folder="whatsnew"] > summary').evaluate((e) => (e as HTMLElement).click());
+  const wn = page.locator('#wn-list');
+  await expect(wn.locator('.wn-rel')).toHaveCount(2);
+  await expect(wn.locator('.wn-rel').first()).toContainText('3.90 · Dec 7, 2026');
+  await expect(wn.locator('.wn-now')).toHaveCount(1);
+  await expect(wn).toContainText('<img src=x onerror=alert(1)> stays text');   // drawn as text
+  await expect(wn.locator('img')).toHaveCount(0);
+});
+
+test('an old /admin#whatsnew link opens the version history folder', async ({ page }, info) => {
+  only(info);
+  await fakeApi(page);
+  await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
+  await page.goto('/admin/#whatsnew');
+  await expect(page.locator('details[data-folder="whatsnew"]')).toHaveAttribute('open', '');
+  await expect(page.locator('#wn-list .wn-rel').first()).toContainText('3.90');
 });
 
 

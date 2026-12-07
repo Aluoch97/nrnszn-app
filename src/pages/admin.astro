@@ -244,10 +244,13 @@ import Site from '../layouts/Site.astro';
         <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="ft"><b>Account</b><span>Sign out, refresh this device</span></span></summary>
         <div class="actions stack">
           <p class="result" id="ver-line">Version: checking…</p>
-          <a class="btn" href="/whats-new">What's new (version history)</a>
           <button type="button" class="btn" data-refresh>Refresh the app</button>
           <button type="button" class="btn quiet" id="sign-out">Sign out on this device</button>
         </div>
+      </details>
+      <details class="folder" data-folder="whatsnew">
+        <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg></span><span class="ft"><b>What's new</b><span>Version history: what changed in each update (admin only)</span></span></summary>
+        <div class="wn" id="wn-list"><p class="result" id="wn-msg">Loading…</p></div>
       </details>
       </section>
       <p class="foot-note" id="foot-note">&nbsp;</p>
@@ -366,7 +369,7 @@ import Site from '../layouts/Site.astro';
   async function openDash(data: any) {
     show('dash');
     drawSetup(data.setup || []);
-    runChecks(); loadEvents(); loadAnalytics(); loadPush(); loadClients(); loadSubs(); loadVideos();
+    runChecks(); loadEvents(); loadAnalytics(); loadPush(); loadClients(); loadSubs(); loadVideos(); loadWhatsNew();
     { const h = location.hash.slice(1); const d = h ? document.querySelector<HTMLDetailsElement>(`details.folder[data-folder="${CSS.escape(h)}"]`) : null; if (d) { d.open = true; requestAnimationFrame(() => d.scrollIntoView({ block: 'start' })); } }
     fetch('/version.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { $('ver-line').textContent = j && j.version ? `Version: ${j.release || String(j.version).replace(/^nrn-/, '')} (build ${String(j.version).replace(/^nrn-/, '')})` : 'Version: unknown'; }).catch(() => { $('ver-line').textContent = 'Version: unknown'; });
   }
@@ -738,6 +741,28 @@ import Site from '../layouts/Site.astro';
     }
     if (!ul.children.length && !msg.textContent) msg.textContent = 'Nothing here yet.';
   }
+  // ---- What's new: the version history (CHANGELOG.md), admin only since Dec 7, 2026; drawn as plain text --------------------------
+  async function loadWhatsNew() {
+    const box = $('wn-list');
+    const say = (t: string) => { box.textContent = ''; const p = document.createElement('p'); p.className = 'result'; p.id = 'wn-msg'; p.textContent = t; box.appendChild(p); };
+    try {
+      const res = await api(undefined, '?section=whatsnew');
+      if (res.status === 401) { signedOut('Please sign in again.'); return; }
+      const j = await res.json().catch(() => ({}));
+      if (!j.ok || !Array.isArray(j.releases)) { say(j.message || 'Could not load the version history.'); return; }
+      box.textContent = '';
+      j.releases.forEach((r: { title: string; intro: string[]; items: string[] }, i: number) => {
+        const sec = document.createElement('section'); sec.className = 'wn-rel';
+        const h = document.createElement('h3'); h.textContent = r.title;
+        if (i === 0) { const now = document.createElement('span'); now.className = 'wn-now'; now.textContent = 'current'; h.appendChild(now); }
+        sec.appendChild(h);
+        for (const t of r.intro || []) { const p = document.createElement('p'); p.textContent = t; sec.appendChild(p); }
+        if ((r.items || []).length) { const ul = document.createElement('ul'); for (const t of r.items) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); } sec.appendChild(ul); }
+        box.appendChild(sec);
+      });
+      if (!box.children.length) say('No updates written yet.');
+    } catch { say('Could not reach the site.'); }
+  }
   async function loadSubs() {
     try {
       const res = await api(undefined, '?section=submissions');
@@ -1083,6 +1108,12 @@ import Site from '../layouts/Site.astro';
   .admin .strip div + div { border-left: 1px solid #2e2640; }
   .admin .strip b { font-family: var(--font-display); font-size: 32px; line-height: 1; color: #fff; }
   .admin .strip span { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #b9b0cf; }
+  .admin .wn { padding: 0 var(--space-4) var(--space-4); max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; }
+  .admin .wn-rel { margin: 0 0 18px; }
+  .admin .wn-rel h3 { margin: 0 0 6px; font-size: 16px; }
+  .admin .wn-rel p, .admin .wn-rel li { font-size: 15px; line-height: 1.5; color: #d9d2ea; }
+  .admin .wn-rel p { margin: 0 0 6px; }
+  .admin .wn-now { margin-left: 8px; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; vertical-align: middle; background: #c8175f; color: #fff; }
   .admin .folder { margin: 0 0 var(--space-3); border: 1px solid #2e2640; border-radius: 18px; background: #1a1526; overflow: hidden; }
   .admin .folder > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: var(--space-3); min-height: 64px; padding: var(--space-3) var(--space-4); }
   .admin .folder > summary::-webkit-details-marker { display: none; }
