@@ -1,6 +1,20 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.92 · Dec 7, 2026",
+  "intro": [
+   "The \"A new version is ready. Tap to update\" bar now also shows for the site opened from your Home Screen. Before, an older saved copy opened, read the new version and thought it was already up to date, so the bar never appeared. The page now knows which build it is and compares that."
+  ],
+  "items": []
+ },
+ {
+  "title": "3.91 · Dec 7, 2026",
+  "intro": [
+   "One spelling everywhere: \"email\" (it was a mix of \"e-mail\" and \"email\" across the pages and messages). No other change."
+  ],
+  "items": []
+ },
+ {
   "title": "3.90 · Dec 9, 2026",
   "intro": [
    "The About window that opens from the logo is simpler: the version number, Ask a question and the quick links. The Home button and the version history link are gone (the history is now kept for the site's admins). The footer is now just the social links, About, Support and the copyright; everything else that was there is in the About window."

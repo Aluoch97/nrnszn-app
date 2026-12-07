@@ -1,11 +1,15 @@
 /* "A new version is ready. Tap to update."
-   The page remembers the version it was opened with (from /version.json, which is never kept in a cache). It looks again when the app comes back to the
+   The script knows the build it came from (stamped in at build time) and compares it with /version.json, which is never kept in a cache; so an old saved copy opened from the Home Screen notices it is old. It looks again when the app comes back to the
    screen, when the phone goes back online, and every 5 minutes. If the version has changed, a small bar appears at the bottom; tapping it clears every
    saved copy on this device and reloads the page on the new version. Never shown inside a frame or on /admin. Plain text only, nothing from the network is shown. */
 (function () {
   if (window.top !== window) return;
   if (/^\/admin(\/|$)/.test(location.pathname)) return;
-  var loaded = null, shown = false;
+  // The build this script came from. scripts/stamp-version.mjs replaces the placeholder in dist/ with the build's version. When it is still the
+  // placeholder (a local copy that was never stamped), fall back to remembering whatever /version.json said when the page opened.
+  var BUILT = '__NRN_BUILD__';
+  var stamped = BUILT.charAt(0) !== '_';
+  var loaded = stamped ? BUILT : null, shown = false;
 
   function readVersion() {
     return fetch('/version.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return j && j.version ? String(j.version) : null; }).catch(function () { return null; });
