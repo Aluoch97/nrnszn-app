@@ -16,7 +16,7 @@ One spelling everywhere: "email" (it was a mix of "e-mail" and "email" across th
 ## 3.90 · Dec 7, 2026
 The About window that opens from the logo is simpler: the version number, Ask a question and the quick links. The Home button and the version history link are gone (the history is now kept for the site's admins). The footer is now just the social links, About, Support and the copyright; everything else that was there is in the About window.
 
-## 3.89 · Dec 9, 2026
+## 3.89 · Dec 7, 2026
 The "Pick a time" and "Email me the estimate" forms now work like the request form: visible "(required)" labels, one message that lists everything missing, the cursor goes to the first empty box, and a failure says plainly that nothing was booked or sent and what to do next. The Send button shows "Sending…" while it works.
 
 ## 3.88 · Dec 7, 2026
