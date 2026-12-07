@@ -31,6 +31,13 @@ export async function fingerprint(dist = DIST) {
 const clPath = process.env.NRN_CHANGELOG || join(DIST, '..', 'CHANGELOG.md');
 const release = existsSync(clPath) ? ((await readFile(clPath, 'utf8')).match(/^## (\d+\.\d+)\b/m) || [])[1] || '' : '';
 const version = 'nrn-' + await fingerprint(DIST);
+// Bake the version into the update pop-up script, so a page that runs an OLD copy of it knows it is old (it can no longer mistake the
+// new /version.json for its own version). Done after the fingerprint, so the fingerprint still comes from the file with its placeholder.
+const bannerPath = join(DIST, 'update-banner.js');
+if (existsSync(bannerPath)) {
+  const b = await readFile(bannerPath, 'utf8');
+  if (b.includes('__NRN_BUILD__')) await writeFile(bannerPath, b.replace('__NRN_BUILD__', version));
+}
 const swPath = join(DIST, 'sw.js'), sw = await readFile(swPath, 'utf8');
 if (!/const VERSION = '[^']*';/.test(sw)) { console.error('stamp-version: could not find "const VERSION = ..." in dist/sw.js'); process.exit(1); }
 await writeFile(swPath, sw.replace(/const VERSION = '[^']*';/, `const VERSION = '${version}';`));

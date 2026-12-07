@@ -3,7 +3,10 @@ import { test, expect } from '@playwright/test';
 const only = (info: { project: { name: string } }) => test.skip(info.project.name !== 'phone-390' && info.project.name !== 'desktop-1280', 'one phone and one desktop size');
 
 async function versions(page: import('@playwright/test').Page) {
-  const state = { v: 'nrn-aaaa1111' };
+  // The script carries the build it was made from (stamped by `npm run build`); the "live" version starts out equal to it.
+  const src = await (await page.request.get('/update-banner.js')).text();
+  const baked = (src.match(/var BUILT = '([^']+)'/) || [])[1] || '';
+  const state = { v: baked && baked.charAt(0) !== '_' ? baked : 'nrn-aaaa1111' };
   await page.route('**/version.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version: state.v }) }));
   return state;
 }

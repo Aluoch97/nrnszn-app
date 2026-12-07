@@ -51,3 +51,10 @@ test("the short release number comes from the newest '## x.y' heading in CHANGEL
   const none = site({}); execFileSync('node', [script, none], { stdio: 'pipe', env: { ...process.env, NRN_CHANGELOG: join(none, 'nope.md') } });
   assert.equal(JSON.parse(readFileSync(join(none, 'version.json'), 'utf8')).release, ''); rmSync(dir, { recursive: true }); rmSync(none, { recursive: true });
 });
+
+test('the version is baked into the update pop-up script, so an old copy of it knows it is old', () => {
+  const dir = site({ 'update-banner.js': "var BUILT = '__NRN_BUILD__';" }); const { info } = run(dir);
+  assert.equal(readFileSync(join(dir, 'update-banner.js'), 'utf8'), `var BUILT = '${info.version}';`);
+  const again = run(site({ 'update-banner.js': "var BUILT = '__NRN_BUILD__';" })).info.version; assert.equal(again, info.version, 'still the same version for the same files');
+  rmSync(dir, { recursive: true });
+});
