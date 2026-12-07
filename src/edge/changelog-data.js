@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.93 · Dec 7, 2026",
+  "intro": [
+   "The dates in What's new now match the day each change really went out (some said a day or more ahead, even dates that have not happened yet). No other change."
+  ],
+  "items": []
+ },
+ {
   "title": "3.92 · Dec 7, 2026",
   "intro": [
    "The \"A new version is ready. Tap to update\" bar now also shows for the site opened from your Home Screen. Before, an older saved copy opened, read the new version and thought it was already up to date, so the bar never appeared. The page now knows which build it is and compares that."
@@ -15,7 +22,7 @@ export const RELEASES = [
   "items": []
  },
  {
-  "title": "3.90 · Dec 9, 2026",
+  "title": "3.90 · Dec 7, 2026",
   "intro": [
    "The About window that opens from the logo is simpler: the version number, Ask a question and the quick links. The Home button and the version history link are gone (the history is now kept for the site's admins). The footer is now just the social links, About, Support and the copyright; everything else that was there is in the About window."
   ],
@@ -29,28 +36,28 @@ export const RELEASES = [
   "items": []
  },
  {
-  "title": "3.88 · Dec 9, 2026",
+  "title": "3.88 · Dec 7, 2026",
   "intro": [
    "Tap the NuRenaissance logo at the top left to open a small About window, like in our other apps: the version number, What's new, Ask a question, and quick links (About us, your account, our apps, Add to Home Screen, Pay or support, feedback, privacy, terms). The footer is unchanged."
   ],
   "items": []
  },
  {
-  "title": "3.87 · Dec 9, 2026",
+  "title": "3.87 · Dec 7, 2026",
   "intro": [
    "The Services request form is clearer and more honest. Name, email and who it is for are marked \"(required)\". If something is missing, one message lists everything missing, uses the real three choices (Artist, Small business, or Event or organization) and puts the cursor in the first empty box. The button says \"Sending…\" while it works. If the request does not go through, the page now says so, keeps your answers and offers \"Try again\" instead of showing the thank-you screen. Step 1 also says, if you are unsure, that you can pick the closest service and leave the extras alone: the call sorts out the details."
   ],
   "items": []
  },
  {
-  "title": "3.86 · Dec 9, 2026",
+  "title": "3.86 · Dec 7, 2026",
   "intro": [
    "Behind the scenes: a check that the \"Ask a question\" link uses the new contact address. Nothing changes on the site."
   ],
   "items": []
  },
  {
-  "title": "3.85 · Dec 9, 2026",
+  "title": "3.85 · Dec 7, 2026",
   "intro": [
    "Contact address: Email support, the privacy and terms pages and the contact links now use support@nrnszn.com (no change to how anything works). The privacy policy also no longer mentions Google Fonts (the site does not use them)."
   ],
@@ -64,14 +71,14 @@ export const RELEASES = [
   "items": []
  },
  {
-  "title": "3.83 · Dec 9, 2026",
+  "title": "3.83 · Dec 7, 2026",
   "intro": [
    "Wording fix in an older What's new entry (no change to how anything works)."
   ],
   "items": []
  },
  {
-  "title": "3.82 · Dec 7, 2026",
+  "title": "3.82 · Dec 6, 2026",
   "intro": [
    "Services: demo recording no longer includes mixing or mastering, and the $10-a-song mastering option is gone. Whether mixing costs extra depends on the engineer (some include it with the session, some charge for it); we confirm it before your session."
   ],
@@ -275,7 +282,7 @@ export const RELEASES = [
   "items": []
  },
  {
-  "title": "3.55 · Nov 30, 2026",
+  "title": "3.55 · Nov 29, 2026",
   "intro": [
    "Raise the Bar, our one mic performance series, is in NuCinema under Shows > Originals with its own poster and all 7 performances."
   ],
@@ -345,7 +352,7 @@ export const RELEASES = [
   "items": []
  },
  {
-  "title": "3.45 · Nov 29, 2026",
+  "title": "3.45 · Nov 28, 2026",
   "intro": [
    "The footer on every page now has a Give feedback link to the feedback survey (the same survey CERTIFIED's feedback button opens)."
   ],
@@ -519,7 +526,7 @@ export const RELEASES = [
   ]
  },
  {
-  "title": "3.23 · Nov 22, 2026",
+  "title": "3.23 · Nov 21, 2026",
   "intro": [
    "Terms of Use for the website and apps."
   ],
@@ -528,7 +535,7 @@ export const RELEASES = [
   ]
  },
  {
-  "title": "3.22 · Nov 22, 2026",
+  "title": "3.22 · Nov 21, 2026",
   "intro": [
    "Download everything we hold about your account."
   ],
@@ -537,7 +544,7 @@ export const RELEASES = [
   ]
  },
  {
-  "title": "3.21 · Nov 22, 2026",
+  "title": "3.21 · Nov 21, 2026",
   "intro": [],
   "items": [
    "Page videos start by themselves more often on iPhones: the video stays visible while it loads, and it tries again to start when the page loads, when the header comes into view and when you come back to the page. One exception that no website can get around: iPhone Low Power Mode does not play any videos by themselves, so those phones see the video's still picture until you tap.",
@@ -545,7 +552,7 @@ export const RELEASES = [
   ]
  },
  {
-  "title": "3.20 · Nov 22, 2026",
+  "title": "3.20 · Nov 21, 2026",
   "intro": [],
   "items": [
    "Page videos on iPhones: the video's still picture now shows at once, and the video plays on top as soon as the phone allows it. Before, a phone that would not start videos by itself (for example in Low Power Mode) showed only the old pictures.",
@@ -553,7 +560,7 @@ export const RELEASES = [
   ]
  },
  {
-  "title": "3.19 · Nov 22, 2026",
+  "title": "3.19 · Nov 21, 2026",
   "intro": [
    "The privacy policy is brought up to date."
   ],
@@ -691,7 +698,7 @@ export const RELEASES = [
   ]
  },
  {
-  "title": "3.5 · Nov 19, 2026",
+  "title": "3.5 · Nov 18, 2026",
   "intro": [
    "A way back from the version history, and a tidier Account folder."
   ],
@@ -701,7 +708,7 @@ export const RELEASES = [
   ]
  },
  {
-  "title": "3.4 · Nov 19, 2026",
+  "title": "3.4 · Nov 18, 2026",
   "intro": [
    "The admin page has a new look, like Soul Vault's Settings."
   ],
