@@ -22,6 +22,10 @@ test('the logo opens the About window with the version and links; Esc and × clo
   for (const a of await dlg.locator('a, button').all()) {
     const b = await a.boundingBox(); expect(b!.height).toBeGreaterThanOrEqual(24); expect(b!.width).toBeGreaterThanOrEqual(24);
   }
+  for (const t of ['Add to Home Screen', 'Give feedback']) {   // centred (Nick, Dec 8, 2026)
+    const l = (await dlg.getByRole('link', { name: t, exact: true }).locator('xpath=..').boundingBox())!, r = (await dlg.getByRole('link', { name: t, exact: true }).evaluate((a) => { const n = document.createRange(); n.selectNodeContents(a); const b = n.getBoundingClientRect(); return { x: b.x, w: b.width }; }));
+    expect(Math.abs((r.x + r.w / 2) - (l.x + l.width / 2))).toBeLessThan(3);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
   const box = await dlg.boundingBox(); const vw = page.viewportSize()!.width;
   expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(vw);
