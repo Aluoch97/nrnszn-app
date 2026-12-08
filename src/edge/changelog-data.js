@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.95 · Dec 8, 2026",
+  "intro": [
+   "In the logo's About window, Add to Home Screen and Give feedback are now centred."
+  ],
+  "items": []
+ },
+ {
   "title": "3.94 · Dec 7, 2026",
   "intro": [
    "The logo's About window is shorter: About us, Your account, Our apps and Pay or support are gone from it, since the footer's About and Support links, the account button and the Apps tab already lead there."
