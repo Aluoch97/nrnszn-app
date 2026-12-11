@@ -27,7 +27,7 @@ luoh's own `AUTH_SECRET` stays as it is, so nobody on luoh is signed out by this
 - Google Cloud console > **APIs & Services** > **Credentials** > that OAuth client > **Authorized JavaScript origins** > **Add URI**: `https://www.nrnszn.com` (and `https://nrnszn.com`) > **Save**. It can take a few minutes to start working.
 
 ## 4. E-mail links
-Nothing new: they use the `RESEND_API_KEY` the survey already uses, sent from `account@mail.nrnszn.com` (change with a Text variable `ACCOUNTS_FROM_EMAIL`).
+Nothing new: they use the `RESEND_API_KEY` the survey already uses, sent from `account@mail.nrnszn.com` (change with a Text variable `ACCOUNTS_FROM_EMAIL`). Since Dec 11, 2026 they go through Cloudflare Email Sending instead when `CF_EMAIL_TOKEN` + `CF_ACCOUNT_ID` are set (see `docs/cloudflare-email-setup.md`); Resend stays the fallback.
 To protect the shared Resend free tier (100 a day, also NuDirectory and the newsletters), at most 40 sign-in e-mails go out per 24 hours (luoh's count too) and 3 per address per 10 minutes. Past that, the page asks people to use Google.
 
 ## 5. Redeploy and check

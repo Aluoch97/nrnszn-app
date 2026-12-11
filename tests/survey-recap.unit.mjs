@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { onRequestGet, onRequestPost } from '../functions/api/survey-recap.js';
 import {
-  checkForRecapVideo, findShowForVideo, unsentSubscribers, buildRecapEmail, extractYoutubeVideoId, latestFromFeed, getLatestReadyRecapVideo,
+  checkForRecapVideo, findShowForVideo, unsentSubscribers, buildRecapEmail, sendEmailBatch, extractYoutubeVideoId, latestFromFeed, getLatestReadyRecapVideo,
   STATE_TAB, LAST_VIDEO_KEY, YOUTUBE_CHANNEL_ID, RECAP_SHOW_WINDOW_DAYS, SITE_SURVEY_URL, DEFAULT_RECAP_DAILY_CAP,
 } from '../src/edge/survey-recap.js';
 import { sameToken } from '../src/edge/survey-recap-api.js';
@@ -258,4 +258,16 @@ test('the daily GitHub job skips quietly until its secret exists, calls the endp
   assert.match(WORKFLOW, /cron: '17 15 \* \* \*'/); assert.match(WORKFLOW, /workflow_dispatch/);
   assert.match(WORKFLOW, /secrets\.RECAP_CRON_TOKEN/); assert.match(WORKFLOW, /-z "\$RECAP_CRON_TOKEN".*exit 0/);
   assert.match(WORKFLOW, /https:\/\/www\.nrnszn\.com\/api\/survey-recap/); assert.match(WORKFLOW, /\?preview=1/); assert.match(WORKFLOW, /"503".*exit 0/);
+});
+
+test('each recap carries a List-Unsubscribe header with its own unsubscribe link (mail apps show their own button)', async () => {
+  const m = await buildRecapEmail('a@x.co', 'Ana', 'Show', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', SECRET);
+  assert.match(m.unsubscribe, /^https:\/\/www\.nrnszn\.com\/api\/survey\?unsub=1&kind=show&email=a%40x\.co&t=[0-9a-f]{24}$/);
+  assert.ok(m.html.includes(m.unsubscribe.replace(/&/g, '&')));
+  const original = globalThis.fetch; let body;
+  globalThis.fetch = async (url, init) => { body = JSON.parse(init.body); return new Response('{"data":[]}', { status: 200 }); };
+  try { await sendEmailBatch([{ to: 'a@x.co', ...m }, { to: 'b@x.co', subject: 's', html: 'h' }], { RESEND_API_KEY: 'k' }); }
+  finally { globalThis.fetch = original; }
+  assert.deepEqual(body[0].headers, { 'List-Unsubscribe': `<${m.unsubscribe}>` });
+  assert.equal(body[1].headers, undefined);
 });
