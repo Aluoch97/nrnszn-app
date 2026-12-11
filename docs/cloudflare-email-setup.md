@@ -17,5 +17,14 @@ addresses as before (`account@` and `projects@mail.nrnszn.com`). Without them, R
    text variable `CF_ACCOUNT_ID` (shown on the account's home page). Then Deployments > Retry deployment.
 5. Check: /admin > Setup checklist shows both as present; sign out, ask for an e-mail sign-in link, and it arrives.
    Cloudflare > Email Sending > logs show the send.
+6. **DMARC (once, for both Cloudflare and Resend):** in Cloudflare > nrnszn.com > DNS, look for a TXT record named `_dmarc`.
+   If there is none, add Type `TXT`, Name `_dmarc`, Content `v=DMARC1; p=none; rua=mailto:hello@nrnszn.com`. `p=none` only sends
+   reports and blocks nothing; after a few weeks of clean reports, change it to `p=quarantine`. If `_dmarc` already exists, edit it
+   instead of adding a second one (two records break DMARC). It covers `mail.nrnszn.com` too.
+
+Keeping mail out of spam: every link in these e-mails points at nrnszn.com (sign-in links, the project page) and none uses a
+shortener or a tracking domain; the e-mails are a few KB, far under Gmail's ~102 KB clipping size. The Certified Lounge recap goes only
+to people who opted in after a show, has an unsubscribe link, and now also carries a `List-Unsubscribe` header so mail apps show
+their own Unsubscribe button.
 
 To go back to Resend at any time: delete `CF_EMAIL_TOKEN` and redeploy.
