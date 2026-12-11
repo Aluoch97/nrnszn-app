@@ -18,6 +18,7 @@
 // verified email) and a one-time email link (30 minutes, stored hashed, through Resend). Email is capped so the shared Resend
 // free tier (100 a day, also used by NuDirectory and the newsletters) is never used up by sign-ins: 3 links per address per 10 minutes,
 // LINKS_PER_DAY in total per 24 hours (luoh's links count too, they are in the same table).
+import { cloudflareMailReady, sendViaCloudflare } from './cf-mail.js';
 import { branded, sendMail } from './client-mail.js';
 import { NOTIFY_EMAIL } from './survey.js';
 
@@ -235,8 +236,11 @@ export function signInEmail(link, origin = 'https://www.nrnszn.com') {
   return { subject, text, html };
 }
 
+/** E-mail sign-in links work through Cloudflare Email Sending when set up, else through Resend. */
+export const emailSignInReady = (env) => cloudflareMailReady(env) || !!env.RESEND_API_KEY;
+
 export async function sendLink(db, env, { email, returnTo, origin }, now = Date.now()) {
-  if (!env.RESEND_API_KEY) return { ok: false, status: 503, message: 'Email sign-in is not set up yet. Use Google for now.' };
+  if (!emailSignInReady(env)) return { ok: false, status: 503, message: 'Email sign-in is not set up yet. Use Google for now.' };
   const to = cleanEmail(email);
   if (!to) return { ok: false, status: 400, message: 'That does not look like an email address.' };
   const mine = await db.prepare('SELECT COUNT(*) AS n FROM login_links WHERE email = ? AND created_at > ?').bind(to, now - 10 * 60_000).first();
@@ -249,14 +253,13 @@ export async function sendLink(db, env, { email, returnTo, origin }, now = Date.
     db.prepare('INSERT OR REPLACE INTO link_returns (token_hash, return_to) VALUES (?, ?)').bind(hash, safeReturn(returnTo)),
   ]);
   const link = `${origin}/api/account/verify?t=${token}`;
-  const r = await (env.__fetch || fetch)('https://api.resend.com/emails', {
+  const mail = { from: env.ACCOUNTS_FROM_EMAIL || 'NuRenaissance <account@mail.nrnszn.com>', to, ...signInEmail(link, origin) };
+  const viaCf = cloudflareMailReady(env);
+  const r = viaCf ? await sendViaCloudflare(env, mail) : await (env.__fetch || fetch)('https://api.resend.com/emails', {
     method: 'POST', headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      from: env.ACCOUNTS_FROM_EMAIL || 'NuRenaissance <account@mail.nrnszn.com>', to,
-      ...signInEmail(link, origin),
-    }),
+    body: JSON.stringify(mail),
   });
-  if (!r.ok) { console.error('resend', r.status); return { ok: false, status: 502, message: 'The email could not be sent. Try again, or use Google.' }; }
+  if (!r.ok) { console.error(viaCf ? 'cloudflare mail' : 'resend', r.status); return { ok: false, status: 502, message: 'The email could not be sent. Try again, or use Google.' }; }
   return { ok: true, sent: true };
 }
 export async function useLink(db, token, now = Date.now()) {
@@ -553,7 +556,7 @@ export async function accountRequest({ request, env, params }) {
   if (method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '600' } });
   try {
     if (what === 'me' && method === 'GET') {
-      const info = { on: accountsOn(env), google: !!env.GOOGLE_CLIENT_ID, email: !!env.RESEND_API_KEY, clientId: env.GOOGLE_CLIENT_ID || '' };
+      const info = { on: accountsOn(env), google: !!env.GOOGLE_CLIENT_ID, email: emailSignInReady(env), clientId: env.GOOGLE_CLIENT_ID || '' };
       if (!info.on) return reply({ ...info, user: null }, 200, cors);
       const u = await currentAccount(request, env);
       if (!u) return reply({ ...info, user: null }, 200, cors);

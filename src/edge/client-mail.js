@@ -3,10 +3,12 @@
 //     Nick gets the full request (functions/api/service-lead.js, only after the lead was saved);
 //   * statusEmail: when Nick changes a client project's status in /admin > Clients & projects (and leaves "Email the client" on),
 //     the client gets what it means, the target date and a link to their account (src/edge/admin.js, client-save).
-// Sent through Resend (RESEND_API_KEY, the same key as sign-in links and the survey), from projects@mail.nrnszn.com with replies
+// Sent through Cloudflare Email Sending when CF_EMAIL_TOKEN + CF_ACCOUNT_ID are set (src/edge/cf-mail.js, Dec 11, 2026), otherwise
+// through Resend (RESEND_API_KEY, the same key as sign-in links and the survey), from projects@mail.nrnszn.com with replies
 // going to Nick. The Resend free tier (100 a day) is shared with NuDirectory and the newsletters, so these are capped at
 // CLIENT_MAILS_PER_DAY when a database is connected. Every bit of text people typed is escaped.
 import { NOTIFY_EMAIL } from './survey.js';
+import { cloudflareMailReady, sendViaCloudflare } from './cf-mail.js';
 
 export const CLIENT_MAILS_PER_DAY = 30;
 export const FROM = 'NuRenaissance Media <projects@mail.nrnszn.com>';
@@ -58,16 +60,18 @@ async function capOk(env, now) {
 /** Sends one message. Never throws: returns { sent, reason }. */
 export async function sendMail(env, to, msg, now = Date.now()) {
   env = env || {};
-  if (!env.RESEND_API_KEY) return { sent: false, reason: 'no-key' };
+  const viaCf = cloudflareMailReady(env);
+  if (!viaCf && !env.RESEND_API_KEY) return { sent: false, reason: 'no-key' };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(to || ''))) return { sent: false, reason: 'bad-address' };
   try {
     if (!(await capOk(env, now))) return { sent: false, reason: 'daily-limit' };
-    const r = await (env.__fetch || fetch)('https://api.resend.com/emails', {
+    const mail = { from: env.PROJECTS_FROM_EMAIL || FROM, to: [to], reply_to: NOTIFY_EMAIL, subject: msg.subject, html: msg.html, text: msg.text };
+    const r = viaCf ? await sendViaCloudflare(env, mail, { signal: AbortSignal.timeout(15000) }) : await (env.__fetch || fetch)('https://api.resend.com/emails', {
       method: 'POST', headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: env.PROJECTS_FROM_EMAIL || FROM, to: [to], reply_to: NOTIFY_EMAIL, subject: msg.subject, html: msg.html, text: msg.text }),
+      body: JSON.stringify(mail),
       signal: AbortSignal.timeout(15000),
     });
-    return r.ok ? { sent: true } : { sent: false, reason: `resend-${r.status}` };
+    return r.ok ? { sent: true } : { sent: false, reason: `${viaCf ? 'cloudflare' : 'resend'}-${r.status}` };
   } catch (e) { console.error('client mail', e); return { sent: false, reason: 'error' }; }
 }
 
