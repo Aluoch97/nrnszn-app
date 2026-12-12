@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.96 · Dec 12, 2026
+The top bar is now one solid colour, so on iPhones it no longer looks faded or cut off under the clock, and the Home picture fades in under it instead of starting with a hard edge.
+
 ## 3.95 · Dec 8, 2026
 In the logo's About window, Add to Home Screen and Give feedback are now centred.
 

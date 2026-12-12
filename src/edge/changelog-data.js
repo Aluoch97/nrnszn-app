@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.96 · Dec 12, 2026",
+  "intro": [
+   "The top bar is now one solid colour, so on iPhones it no longer looks faded or cut off under the clock, and the Home picture fades in under it instead of starting with a hard edge."
+  ],
+  "items": []
+ },
+ {
   "title": "3.95 · Dec 8, 2026",
   "intro": [
    "In the logo's About window, Add to Home Screen and Give feedback are now centred."
