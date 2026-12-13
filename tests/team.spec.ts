@@ -6,7 +6,7 @@ const SOPS = [
   { slug: 'start-here', title: 'Start here: how we work', summary: 'The rules.', updated: '2026-12-06' },
   { slug: 'new-service-request', title: 'A new service request comes in', summary: 'From request to booked.', updated: '2026-12-06' },
 ];
-const BODY = '## Rules\n\nWe reply within **2 business days**. See [the Terms](/terms) and [bad](javascript:alert(1)).\n\n- [ ] Read the request\n- [ ] Reply\n\n> Note: The client owns the accounts.\n\n<img src=x onerror=alert(1)>';
+const BODY = '## Rules\n\nWe reply within **2 business days**. See [the Terms](/terms) and [bad](javascript:alert(1)).\n\n- [ ] Read the request\n- [ ] Reply\n\n> Note: The client owns the accounts.\n\n<img src=x onerror=alert(1)>\n\n```\nSet up this **site**.\n<b>x</b>\n```';
 
 async function fake(page, mode: string) {
   await page.route('**/api/team**', (route) => {
@@ -45,6 +45,11 @@ test('a team member: the guides, a guide drawn safely as text, ticks remembered,
   await expect(page.locator('#sop-body img')).toHaveCount(0);
   await expect(page.locator('#sop-body')).toContainText('<img src=x onerror=alert(1)>');
   await expect(page.locator('#sop-body .note')).toContainText('The client owns the accounts.');
+  await expect(page.locator('#sop-body .pre pre')).toHaveText('Set up this **site**.\n<b>x</b>');
+  await expect(page.locator('#sop-body .pre b')).toHaveCount(0);
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.locator('#sop-body .pre button').click();
+  await expect(page.locator('#sop-body .pre button')).toHaveText(/Copied|Selected/);
   await page.locator('#sop-body .checks input').first().check();
   await page.reload();
   await expect(page.locator('#sop-body .checks input').first()).toBeChecked();

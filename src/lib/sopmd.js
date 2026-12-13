@@ -3,6 +3,7 @@
 //   ## Heading / ### Smaller heading        paragraphs (lines joined)            --- (a dividing line)
 //   - list item      1. numbered item      - [ ] a step to tick off            > Note: a highlighted note
 //   **bold**   `code or exact words`   [link text](https://… or /path)
+//   ``` lines kept exactly as written ```  (a box with a Copy button, for text to paste somewhere, like a message to Claude)
 // Links: https:// or a path on this site only; anything else stays plain text.
 
 const SAFE_HREF = /^(https:\/\/[^\s]+|\/(?![/\\])[^\s]*|#[\w-]+)$/;
@@ -24,14 +25,16 @@ export function inline(s) {
   return out;
 }
 
-/** Blocks of a whole SOP: h2 / h3 / p / ul / ol / check / note / hr. List-like blocks hold `items` (each an inline array). */
+/** Blocks of a whole SOP: h2 / h3 / p / ul / ol / check / note / hr / pre (`text`, kept exactly). List-like blocks hold `items` (each an inline array). */
 export function parseSop(md) {
   const lines = String(md || '').replace(/\r\n?/g, '\n').split('\n');
   const blocks = [];
-  let para = null, list = null;
+  let para = null, list = null, pre = null;
   const endPara = () => { if (para) { blocks.push({ type: 'p', inl: inline(para.join(' ')) }); para = null; } };
   const endList = () => { if (list) { blocks.push(list); list = null; } };
   for (const raw of lines) {
+    if (pre) { if (/^\s*```\s*$/.test(raw)) { blocks.push({ type: 'pre', text: pre.join('\n') }); pre = null; } else pre.push(raw.trimEnd()); continue; }
+    if (/^\s*```/.test(raw)) { endPara(); endList(); pre = []; continue; }
     const line = raw.trimEnd();
     const t = line.trim();
     let m;
@@ -51,6 +54,7 @@ export function parseSop(md) {
     (para = para || []).push(t);
   }
   endPara(); endList();
+  if (pre) blocks.push({ type: 'pre', text: pre.join('\n') });
   for (const b of blocks) if (b.type === 'note') { b.inl = inline(b.text.join(' ')); delete b.text; delete b.open; }
   return blocks;
 }

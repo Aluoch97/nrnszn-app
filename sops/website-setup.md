@@ -6,13 +6,19 @@ order: 3
 ---
 Use this guide for every custom website (the "Custom site + editor" option on Services). Read the client's version first, [the Website guide](/website-guide), so you know what they have been told.
 
-> Note: The client owns their address, their Cloudflare account and everything on their site. We are invited into their Cloudflare as helpers and never keep their passwords. They do not need a GitHub account: we keep their site's code in our team GitHub (**nrn-szn**) and hand it over if they ever leave.
+> Note: The client owns their address, their Cloudflare account and everything on their site. We are invited into their Cloudflare as helpers and never keep their passwords. They do not need a GitHub account: we keep their site's code in our team GitHub organization (**NuRenaissance-Tech**) and hand it over if they ever leave.
 
 **What you are building:** our website template (one design, an **artist** and a **business** version, with an editor at **/admin**). You write no code. You set up the accounts, connect them, and type the client's content into the editor.
 
-**Words you will meet:** **Cloudflare** runs the site on the internet. **GitHub** keeps the site's code. **D1** is the site's database (the words). **R2** is its photo storage. A **binding** connects the site to its database or photo storage. **Deploy** means publishing the code to Cloudflare.
+**Words you will meet:** **Cloudflare** runs the site on the internet. **GitHub** keeps the site's code. **Claude** (claude.ai/code) is the AI assistant that fills in the code part for you in step 4c. **D1** is the site's database (the words). **R2** is its photo storage. A **binding** connects the site to its database or photo storage. **Deploy** means publishing the code to Cloudflare. The **deploy token** is the one key that lets our code publish into a client's Cloudflare.
 
-**What you need before step 1:** your own GitHub login, added as a member of our team account **nrn-szn** (github.com/nrn-szn; the owner invites you under **People**), and the NuRenaissance e-mail address that client Cloudflare invitations go to (ask the owner).
+**What you need before step 1:**
+- Your own GitHub login, added as a member of our team organization **NuRenaissance-Tech** (github.com/NuRenaissance-Tech; the owner invites you under **People**, and you accept the e-mail invite).
+- The NuRenaissance e-mail address that client Cloudflare invitations go to (ask the owner).
+- Access to the **NuRenaissance deploy token** in the team password manager (ask the owner).
+- Claude at **claude.ai/code**, signed in, with GitHub connected (the first time it asks, sign in with your own GitHub login; Claude then reaches the team's repositories through NuRenaissance-Tech).
+
+> Note: **Owner, once ever:** make the deploy token. In Cloudflare with our login: the person icon at the top right > **Profile** > **API Tokens** > **Create Token** > **Custom token** > **Get started**. Name `NuRenaissance Pages deploy`. Permissions: **Account** > **Cloudflare Pages** > **Edit**. Account Resources: **Include** > **All accounts** (so it works for every client who invites us). **Continue to summary** > **Create Token**, and save it straight into the team password manager. It can only publish sites: no DNS, billing or anything else. If it ever leaks, or someone who had it leaves the team: **API Tokens** > **Roll**, save the new one, and paste it into each client's repository again (step 4b).
 
 **Time with the client:** a 1-hour setup call (step 2), the review by e-mail (step 6), and a 15-minute launch call (step 7). Add a short call in step 7 if their address is held at another company. Your own work: about 2 to 4 hours.
 
@@ -38,9 +44,9 @@ End the call here. Tell the client the next thing they will see is their site to
 
 ## 3. Make the site's code copy (GitHub)
 
-1. Sign in to GitHub with your own login and open **github.com/nrn-szn/nrn-site-template**.
+1. Sign in to GitHub with your own login and open **github.com/NuRenaissance-Tech/nrn-site-template**.
 2. Click the green **Use this template** button > **Create a new repository**.
-3. **Owner**: **nrn-szn** (not your personal account). **Repository name**: the client's address with a dash instead of the dot, like **mayarivers-com**. Choose **Private**. Click **Create repository**.
+3. **Owner**: **NuRenaissance-Tech** (not your personal account). **Repository name**: the client's address with a dash instead of the dot, like **mayarivers-com**. Choose **Private**. Click **Create repository**.
 
 - [ ] Private repository made from the template, named after the client's address.
 
@@ -48,24 +54,39 @@ End the call here. Tell the client the next thing they will see is their site to
 
 1. Open the invitation e-mail Cloudflare sent to the NuRenaissance invitation address and click **Accept**. (Nothing below works until you do.)
 2. Sign in to Cloudflare with **our** login. On the home screen, pick the **client's account** from the list.
-3. Copy the client's **Account ID**: it is the long code in the browser's address bar right after `dash.cloudflare.com/`. Keep it in this tab for step 4b (it is not a secret).
+3. Copy the client's **Account ID**: the long code in the browser's address bar right after `dash.cloudflare.com/` (32 letters and numbers). It is not a secret; you give it to Claude in step 4c.
 
-## 4b. Let our code copy publish to their account
+## 4b. Paste the deploy token (one box)
 
-1. Make a key that can only publish sites, only in this client's account: the person icon at the top right > **Profile** > **API Tokens** > **Create Token** > **Custom token** > **Get started**.
-2. **Token name**: `Pages deploy - mayarivers-com`. **Permissions**: **Account** > **Cloudflare Pages** > **Edit**. **Account Resources**: **Include** > the client's account. Click **Continue to summary** > **Create Token**.
-3. Cloudflare shows the token **once**. Keep that page open and do the next step straight away; never paste the token into e-mail, chat or a note.
-4. In another tab, open the client's repository on GitHub > **Settings** > **Secrets and variables** > **Actions**.
-5. **Secrets** tab > **New repository secret**: name `CLOUDFLARE_API_TOKEN`, value the token > **Add secret**. Again: name `CLOUDFLARE_ACCOUNT_ID`, value the Account ID > **Add secret**.
-6. **Variables** tab > **New repository variable**: name `PAGES_PROJECT`, value the repository name (for example **mayarivers-com**) > **Add variable**.
+1. Open the client's repository on GitHub (github.com/NuRenaissance-Tech/mayarivers-com) > **Settings** > **Secrets and variables** > **Actions** > **New repository secret**.
+2. **Name**: `CLOUDFLARE_API_TOKEN` (exactly, capitals matter). **Secret**: copy the **NuRenaissance deploy token** from the team password manager and paste it. **Add secret**.
 
-- [ ] Two secrets and one variable added. Names typed exactly (capitals matter).
+That is the only thing you paste by hand. Never put the token in e-mail, chat, a note or a message to Claude.
 
-## 4c. Publish it the first time
+- [ ] Secret `CLOUDFLARE_API_TOKEN` added.
 
-1. In the repository: **Actions** > **deploy** (left) > **Run workflow** > **Run workflow**.
-2. Wait about a minute for the green tick. A red cross: click it and read the last step. "Add the CLOUDFLARE_API_TOKEN..." means a secret is missing or misspelled. "Authentication error" means the token is wrong or not for this account: make a new one (4b).
-3. In the client's Cloudflare: **Workers & Pages** lists the project, with its test address (usually **mayarivers-com.pages.dev**; if that name was taken, Cloudflare adds a few letters: use the address it shows). Open it: you should see the starter page ("Your artist name" or "Your business name").
+## 4c. Let Claude set up the code and the first content
+
+1. Open **claude.ai/code** > new session > choose the repository **NuRenaissance-Tech/mayarivers-com** (the client's, **never** the template).
+2. Paste this, fill in the blanks, and add everything the client sent (their content checklist from the Website guide, bio, links, releases, shows, video links, colours):
+
+```
+Set up this client's site (follow "When someone asks you to set up a client's site" in CLAUDE.md).
+Client: [name]. Address: [mayarivers.com]. Artist or business: [artist].
+Cloudflare Account ID: [the 32-letter code from step 4a]
+Their colours: [for example pink, blue and black]
+Their content:
+[paste everything they sent]
+```
+
+3. Claude puts the Account ID and project name in the code, writes the client's words and links in as the site's first content, checks it, and publishes it. It tells you when it is done and what is left for you. It never invents facts, reviews, shows or links: anything missing stays off the site.
+4. In the repository: **Actions** > **deploy** should have a **green tick** (about a minute). In the client's Cloudflare: **Workers & Pages** lists the project with its test address (usually **mayarivers-com.pages.dev**; if that name was taken, Cloudflare adds a few letters: use the address it shows). Open it: you should see the client's name and words.
+
+A **red cross** on deploy: click it and read the last step. "Paste the NuRenaissance deploy token..." means 4b is missing or the name is misspelled. "Authentication error" means the token was rolled: paste the new one (4b). Ask Claude about anything else: paste it the message.
+
+No Claude? Do it by hand: in the repository open **site.config.json** > the pencil icon, type the Account ID and the project name (the repository name) between the quotes, **Commit changes**. The words then go in through /admin in step 5.
+
+- [ ] Green tick on deploy, and the test address shows the client's name.
 
 ## 4d. Connect the database, the photos and the password
 
@@ -80,15 +101,15 @@ End the call here. Tell the client the next thing they will see is their site to
 
 - [ ] The test address works, /admin signs in, a test photo uploads (then remove it).
 
-## 5. Fill in the content
+## 5. Photos and the final check
 
-Sign in at **/admin** on the test address. Everything is in folders, in plain words:
+Claude put in the words and links. Pictures only go in through the editor. Sign in at **/admin** on the test address. Everything is in folders, in plain words:
 
-- [ ] **Name, look and contact**: name, tagline, description for Google (one or two sentences), logo, big home photo, main button, look (dark or light), accent colour, e-mail, phone only if the client wants it shown, place, hours (business).
-- [ ] **Pages on your site**: tick the pages the client asked for, in the order they want.
-- [ ] Each page's folder: bio, music links, services and prices, shows, videos, photos (with a short description each), reviews (only with the customer's OK to show their name), press.
-- [ ] **Social links**.
-- [ ] Press **Save**. Open the site on your phone and on a computer and read every page as a visitor would.
+- [ ] **Name, look and contact**: logo, big home photo. Check the name, tagline, description for Google, main button, look (dark, black or light), colours, e-mail (phone only if the client wants it shown), place, hours (business).
+- [ ] **Music** (artists): a cover for each release. Each release gets its own page with "Listen on" buttons.
+- [ ] **Photos**: upload them, with a short description each.
+- [ ] Read every folder against what the client sent: bio, releases and links, services and prices, shows, videos, reviews (only with the customer's OK to show their name), press, **Social links**.
+- [ ] Press **Save**. (The first Save stores Claude's first content in the site's database; from then on /admin is the only place to change it.) Open the site on your phone and on a computer and read every page as a visitor would.
 
 Write the client's words as they sent them. Fix spelling, but never invent facts, numbers, reviews or press. If something is missing, leave that page off and list it for the client.
 
@@ -124,5 +145,5 @@ Write the client's words as they sent them. Fix spelling, but never invent facts
 - **Too many wrong passwords:** sign-in from that internet connection is locked for 15 minutes. Waiting is the fix.
 - **"Someone else saved changes while you were editing":** two people had the editor open. Reload the page and make the change again.
 - **The client deleted something by mistake:** /admin > **Earlier versions** > **Put this back** on a save from before the mistake.
-- **The client removed us from their Cloudflare:** the deploy turns red. That is expected: their site keeps running. Delete the token in our Cloudflare profile (**API Tokens**) and archive the repository.
+- **The client removed us from their Cloudflare:** the deploy turns red. That is expected: their site keeps running. Archive the repository (**Settings** > **Archive this repository**). Do **not** delete the deploy token: every other client uses it, and it can no longer reach this client's account anyway.
 - **A Cloudflare or GitHub screen does not match this guide:** these sites change their menus. Look for the same words nearby, and tell the owner so this guide can be fixed.
