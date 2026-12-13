@@ -57,13 +57,14 @@ export async function buildRecapEmail(email, name, show, videoUrl, secret, { pre
     '<p style="margin:12px 0 0;"><a href="' + SHOP_URL + '" style="display:inline-block; border:1px solid #6C4FE0; ' +
     'color:#907BE7; padding:10px 20px; border-radius:999px; text-decoration:none; ' +
     'font-family:Helvetica,Arial,sans-serif; font-size:13px;">Shop NuRenaissance ↗</a></p>';
+  const unsubUrl = await buildUnsubscribeUrl(email, 'show', secret, unsubBase);
   const html = emailShell({
     eyebrow: 'Certified Lounge', bodyHtml,
     footerNote: 'You\'re getting this because you opted in after a Certified Lounge show. — NuRenaissance Media',
-    unsubUrl: await buildUnsubscribeUrl(email, 'show', secret, unsubBase),
+    unsubUrl,
     previewBanner: preview ? previewBannerHtml() : '',
   });
-  return { subject, html };
+  return { subject, html, unsubscribe: unsubUrl };
 }
 
 // ---------------------------------------------------------------- finding the video (YouTube)
@@ -174,6 +175,8 @@ export async function sendEmailBatch(messages, env) {
     body: JSON.stringify(messages.map((m) => ({
       from: env.SURVEY_FROM_EMAIL || 'NuRenaissance <survey@mail.nrnszn.com>', to: [m.to], subject: String(m.subject).replace(/[\r\n]+/g, ' '), reply_to: NOTIFY_EMAIL,
       html: m.html, text: m.text || 'Please view this email in an HTML-compatible client.',
+      // Mail apps show their own "Unsubscribe" button from this header, which mail filters also look for.
+      ...(m.unsubscribe ? { headers: { 'List-Unsubscribe': `<${m.unsubscribe}>` } } : {}),
     }))),
     signal: AbortSignal.timeout(25000),
   });

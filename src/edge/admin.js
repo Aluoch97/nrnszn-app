@@ -77,6 +77,8 @@ export function setupChecklist(env) {
     { group: 'Survey and emails', items: [
       { name: 'SURVEY_SERVICE_ACCOUNT_JSON', label: 'Survey sheet key', present: has('SURVEY_SERVICE_ACCOUNT_JSON') },
       { name: 'RESEND_API_KEY', label: 'Email sending key (Resend)', present: has('RESEND_API_KEY') },
+      { name: 'CF_EMAIL_TOKEN', label: 'Cloudflare email sending token (sign-in links and client e-mails)', present: has('CF_EMAIL_TOKEN') },
+      { name: 'CF_ACCOUNT_ID', label: 'Cloudflare account ID (for email sending)', present: has('CF_ACCOUNT_ID') },
       { name: 'SURVEY_UNSUB_SECRET', label: 'Unsubscribe link secret', present: has('SURVEY_UNSUB_SECRET') },
       { name: 'DIRECTORY_SUBSCRIBERS_KEY', label: 'NuDirectory subscriber list key (lets Submissions read NuDirectory\u2019s subscribers)', present: has('DIRECTORY_SUBSCRIBERS_KEY') },
       { name: 'CERTIFIED_HOST_KEY', label: 'Certified host passcode (lets Submissions read the Perform at Certified list)', present: has('CERTIFIED_HOST_KEY') },
