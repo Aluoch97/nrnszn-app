@@ -6,17 +6,17 @@ order: 3
 ---
 Use this guide for every custom website (the "Custom site + editor" option on Services). Read the client's version first, [the Website guide](/website-guide), so you know what they have been told.
 
-> Note: The client owns their address, their Cloudflare account and everything on their site. We are invited into their Cloudflare as helpers and never keep their passwords. They do not need a GitHub account: we keep their site's code in our team GitHub (**nrn-szn**) and hand it over if they ever leave.
+> Note: The client owns their address, their Cloudflare account and everything on their site. We are invited into their Cloudflare as helpers and never keep their passwords. They do not need a GitHub account: we keep their site's code in our team GitHub organization (**NuRenaissance-Tech**) and hand it over if they ever leave.
 
 **What you are building:** our website template (one design, an **artist** and a **business** version, with an editor at **/admin**). You write no code. You set up the accounts, connect them, and type the client's content into the editor.
 
 **Words you will meet:** **Cloudflare** runs the site on the internet. **GitHub** keeps the site's code. **Claude** (claude.ai/code) is the AI assistant that fills in the code part for you in step 4c. **D1** is the site's database (the words). **R2** is its photo storage. A **binding** connects the site to its database or photo storage. **Deploy** means publishing the code to Cloudflare. The **deploy token** is the one key that lets our code publish into a client's Cloudflare.
 
 **What you need before step 1:**
-- Your own GitHub login, added as a member of our team account **nrn-szn** (github.com/nrn-szn; the owner invites you under **People**).
+- Your own GitHub login, added as a member of our team organization **NuRenaissance-Tech** (github.com/NuRenaissance-Tech; the owner invites you under **People**, and you accept the e-mail invite).
 - The NuRenaissance e-mail address that client Cloudflare invitations go to (ask the owner).
 - Access to the **NuRenaissance deploy token** in the team password manager (ask the owner).
-- Claude at **claude.ai/code**, signed in, with GitHub connected (the first time it asks, choose **nrn-szn**).
+- Claude at **claude.ai/code**, signed in, with GitHub connected (the first time it asks, sign in with your own GitHub login; Claude then reaches the team's repositories through NuRenaissance-Tech).
 
 > Note: **Owner, once ever:** make the deploy token. In Cloudflare with our login: the person icon at the top right > **Profile** > **API Tokens** > **Create Token** > **Custom token** > **Get started**. Name `NuRenaissance Pages deploy`. Permissions: **Account** > **Cloudflare Pages** > **Edit**. Account Resources: **Include** > **All accounts** (so it works for every client who invites us). **Continue to summary** > **Create Token**, and save it straight into the team password manager. It can only publish sites: no DNS, billing or anything else. If it ever leaks, or someone who had it leaves the team: **API Tokens** > **Roll**, save the new one, and paste it into each client's repository again (step 4b).
 
@@ -44,9 +44,9 @@ End the call here. Tell the client the next thing they will see is their site to
 
 ## 3. Make the site's code copy (GitHub)
 
-1. Sign in to GitHub with your own login and open **github.com/nrn-szn/nrn-site-template**.
+1. Sign in to GitHub with your own login and open **github.com/NuRenaissance-Tech/nrn-site-template**.
 2. Click the green **Use this template** button > **Create a new repository**.
-3. **Owner**: **nrn-szn** (not your personal account). **Repository name**: the client's address with a dash instead of the dot, like **mayarivers-com**. Choose **Private**. Click **Create repository**.
+3. **Owner**: **NuRenaissance-Tech** (not your personal account). **Repository name**: the client's address with a dash instead of the dot, like **mayarivers-com**. Choose **Private**. Click **Create repository**.
 
 - [ ] Private repository made from the template, named after the client's address.
 
@@ -58,7 +58,7 @@ End the call here. Tell the client the next thing they will see is their site to
 
 ## 4b. Paste the deploy token (one box)
 
-1. Open the client's repository on GitHub (github.com/nrn-szn/mayarivers-com) > **Settings** > **Secrets and variables** > **Actions** > **New repository secret**.
+1. Open the client's repository on GitHub (github.com/NuRenaissance-Tech/mayarivers-com) > **Settings** > **Secrets and variables** > **Actions** > **New repository secret**.
 2. **Name**: `CLOUDFLARE_API_TOKEN` (exactly, capitals matter). **Secret**: copy the **NuRenaissance deploy token** from the team password manager and paste it. **Add secret**.
 
 That is the only thing you paste by hand. Never put the token in e-mail, chat, a note or a message to Claude.
@@ -67,7 +67,7 @@ That is the only thing you paste by hand. Never put the token in e-mail, chat, a
 
 ## 4c. Let Claude set up the code and the first content
 
-1. Open **claude.ai/code** > new session > choose the repository **nrn-szn/mayarivers-com** (the client's, **never** the template).
+1. Open **claude.ai/code** > new session > choose the repository **NuRenaissance-Tech/mayarivers-com** (the client's, **never** the template).
 2. Paste this, fill in the blanks, and add everything the client sent (their content checklist from the Website guide, bio, links, releases, shows, video links, colours):
 
 ```
