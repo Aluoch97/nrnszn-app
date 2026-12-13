@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.98 · Dec 13, 2026",
+  "intro": [
+   "On the Pay or support page, Zelle payments now go to support@nrnszn.com."
+  ],
+  "items": []
+ },
+ {
   "title": "3.97 · Dec 13, 2026",
   "intro": [
    "The Website guide is simpler: you no longer need a GitHub account for a custom website, only your own Cloudflare account. We keep your site's code for you and hand it over whenever you ask."
