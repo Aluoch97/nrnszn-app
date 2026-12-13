@@ -6,13 +6,13 @@ order: 3
 ---
 Use this guide for every custom website (the "Custom site + editor" option on Services). Read the client's version first, [the Website guide](/website-guide), so you know what they have been told.
 
-> Note: The client owns their address, their Cloudflare account and everything on their site. We are invited into their Cloudflare as helpers and never keep their passwords. They do not need a GitHub account: we keep their site's code in ours and hand it over if they ever leave.
+> Note: The client owns their address, their Cloudflare account and everything on their site. We are invited into their Cloudflare as helpers and never keep their passwords. They do not need a GitHub account: we keep their site's code in our team GitHub (**nrn-szn**) and hand it over if they ever leave.
 
 **What you are building:** our website template (one design, an **artist** and a **business** version, with an editor at **/admin**). You write no code. You set up the accounts, connect them, and type the client's content into the editor.
 
 **Words you will meet:** **Cloudflare** runs the site on the internet. **GitHub** keeps the site's code. **D1** is the site's database (the words). **R2** is its photo storage. A **binding** connects the site to its database or photo storage. **Deploy** means publishing the code to Cloudflare.
 
-**What you need before step 1:** your own GitHub login, added by the owner to the GitHub account that holds the template, and the NuRenaissance e-mail address that client Cloudflare invitations go to (ask the owner for both).
+**What you need before step 1:** your own GitHub login, added as a member of our team account **nrn-szn** (github.com/nrn-szn; the owner invites you under **People**), and the NuRenaissance e-mail address that client Cloudflare invitations go to (ask the owner).
 
 **Time with the client:** a 1-hour setup call (step 2), the review by e-mail (step 6), and a 15-minute launch call (step 7). Add a short call in step 7 if their address is held at another company. Your own work: about 2 to 4 hours.
 
@@ -38,9 +38,9 @@ End the call here. Tell the client the next thing they will see is their site to
 
 ## 3. Make the site's code copy (GitHub)
 
-1. Sign in to GitHub with your own login and open **github.com/Aluoch97/nrn-site-template**.
+1. Sign in to GitHub with your own login and open **github.com/nrn-szn/nrn-site-template**.
 2. Click the green **Use this template** button > **Create a new repository**.
-3. **Owner**: the account that holds the template (not your personal one). **Repository name**: the client's address with a dash instead of the dot, like **mayarivers-com**. Choose **Private**. Click **Create repository**.
+3. **Owner**: **nrn-szn** (not your personal account). **Repository name**: the client's address with a dash instead of the dot, like **mayarivers-com**. Choose **Private**. Click **Create repository**.
 
 - [ ] Private repository made from the template, named after the client's address.
 
