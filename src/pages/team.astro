@@ -82,6 +82,16 @@ import Site from '../layouts/Site.astro';
       else if (b.type === 'p') box.appendChild(fill(el('p'), b.inl));
       else if (b.type === 'hr') box.appendChild(el('hr'));
       else if (b.type === 'note') box.appendChild(fill(el('p', 'note'), b.inl));
+      else if (b.type === 'pre') {
+        const wrap = el('div', 'pre'), code = el('pre', '', b.text), copy = el('button', 'btn small', 'Copy') as HTMLButtonElement;
+        copy.type = 'button';
+        copy.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(b.text); copy.textContent = 'Copied'; }
+          catch { const r = document.createRange(); r.selectNodeContents(code); const sel = getSelection(); sel?.removeAllRanges(); sel?.addRange(r); copy.textContent = 'Selected: copy it'; }
+          setTimeout(() => { copy.textContent = 'Copy'; }, 2500);
+        });
+        wrap.append(code, copy); box.appendChild(wrap);
+      }
       else if (b.type === 'ul' || b.type === 'ol') { const l = el(b.type); b.items.forEach((it: Inl) => l.appendChild(fill(el('li'), it))); box.appendChild(l); }
       else if (b.type === 'check') {
         const l = el('ul', 'checks');
@@ -167,6 +177,8 @@ import Site from '../layouts/Site.astro';
   .team .sop strong { color: #fff; }
   .team .sop code { font-size: 0.92em; background: #2c2440; color: #f3f0fa; padding: 1px 6px; border-radius: 6px; overflow-wrap: anywhere; }
   .team .sop hr { border: 0; border-top: 1px solid #2e2640; margin: var(--space-5) 0; }
+  .team .sop .pre { margin: var(--space-3) 0; border: 1px solid #3a3150; border-radius: 12px; background: #14101d; padding: var(--space-3); }
+  .team .sop .pre pre { margin: 0 0 var(--space-2); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
   .team .sop .note { border-left: 4px solid var(--gold-300); background: #221b33; padding: var(--space-3) var(--space-4); border-radius: 0 12px 12px 0; }
   .team .sop .checks { list-style: none; padding: 0; }
   .team .sop .checks label { display: flex; gap: var(--space-3); align-items: flex-start; min-height: 44px; cursor: pointer; }

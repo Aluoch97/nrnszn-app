@@ -72,6 +72,13 @@ test('the SOP reader: headings, lists, ticks, notes; only https or site links be
   assert.deepEqual(inline('[ok](https://a.co) [site](/terms) [bad](javascript:alert(1)) [proto](//evil.co)').filter((p) => p.t === 'a').map((p) => p.href), ['https://a.co', '/terms']);
 });
 
+test('a ``` box keeps its lines exactly (for text to copy, like a message to Claude), even ones that look like Markdown', () => {
+  const b = parseSop('Paste this:\n\n```\nSet up **this** site.\n- not a list\n  <b>kept</b>\n```\n\nAfter.');
+  assert.deepEqual(b.map((x) => x.type), ['p', 'pre', 'p']);
+  assert.equal(b[1].text, 'Set up **this** site.\n- not a list\n  <b>kept</b>');
+  assert.equal(parseSop('```\nnever closed').at(-1).text, 'never closed');
+});
+
 test('no SOP text is in the public site files (it only comes from /api/team)', () => {
   if (!existsSync('dist')) return;
   const files = (d) => readdirSync(d).flatMap((n) => { const p = `${d}/${n}`; return statSync(p).isDirectory() ? files(p) : /\.(html|js|json|txt|xml|md)$/.test(n) ? [p] : []; });
