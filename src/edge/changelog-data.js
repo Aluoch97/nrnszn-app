@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.97 · Dec 13, 2026",
+  "intro": [
+   "The Website guide is simpler: you no longer need a GitHub account for a custom website, only your own Cloudflare account. We keep your site's code for you and hand it over whenever you ask."
+  ],
+  "items": []
+ },
+ {
   "title": "3.96 · Dec 12, 2026",
   "intro": [
    "The top bar is now one solid colour, so on iPhones it no longer looks faded or cut off under the clock, and the Home picture fades in under it instead of starting with a hard edge."
