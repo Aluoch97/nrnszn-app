@@ -1,12 +1,11 @@
 // /admin > Submissions (Nov 28, 2026, Nick): ONE place to read what people have sent NuRenaissance, in two lists.
 //   * Survey subscribers: the people who ticked "keep me posted" on the Certified Lounge show survey or the service survey (Google Sheet
 //     "NuRenaissance Surveys", tabs Subscribers and Service_Subscribers), read with the survey service account, READ-ONLY.
-//   * Certified submissions: artists who filled in "Perform at Certified" in the Certified app. They live in Certified's own database
-//     (Supabase), so this asks Certified's function for the list (action submissions_list) with the Certified host passcode kept here as the
+//   * Certified submissions: artists who filled in "Perform at Certified" in the Certified app. They live in Certified's own backend
+//     (Cloudflare), so this asks Certified's function for the list (action submissions_list) with the Certified host passcode kept here as the
 //     Cloudflare secret CERTIFIED_HOST_KEY. Only that one read-only action is ever called.
-//   * NuDirectory subscribers (Monday Roundup and "Notify me" alerts): they live in NuDirectory's Supabase, so this asks NuDirectory's read-only
-//     function nu-subscribers with the shared secret DIRECTORY_SUBSCRIBERS_KEY (a 32+ character key that opens only that one list; it is NOT the
-//     service-role key). Setup: docs/admin-setup.md and NuDirectory's docs/ADMIN_SETUP.md.
+//   * NuDirectory subscribers (Monday Roundup and "Notify me" alerts): they live in NuDirectory's backend (Cloudflare), so this asks NuDirectory's read-only
+//     function nu-subscribers with the shared secret DIRECTORY_SUBSCRIBERS_KEY (a 32+ character key that opens only that one list; it opens nothing else). Setup: docs/admin-setup.md and NuDirectory's docs/ADMIN_SETUP.md.
 // Soul Vault's fan list (Soul Tribe) is NOT here on purpose: it stays in Soul Vault (Settings > Soul Tribe fan list).
 // Each list is independent: one that cannot be read says so and the other still shows. Nothing is written anywhere. The page draws all of it as text.
 import { parseServiceAccount, getAccessToken, SHEETS_SCOPE } from './google.js';
@@ -14,7 +13,7 @@ import { SURVEYS_SHEET_ID, TABS } from './survey-sheets.js';
 import { directoryFn } from './directory-url.js';
 
 export const CERTIFIED_WIDGET = 'https://certified-backend.nurrenaissance.workers.dev/functions/v1/widget';
-export const DIRECTORY_FN = directoryFn({}, 'nu-subscribers');   // the default (Supabase); DIRECTORY_URL changes it
+export const DIRECTORY_FN = directoryFn({}, 'nu-subscribers');   // NuDirectory's Cloudflare backend; DIRECTORY_URL can change it
 export const MAX_ROWS = 2000;
 const LISTS = [
   { tab: TABS.subscribers, label: 'Certified Lounge survey' },
@@ -102,8 +101,8 @@ export async function directorySubscribers(env, fetchImpl = fetch) {
   try {
     const res = await fetchImpl(directoryFn(env, 'nu-subscribers'), { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ key: String(env.DIRECTORY_SUBSCRIBERS_KEY) }), signal: AbortSignal.timeout(15000) });
     if (res.status === 404) return { ok: false, message: 'NuDirectory\u2019s nu-subscribers function is not deployed yet.' };
-    if (res.status === 401) return { ok: false, message: 'NuDirectory refused the key. Check that DIRECTORY_SUBSCRIBERS_KEY matches SUBSCRIBERS_READ_KEY in Supabase.' };
-    if (res.status === 503) return { ok: false, message: 'NuDirectory says the key is not set up on its side (SUBSCRIBERS_READ_KEY in Supabase).' };
+    if (res.status === 401) return { ok: false, message: 'NuDirectory refused the key. Check that DIRECTORY_SUBSCRIBERS_KEY here matches the GitHub secret SUBSCRIBERS_READ_KEY in nudirectory (sent to its backend by "Deploy Cloudflare backend").' };
+    if (res.status === 503) return { ok: false, message: 'NuDirectory says the key is not set up on its side (the GitHub secret SUBSCRIBERS_READ_KEY in nudirectory, then "Deploy Cloudflare backend").' };
     const j = await res.json().catch(() => null);
     if (!res.ok || !j || !j.ok) return { ok: false, message: `NuDirectory did not answer properly (${res.status}).` };
     const rows = (Array.isArray(j.rows) ? j.rows : []).slice(0, MAX_ROWS).map(cleanDirectory).filter((r) => mailOk(r.email));

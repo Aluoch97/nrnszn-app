@@ -6,4 +6,4 @@ const b64u = (buf) => Buffer.from(buf).toString('base64url');
 const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
 const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
 console.log('\nVAPID_PUBLIC_KEY  (safe to publish):\n' + b64u(await crypto.subtle.exportKey('raw', pair.publicKey)));
-console.log('\nVAPID_PRIVATE_KEY (SECRET: Supabase secrets only, never in the repo or the page):\n' + jwk.d + '\n');
+console.log('\nVAPID_PRIVATE_KEY (SECRET: Cloudflare secrets only, never in the repo or the page):\n' + jwk.d + '\n');

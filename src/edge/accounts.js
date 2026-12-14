@@ -3,7 +3,7 @@
 // Where the accounts live: luoh's existing accounts database (Cloudflare D1), bound to THIS project too as `ACCOUNTS_DB`.
 // So everyone who already has a luoh account already has a NuRenaissance account (matched by email), nothing is copied.
 // The tables `users` and `login_links` are luoh's own (same columns, made here only if they do not exist yet); this file adds
-// `client_projects` / `client_payments` (Nick's client work, managed in /admin) and `account_tickets` (one-time tickets the Supabase
+// `client_projects` / `client_payments` (Nick's client work, managed in /admin) and `account_tickets` (one-time tickets the
 // backends of Certified and NuDirectory trade to learn who is signed in).
 //
 // How "signed in everywhere" works:
@@ -273,8 +273,8 @@ export async function useLink(db, token, now = Date.now()) {
   return { email: row.email, returnTo: ret ? safeReturn(ret.return_to) : '/account' };
 }
 
-// ---- one-time tickets for the Supabase backends of our own sites ---------------------------------------------------------------
-/** A one-time ticket for a NuRenaissance site whose BACKEND (Supabase) must learn, for sure, who is signed in: the page asks for it
+// ---- one-time tickets for the backends of our own sites (Cloudflare) ---------------------------------------------------------------
+/** A one-time ticket for a NuRenaissance site whose BACKEND must learn, for sure, who is signed in: the page asks for it
  *  (POST /api/account/ticket, cookie), hands it to its backend, which trades it at /api/account/redeem with that site's Origin. */
 export async function makeTicket(db, userId, origin, now = Date.now()) {
   const t = randomToken();
@@ -295,11 +295,11 @@ export async function redeemTicket(db, ticket, origin, now = Date.now()) {
 // ---- saved items (NuDirectory favorites) ----------------------------------------------------------------
 export const SAVED_APPS = { directory: ['listing'] };
 
-// NuDirectory "My listings" (Nov 21, 2026): its Supabase function (nu-account) only answers calls that carry a key, and a page cannot
-// send one without a CORS preflight that Supabase rejects. So the NuDirectory page asks HERE (cookie), and this server makes the
+// NuDirectory "My listings" (Nov 21, 2026): its backend function (nu-account) only answers calls that carry a key, and a page cannot
+// send one without a CORS preflight that the backend rejects. So the NuDirectory page asks HERE (cookie), and this server makes the
 // one-time ticket and calls the function with NuDirectory's PUBLIC (publishable) key, which is already in that public page.
 export const DIRECTORY = 'https://directory.nrnszn.com';
-export const DIRECTORY_FN = directoryFn({}, 'nu-account');   // the default (Supabase); DIRECTORY_URL changes it
+export const DIRECTORY_FN = directoryFn({}, 'nu-account');   // NuDirectory's Cloudflare backend; DIRECTORY_URL can change it
 export const DIRECTORY_PUBLIC_KEY = 'sb_publishable_xM1xvQQllNzFM7dIBeS3mQ_U6KgDPyL';
 export async function directoryListings(db, env, uid, b) {
   if (!b || !['mine', 'claim', 'edit', 'remove'].includes(b.action)) return { status: 400, body: { ok: false, message: 'Unknown request.' } };
@@ -604,7 +604,7 @@ export async function accountRequest({ request, env, params }) {
     let body; try { body = await request.json(); } catch { return reply({ ok: false, message: 'Bad request.' }, 400, cors); }
     body = body || {};
 
-    if (what === 'redeem') {   // the Supabase backends of our own sites trade a one-time ticket for the account id (no cookie involved)
+    if (what === 'redeem') {   // the backends of our own sites trade a one-time ticket for the account id (no cookie involved)
       const o = request.headers.get('origin') || '';
       const who = await redeemTicket(db, body.ticket, o);
       if (!who) return reply({ ok: false, message: 'That sign-in has expired. Try again.' }, 400, { vary: 'Origin' });
