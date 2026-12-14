@@ -18,6 +18,7 @@
 // verified email) and a one-time email link (30 minutes, stored hashed, through Resend). Email is capped so the shared Resend
 // free tier (100 a day, also used by NuDirectory and the newsletters) is never used up by sign-ins: 3 links per address per 10 minutes,
 // LINKS_PER_DAY in total per 24 hours (luoh's links count too, they are in the same table).
+import { directoryFn } from './directory-url.js';
 import { CF_ACCOUNT_FROM, cloudflareMailReady, sendViaCloudflare } from './cf-mail.js';
 import { branded, sendMail } from './client-mail.js';
 import { NOTIFY_EMAIL } from './survey.js';
@@ -298,7 +299,7 @@ export const SAVED_APPS = { directory: ['listing'] };
 // send one without a CORS preflight that Supabase rejects. So the NuDirectory page asks HERE (cookie), and this server makes the
 // one-time ticket and calls the function with NuDirectory's PUBLIC (publishable) key, which is already in that public page.
 export const DIRECTORY = 'https://directory.nrnszn.com';
-export const DIRECTORY_FN = 'https://fmyvsejwtmrymyvpjhmc.supabase.co/functions/v1/nu-account';
+export const DIRECTORY_FN = directoryFn({}, 'nu-account');   // the default (Supabase); DIRECTORY_URL changes it
 export const DIRECTORY_PUBLIC_KEY = 'sb_publishable_xM1xvQQllNzFM7dIBeS3mQ_U6KgDPyL';
 export async function directoryListings(db, env, uid, b) {
   if (!b || !['mine', 'claim', 'edit', 'remove'].includes(b.action)) return { status: 400, body: { ok: false, message: 'Unknown request.' } };
@@ -307,7 +308,7 @@ export async function directoryListings(db, env, uid, b) {
     : b.action === 'edit' ? { action: 'edit', ticket, table: String(b.table || ''), id: String(b.id || ''), fields: b.fields && typeof b.fields === 'object' && !Array.isArray(b.fields) ? Object.fromEntries(Object.entries(b.fields).slice(0, 10).map(([k, v]) => [String(k).slice(0, 40), String(v ?? '').slice(0, 5100)])) : {} }
     : { action: 'mine', ticket };
   try {
-    const r = await (env.__fetch || fetch)(DIRECTORY_FN, { method: 'POST', headers: { 'content-type': 'application/json', apikey: DIRECTORY_PUBLIC_KEY, origin: DIRECTORY }, body: JSON.stringify(body), signal: AbortSignal.timeout(12000) });
+    const r = await (env.__fetch || fetch)(directoryFn(env, 'nu-account'), { method: 'POST', headers: { 'content-type': 'application/json', apikey: DIRECTORY_PUBLIC_KEY, origin: DIRECTORY }, body: JSON.stringify(body), signal: AbortSignal.timeout(12000) });
     const j = await r.json().catch(() => null);
     if (!j) return { status: 502, body: { ok: false, message: 'NuDirectory did not answer properly. Try again.' } };
     return { status: r.ok ? 200 : r.status, body: j.ok ? j : { ok: false, message: j.error || j.message || 'Could not load your listings right now.' } };

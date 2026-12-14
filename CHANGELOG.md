@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.100 · Dec 14, 2026
+Nothing changes for visitors yet. Behind the scenes, nrnszn.com can now follow NuDirectory when it moves to Cloudflare: "My listings" on Your account and the NuDirectory subscribers in /admin read one setting, DIRECTORY_URL, and keep using NuDirectory's current home until it is set.
+
 ## 3.99 · Dec 14, 2026
 The Events page's show guide, the Certified Passport on Your account, and the Certified submissions list in /admin now come from Certified's new home on Cloudflare. The privacy policy says Cloudflare now holds the Certified app's database.
 
