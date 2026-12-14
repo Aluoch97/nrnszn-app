@@ -18,7 +18,7 @@
 // verified email) and a one-time email link (30 minutes, stored hashed, through Resend). Email is capped so the shared Resend
 // free tier (100 a day, also used by NuDirectory and the newsletters) is never used up by sign-ins: 3 links per address per 10 minutes,
 // LINKS_PER_DAY in total per 24 hours (luoh's links count too, they are in the same table).
-import { cloudflareMailReady, sendViaCloudflare } from './cf-mail.js';
+import { CF_ACCOUNT_FROM, cloudflareMailReady, sendViaCloudflare } from './cf-mail.js';
 import { branded, sendMail } from './client-mail.js';
 import { NOTIFY_EMAIL } from './survey.js';
 
@@ -253,8 +253,8 @@ export async function sendLink(db, env, { email, returnTo, origin }, now = Date.
     db.prepare('INSERT OR REPLACE INTO link_returns (token_hash, return_to) VALUES (?, ?)').bind(hash, safeReturn(returnTo)),
   ]);
   const link = `${origin}/api/account/verify?t=${token}`;
-  const mail = { from: env.ACCOUNTS_FROM_EMAIL || 'NuRenaissance <account@mail.nrnszn.com>', to, ...signInEmail(link, origin) };
   const viaCf = cloudflareMailReady(env);
+  const mail = { from: env.ACCOUNTS_FROM_EMAIL || (viaCf ? CF_ACCOUNT_FROM : 'NuRenaissance <account@mail.nrnszn.com>'), to, ...signInEmail(link, origin) };
   const r = viaCf ? await sendViaCloudflare(env, mail) : await (env.__fetch || fetch)('https://api.resend.com/emails', {
     method: 'POST', headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
     body: JSON.stringify(mail),

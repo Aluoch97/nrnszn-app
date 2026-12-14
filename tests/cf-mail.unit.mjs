@@ -41,7 +41,7 @@ test('client e-mails go through Cloudflare when it is set up, even with a Resend
   const r = await sendMail(env, 'k@l.co', { subject: 'Booked', html: '<p>h</p>', text: 't' });
   assert.equal(r.sent, true);
   assert.match(n.calls[0].url, /api\.cloudflare\.com/); assert.equal(n.calls.some((c) => /resend/.test(c.url)), false);
-  assert.deepEqual(n.calls[0].body.from, { address: 'projects@mail.nrnszn.com', name: 'NuRenaissance Media' });
+  assert.deepEqual(n.calls[0].body.from, { address: 'projects@nrnszn.com', name: 'NuRenaissance Media' });
   assert.equal(n.calls[0].body.reply_to, 'support@nrnszn.com'); assert.deepEqual(n.calls[0].body.to, ['k@l.co']);
   const bad = net(403);
   assert.equal((await sendMail({ ...CF, DB: fakeD1(), __fetch: bad.f }, 'k@l.co', { subject: 's', html: 'h', text: 't' })).reason, 'cloudflare-403');
@@ -65,7 +65,7 @@ test('the sign-in link: sent through Cloudflare when set up (no Resend key neede
   const res = await call('email', { method: 'POST', body: { email: 'Fan@Example.com' } });
   assert.equal(res.status, 200);
   assert.equal(n.calls.length, 1); assert.match(n.calls[0].url, /api\.cloudflare\.com\/client\/v4\/accounts\/acc123\/email\/sending\/send$/);
-  assert.deepEqual(n.calls[0].body.from, { address: 'account@mail.nrnszn.com', name: 'NuRenaissance' });
+  assert.deepEqual(n.calls[0].body.from, { address: 'account@nrnszn.com', name: 'NuRenaissance' });
   assert.deepEqual(n.calls[0].body.to, ['fan@example.com']);
   assert.match(n.calls[0].body.html, /api\/account\/verify\?t=/); assert.match(n.calls[0].body.text, /api\/account\/verify\?t=/);
 });
@@ -74,4 +74,10 @@ test('/admin setup checklist lists the two Cloudflare e-mail settings (yes/no on
   const items = setupChecklist({ CF_EMAIL_TOKEN: 'x' }).flatMap((g) => g.items || []);
   const tok = items.find((i) => i.name === 'CF_EMAIL_TOKEN'), acc = items.find((i) => i.name === 'CF_ACCOUNT_ID');
   assert.equal(tok.present, true); assert.equal(acc.present, false);
+});
+
+test('an explicit sender variable still wins on the Cloudflare path', async () => {
+  const n = net(), env = { ...CF, DB: fakeD1(), __fetch: n.f, PROJECTS_FROM_EMAIL: 'Studio <hi@nrnszn.com>' };
+  assert.equal((await sendMail(env, 'k@l.co', { subject: 's', html: 'h', text: 't' })).sent, true);
+  assert.deepEqual(n.calls[0].body.from, { address: 'hi@nrnszn.com', name: 'Studio' });
 });

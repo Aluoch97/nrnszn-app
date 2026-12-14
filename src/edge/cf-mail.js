@@ -2,9 +2,14 @@
 // e-mail off Amazon/Resend limits onto Cloudflare). Opt-in like every other move here: Cloudflare is used only when BOTH the secret
 // CF_EMAIL_TOKEN (an API token with "Email Sending: Edit") and the variable CF_ACCOUNT_ID exist; otherwise the old Resend path runs.
 // Cloudflare allows transactional mail only (no newsletters), so the survey thank-you and the recap newsletter stay on Resend.
-// The sending domain (mail.nrnszn.com) must be onboarded in Cloudflare > Compute > Email Service > Email Sending first.
+// The sending domain must be onboarded in Cloudflare > Compute > Email Service > Email Sending first. The dashboard's list offers whole
+// domains only, so Cloudflare sends from the apex nrnszn.com (Dec 14, 2026); Resend keeps mail.nrnszn.com for its own sends.
 // REST API: POST https://api.cloudflare.com/client/v4/accounts/{account_id}/email/sending/send
 //   body { from, to, subject, html, text, reply_to }; a named address is { address, name }.
+
+/** Default senders on the Cloudflare path (env ACCOUNTS_FROM_EMAIL / PROJECTS_FROM_EMAIL still win on either path). */
+export const CF_ACCOUNT_FROM = 'NuRenaissance <account@nrnszn.com>';
+export const CF_PROJECTS_FROM = 'NuRenaissance Media <projects@nrnszn.com>';
 
 export const cloudflareMailReady = (env) => !!(env && String(env.CF_EMAIL_TOKEN || '').trim() && String(env.CF_ACCOUNT_ID || '').trim());
 

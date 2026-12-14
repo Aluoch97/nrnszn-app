@@ -8,7 +8,7 @@
 // going to Nick. The Resend free tier (100 a day) is shared with NuDirectory and the newsletters, so these are capped at
 // CLIENT_MAILS_PER_DAY when a database is connected. Every bit of text people typed is escaped.
 import { NOTIFY_EMAIL } from './survey.js';
-import { cloudflareMailReady, sendViaCloudflare } from './cf-mail.js';
+import { CF_PROJECTS_FROM, cloudflareMailReady, sendViaCloudflare } from './cf-mail.js';
 
 export const CLIENT_MAILS_PER_DAY = 30;
 export const FROM = 'NuRenaissance Media <projects@mail.nrnszn.com>';
@@ -65,7 +65,7 @@ export async function sendMail(env, to, msg, now = Date.now()) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(to || ''))) return { sent: false, reason: 'bad-address' };
   try {
     if (!(await capOk(env, now))) return { sent: false, reason: 'daily-limit' };
-    const mail = { from: env.PROJECTS_FROM_EMAIL || FROM, to: [to], reply_to: NOTIFY_EMAIL, subject: msg.subject, html: msg.html, text: msg.text };
+    const mail = { from: env.PROJECTS_FROM_EMAIL || (viaCf ? CF_PROJECTS_FROM : FROM), to: [to], reply_to: NOTIFY_EMAIL, subject: msg.subject, html: msg.html, text: msg.text };
     const r = viaCf ? await sendViaCloudflare(env, mail, { signal: AbortSignal.timeout(15000) }) : await (env.__fetch || fetch)('https://api.resend.com/emails', {
       method: 'POST', headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
       body: JSON.stringify(mail),
