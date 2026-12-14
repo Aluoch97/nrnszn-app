@@ -11,9 +11,10 @@
 // Each list is independent: one that cannot be read says so and the other still shows. Nothing is written anywhere. The page draws all of it as text.
 import { parseServiceAccount, getAccessToken, SHEETS_SCOPE } from './google.js';
 import { SURVEYS_SHEET_ID, TABS } from './survey-sheets.js';
+import { directoryFn } from './directory-url.js';
 
 export const CERTIFIED_WIDGET = 'https://certified-backend.nurrenaissance.workers.dev/functions/v1/widget';
-export const DIRECTORY_FN = 'https://fmyvsejwtmrymyvpjhmc.supabase.co/functions/v1/nu-subscribers';
+export const DIRECTORY_FN = directoryFn({}, 'nu-subscribers');   // the default (Supabase); DIRECTORY_URL changes it
 export const MAX_ROWS = 2000;
 const LISTS = [
   { tab: TABS.subscribers, label: 'Certified Lounge survey' },
@@ -99,7 +100,7 @@ export function cleanDirectory(r) {
 export async function directorySubscribers(env, fetchImpl = fetch) {
   if (!directoryReady(env)) return { ok: false, off: true, message: 'Not connected yet: add the shared key as the secret DIRECTORY_SUBSCRIBERS_KEY and deploy NuDirectory\u2019s nu-subscribers function (docs/admin-setup.md).' };
   try {
-    const res = await fetchImpl(DIRECTORY_FN, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ key: String(env.DIRECTORY_SUBSCRIBERS_KEY) }), signal: AbortSignal.timeout(15000) });
+    const res = await fetchImpl(directoryFn(env, 'nu-subscribers'), { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ key: String(env.DIRECTORY_SUBSCRIBERS_KEY) }), signal: AbortSignal.timeout(15000) });
     if (res.status === 404) return { ok: false, message: 'NuDirectory\u2019s nu-subscribers function is not deployed yet.' };
     if (res.status === 401) return { ok: false, message: 'NuDirectory refused the key. Check that DIRECTORY_SUBSCRIBERS_KEY matches SUBSCRIBERS_READ_KEY in Supabase.' };
     if (res.status === 503) return { ok: false, message: 'NuDirectory says the key is not set up on its side (SUBSCRIBERS_READ_KEY in Supabase).' };
