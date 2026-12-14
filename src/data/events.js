@@ -1,6 +1,6 @@
 // Events: the next Certified Lounge comes from the show guide that the host
 // edits in the Certified Lounge app (Settings → Show guide). Public data, read-only.
-export const SHOW_GUIDE_URL = 'https://iimeihgrxvtuwcuyuzfh.supabase.co/functions/v1/widget?action=guide';
+export const SHOW_GUIDE_URL = 'https://certified-backend.nurrenaissance.workers.dev/functions/v1/widget?action=guide';
 
 export async function getShowGuide() {
   try {

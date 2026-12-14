@@ -317,7 +317,7 @@ export async function directoryListings(db, env, uid, b) {
 // so this server makes a one-time ticket for play.nrnszn.com and asks Certified's function (`passport_account`, read only), which
 // trades the ticket at /api/account/redeem like the Certified page itself does. Its key is the public publishable key in play.nrnszn.com.
 export const CERTIFIED = 'https://play.nrnszn.com';
-export const CERTIFIED_FN = 'https://iimeihgrxvtuwcuyuzfh.supabase.co/functions/v1/widget';
+export const CERTIFIED_FN = 'https://certified-backend.nurrenaissance.workers.dev/functions/v1/widget';
 export const CERTIFIED_PUBLIC_KEY = 'sb_publishable_1G2xfrTIlTMwBnbofIKEeg_MRXYrueZ';
 export async function certifiedPassport(db, env, uid) {
   const ticket = await makeTicket(db, uid, CERTIFIED);
