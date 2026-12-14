@@ -12,7 +12,7 @@
 import { parseServiceAccount, getAccessToken, SHEETS_SCOPE } from './google.js';
 import { SURVEYS_SHEET_ID, TABS } from './survey-sheets.js';
 
-export const CERTIFIED_WIDGET = 'https://iimeihgrxvtuwcuyuzfh.supabase.co/functions/v1/widget';
+export const CERTIFIED_WIDGET = 'https://certified-backend.nurrenaissance.workers.dev/functions/v1/widget';
 export const DIRECTORY_FN = 'https://fmyvsejwtmrymyvpjhmc.supabase.co/functions/v1/nu-subscribers';
 export const MAX_ROWS = 2000;
 const LISTS = [
@@ -81,7 +81,7 @@ export async function certifiedSubmissions(env, fetchImpl = fetch) {
   if (!certifiedReady(env)) return { ok: false, off: true, message: 'Not connected yet: add the Certified host passcode as the secret CERTIFIED_HOST_KEY (docs/admin-setup.md).' };
   try {
     const res = await fetchImpl(CERTIFIED_WIDGET, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ action: 'submissions_list', key: String(env.CERTIFIED_HOST_KEY) }), signal: AbortSignal.timeout(15000) });
-    if (res.status === 402) return { ok: false, message: 'Certified’s server is paused (Supabase asks for the Pro plan).' };
+    if (res.status === 402) return { ok: false, message: 'Certified’s server is paused.' };
     const j = await res.json().catch(() => null);
     if (!j) return { ok: false, message: `Certified did not answer properly (${res.status}).` };
     if (!j.ok) return { ok: false, message: /host|key|auth|forbidden|unauthor/i.test(String(j.error || '')) ? 'Certified refused the passcode. Check CERTIFIED_HOST_KEY.' : `Certified said: ${clip(j.error || 'an error', 120)}` };

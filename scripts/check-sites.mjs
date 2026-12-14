@@ -24,7 +24,7 @@ export const SITES = [
   // The Supabase keys are the public "publishable" keys that are already in those apps' public pages.
   { name: 'Soul Vault data service (/api edgeStatus)', soft: true, url: 'https://soulnicolas.com/api', method: 'POST', body: JSON.stringify({ fn: 'edgeStatus', args: [] }),
     ok: jsonOk((d) => Boolean(d && d.result && typeof d.result === 'object')) },
-  { name: 'CERTIFIED backend (widget ping)', soft: true, url: 'https://iimeihgrxvtuwcuyuzfh.supabase.co/functions/v1/widget?action=ping',
+  { name: 'CERTIFIED backend (widget ping)', soft: true, url: 'https://certified-backend.nurrenaissance.workers.dev/functions/v1/widget?action=ping',
     headers: { apikey: 'sb_publishable_1G2xfrTIlTMwBnbofIKEeg_MRXYrueZ', authorization: 'Bearer sb_publishable_1G2xfrTIlTMwBnbofIKEeg_MRXYrueZ' }, ok: jsonOk((d) => d && d.ok === true) },
   { name: 'NuDirectory database (Supabase health)', soft: true, url: 'https://fmyvsejwtmrymyvpjhmc.supabase.co/auth/v1/health',
     headers: { apikey: 'sb_publishable_xM1xvQQllNzFM7dIBeS3mQ_U6KgDPyL' }, ok: jsonOk((d) => Boolean(d && typeof d === 'object')) },
