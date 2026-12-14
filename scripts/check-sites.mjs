@@ -21,13 +21,13 @@ export const SITES = [
   { name: 'luoh old address (podi.nrnszn.com)', url: 'https://podi.nrnszn.com/', ok: html() },
   // Data services (Nov 22, 2026). SOFT = a failure prints WARN but does not fail the run, until Nick has seen the check pass once against the real service
   // (nothing here could reach them when it was written). To make one count, delete its `soft: true`.
-  // The Supabase keys are the public "publishable" keys that are already in those apps' public pages.
+  // The keys below are the public labels already in those apps' public pages, not secrets.
   { name: 'Soul Vault data service (/api edgeStatus)', soft: true, url: 'https://soulnicolas.com/api', method: 'POST', body: JSON.stringify({ fn: 'edgeStatus', args: [] }),
     ok: jsonOk((d) => Boolean(d && d.result && typeof d.result === 'object')) },
   { name: 'CERTIFIED backend (widget ping)', soft: true, url: 'https://certified-backend.nurrenaissance.workers.dev/functions/v1/widget?action=ping',
     headers: { apikey: 'sb_publishable_1G2xfrTIlTMwBnbofIKEeg_MRXYrueZ', authorization: 'Bearer sb_publishable_1G2xfrTIlTMwBnbofIKEeg_MRXYrueZ' }, ok: jsonOk((d) => d && d.ok === true) },
-  { name: 'NuDirectory database (Supabase health)', soft: true, url: 'https://fmyvsejwtmrymyvpjhmc.supabase.co/auth/v1/health',
-    headers: { apikey: 'sb_publishable_xM1xvQQllNzFM7dIBeS3mQ_U6KgDPyL' }, ok: jsonOk((d) => Boolean(d && typeof d === 'object')) },
+  { name: 'NuDirectory backend (Cloudflare)', soft: true, url: 'https://nudirectory-backend.nurrenaissance.workers.dev/',
+    ok: async (res) => res.ok && (await res.text()).includes('NuDirectory backend') },
 ];
 
 /** Try a site up to `tries` times (a blip should not wake anyone up). { ...site, pass, why? } */
