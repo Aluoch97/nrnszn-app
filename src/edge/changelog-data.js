@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.101 · Dec 15, 2026",
+  "intro": [
+   "The privacy policy now names the service that really sends account and project emails: since Dec 14 they go out through Cloudflare's email service (from account@ and projects@nrnszn.com), not Resend. Resend still sends the newsletters. It also says your account data is kept on Cloudflare. No other change."
+  ],
+  "items": []
+ },
+ {
   "title": "3.100 · Dec 14, 2026",
   "intro": [
    "Nothing changes for visitors yet. Behind the scenes, nrnszn.com can now follow NuDirectory when it moves to Cloudflare: \"My listings\" on Your account and the NuDirectory subscribers in /admin read one setting, DIRECTORY_URL, and keep using NuDirectory's current home until it is set."
