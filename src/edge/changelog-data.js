@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.102 · Dec 15, 2026",
+  "intro": [
+   "The privacy policy now says you can download your data and delete your account yourself from Your account, and that survey emails also go out through Resend. The terms date is refreshed; their wording is unchanged."
+  ],
+  "items": []
+ },
+ {
   "title": "3.101 · Dec 15, 2026",
   "intro": [
    "The privacy policy now names the service that really sends account and project emails: since Dec 14 they go out through Cloudflare's email service (from account@ and projects@nrnszn.com), not Resend. Resend still sends the newsletters. It also says your account data is kept on Cloudflare. No other change."
