@@ -83,6 +83,7 @@ export function setupChecklist(env) {
       { name: 'DIRECTORY_SUBSCRIBERS_KEY', label: 'NuDirectory subscriber list key (lets Submissions read NuDirectory\u2019s subscribers)', present: has('DIRECTORY_SUBSCRIBERS_KEY') },
       { name: 'CERTIFIED_HOST_KEY', label: 'Certified host passcode (lets Submissions read the Perform at Certified list)', present: has('CERTIFIED_HOST_KEY') },
       { name: 'RECAP_CRON_TOKEN', label: 'Daily recap job password', present: has('RECAP_CRON_TOKEN') },
+      { name: 'BACKUP_KEY', label: 'Weekly Drive backup key (docs/weekly-backups.md)', present: has('BACKUP_KEY') },
     ] },
     { group: 'Payments and services', items: [
       { name: 'PAYMENTS_SERVICE_ACCOUNT_JSON', label: 'Payments log key', present: has('PAYMENTS_SERVICE_ACCOUNT_JSON') },

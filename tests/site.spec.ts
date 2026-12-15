@@ -23,6 +23,9 @@ const EXTERNAL_NOISE = /Failed to load resource|Failed to fetch|ERR_|net::|youtu
 // Soul Vault only lets nrnszn.com put it in a frame (frame-ancestors). On the test address it correctly
 // refuses, and the browser logs that refusal. On the real nrnszn.com the frame is allowed. Only this one message is ignored.
 const SOUL_VAULT_FRAME_REFUSAL = /^Framing 'https:\/\/soulnicolas\.com\/' violates the following Content Security Policy directive: "frame-ancestors 'self' https:\/\/www\.nrnszn\.com/;
+// NuDirectory does the same since its Dec 15 full check (3.14): its frame-ancestors lists nrnszn.com and Wix,
+// not the test address. On the real nrnszn.com the frame is allowed. Only this one message is ignored.
+const NUDIRECTORY_FRAME_REFUSAL = /^Framing 'https:\/\/directory\.nrnszn\.com\/' violates the following Content Security Policy directive: "frame-ancestors 'self' https:\/\/nrnszn\.com https:\/\/\*\.nrnszn\.com/;
 
 async function open(page: Page, route: string) {
   const errors: string[] = [];
@@ -32,7 +35,7 @@ async function open(page: Page, route: string) {
     // are separate sites, and their own console errors aren't this site's to fix.
     const from = m.location()?.url || '';
     if (from && !from.startsWith('http://localhost') && !from.startsWith('http://127.0.0.1')) return;
-    if (m.type() === 'error' && !EXTERNAL_NOISE.test(m.text()) && !SOUL_VAULT_FRAME_REFUSAL.test(m.text())) errors.push(`console: ${m.text()}`);
+    if (m.type() === 'error' && !EXTERNAL_NOISE.test(m.text()) && !SOUL_VAULT_FRAME_REFUSAL.test(m.text()) && !NUDIRECTORY_FRAME_REFUSAL.test(m.text())) errors.push(`console: ${m.text()}`);
   });
   // Keep checks fast and offline-safe: don't wait on third-party media.
   await page.route(/youtube(-nocookie)?\.com|ytimg\.com|googleusercontent|drive\.google|static\.wixstatic/, (r) => r.abort());

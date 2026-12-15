@@ -1,6 +1,20 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.100 · Dec 14, 2026",
+  "intro": [
+   "Nothing changes for visitors yet. Behind the scenes, nrnszn.com can now follow NuDirectory when it moves to Cloudflare: \"My listings\" on Your account and the NuDirectory subscribers in /admin read one setting, DIRECTORY_URL, and keep using NuDirectory's current home until it is set."
+  ],
+  "items": []
+ },
+ {
+  "title": "3.99 · Dec 14, 2026",
+  "intro": [
+   "The Events page's show guide, the Certified Passport on Your account, and the Certified submissions list in /admin now come from Certified's new home on Cloudflare. The privacy policy says Cloudflare now holds the Certified app's database."
+  ],
+  "items": []
+ },
+ {
   "title": "3.98 · Dec 13, 2026",
   "intro": [
    "On the Pay or support page, Zelle payments now go to support@nrnszn.com."
