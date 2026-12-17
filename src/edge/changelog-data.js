@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.103 · Dec 17, 2026",
+  "intro": [
+   "The NuDirectory app has its new logo on the Apps page and in Your account."
+  ],
+  "items": []
+ },
+ {
   "title": "3.102 · Dec 15, 2026",
   "intro": [
    "The privacy policy now says you can download your data and delete your account yourself from Your account, and that survey emails also go out through Resend. The terms date is refreshed; their wording is unchanged."

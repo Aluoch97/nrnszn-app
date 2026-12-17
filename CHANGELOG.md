@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.103 · Dec 17, 2026
+The NuDirectory app has its new logo on the Apps page and in Your account.
+
 ## 3.102 · Dec 15, 2026
 The privacy policy now says you can download your data and delete your account yourself from Your account, and that survey emails also go out through Resend. The terms date is refreshed; their wording is unchanged.
 
