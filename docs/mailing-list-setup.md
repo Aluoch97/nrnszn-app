@@ -1,6 +1,6 @@
 # Mailing list: setup
 
-The sign-up form on **Services** ("Join the NuCommunity": a card with one button that opens the form) lets people join the NuRenaissance mailing list and tick what they want:
+The sign-up card at the bottom of **Home** ("Join the NuCommunity": a card with one button that opens the form) lets people join the NuRenaissance mailing list and tick what they want:
 **NuRenaissance Media** (services, ticked by default), **luoh**, **NuDirectory** and **Nicólas Soul**.
 
 How it works: the form sends a "Confirm your subscription" e-mail. Nothing is saved until the person taps the button in it. The

@@ -297,7 +297,7 @@ import Site from '../layouts/Site.astro';
     { group: 'send', name: 'Payment taps', url: '/api/payment', read: mode('Logs each tap on PayPal, Cash App, Venmo, Zelle, Apple Pay') },
     { group: 'send', name: 'Service clicks', url: '/api/service-click', read: mode('Counts which services people look at') },
     { group: 'send', name: 'Service requests', url: '/api/service-lead', read: mode('Saves the intake form') },
-    { group: 'send', name: 'Mailing list', url: '/api/mailing', read: (j) => (j && j.on ? { tone: 'ok', text: 'On: the sign-up form shows on Services' } : { tone: 'todo', text: 'Not switched on yet', note: 'See docs/mailing-list-setup.md' }) },
+    { group: 'send', name: 'Mailing list', url: '/api/mailing', read: (j) => (j && j.on ? { tone: 'ok', text: 'On: the sign-up card shows on Home' } : { tone: 'todo', text: 'Not switched on yet', note: 'See docs/mailing-list-setup.md' }) },
     { group: 'keep', name: 'Nightly sheet backup', url: '/api/backup', read: (j) => {
       if (!j || !j.mode) return { tone: 'bad', text: 'Unexpected answer' };
       if (j.mode === 'not-set-up') return { tone: 'todo', text: 'Not set up yet', note: 'Needs the storage bucket and a secret (docs/backup-setup.md)' };
