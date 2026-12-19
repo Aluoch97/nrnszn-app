@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import {
   shouldDrop, buildSubmission, escapeHtml, stripForSubject, formatShortDate, generateDiscountCode, makeUnsubToken, verifyUnsubToken, buildUnsubscribeUrl,
-  buildServiceThankYouEmail, buildNotifySubmission, buildNotifyServiceSubmission, sendEmail, emailShell, shopBannerHtml, previewBannerHtml,
+  buildServiceThankYouEmail, buildNotifySubmission, buildNotifyServiceSubmission, sendEmail, ownerAlertHtml, emailShell, shopBannerHtml, previewBannerHtml,
   NOTIFY_EMAIL, SHOP_URL, SHOP_BANNER_URL, SERVICE_DISCOUNT_PERCENT, MIN_SUBMIT_MS, MAILING_ADDRESS, SURVEY_APPS_SCRIPT_URL, EMAIL_RE,
 } from '../src/edge/survey.js';
 
@@ -207,7 +207,29 @@ test('Resend: the e-mail is sent with the key, the right sender and reply-to, cl
   assert.equal(sent[0].url, 'https://api.resend.com/emails'); assert.equal(sent[0].headers.authorization, 'Bearer re_test');
   assert.deepEqual(sent[0].body, { from: 'NuRenaissance <survey@mail.nrnszn.com>', to: ['jo@example.com'], subject: 'Hi Bcc: evil@example.com', reply_to: NOTIFY_EMAIL, html: '<p>x</p>', text: 'Please view this email in an HTML-compatible client.' });
   await sendEmail({ to: NOTIFY_EMAIL, subject: 'New response', text: 'a\nb' }, { RESEND_API_KEY: 'k', SURVEY_FROM_EMAIL: 'Me <me@mail.nrnszn.com>' });
-  assert.equal(sent[1].body.from, 'Me <me@mail.nrnszn.com>'); assert.equal(sent[1].body.text, 'a\nb'); assert.ok(!('html' in sent[1].body));
+  assert.equal(sent[1].body.from, 'Me <me@mail.nrnszn.com>'); assert.equal(sent[1].body.text, 'a\nb');
+  assert.equal(sent[1].body.html, ownerAlertHtml('New response', 'a\nb'), 'a text-only alert is sent in the branded card, its text beside it');
+});
+test('an alert to you keeps its words in the branded card: label rows, paragraphs, links, everything escaped', () => {
+  const { subject, text } = buildNotifySubmission(['', 'Show <1>', '5', 'Loved it & more', '', 'First', 'IG', 'A', 'Yes', 'Jo', 'jo@x.co', 'Yes'], 'added');
+  const html = ownerAlertHtml(subject, text);
+  assert.match(html, /bgcolor="#14121B"/); assert.match(html, /NuRenaissance · for you/i);
+  assert.match(html, />Feedback<\/td><td[^>]*>Loved it &amp; more</); assert.match(html, /Show &lt;1&gt;/); assert.ok(!html.includes('<1>'));
+  const r = ownerAlertHtml('Recap sent', 'Sent the recap (https://youtu.be/abc) to 3.\n\nVideo: https://www.youtube.com/watch?v=a&b=1.');
+  assert.match(r, /<a href="https:\/\/youtu.be\/abc"/); assert.match(r, /<a href="https:\/\/www.youtube.com\/watch\?v=a&amp;b=1"/);
+  assert.ok(!/javascript:/i.test(ownerAlertHtml('x', 'Link: javascript:alert(1)').replace(/>[^<]*</g, '><')));
+});
+test('Cloudflare first: the same message goes through Cloudflare Email Sending when it is set up, Resend only if it refuses', async () => {
+  const cf = { CF_EMAIL_TOKEN: 'cft', CF_ACCOUNT_ID: 'acc' };
+  await sendEmail({ to: 'jo@example.com', subject: 'Thanks', html: '<p>x</p>', text: 'x' }, cf);
+  assert.equal(sent.length, 1); assert.equal(sent[0].url, 'https://api.cloudflare.com/client/v4/accounts/acc/email/sending/send');
+  assert.equal(sent[0].headers.authorization, 'Bearer cft');
+  assert.deepEqual(sent[0].body, { from: { address: 'survey@nrnszn.com', name: 'NuRenaissance' }, to: ['jo@example.com'], subject: 'Thanks', html: '<p>x</p>', text: 'x', reply_to: NOTIFY_EMAIL });
+  resendStatus = 500; await assert.rejects(sendEmail({ to: 'a@b.co', subject: 's', text: 't' }, cf), /Cloudflare answered 500/);
+  sent = []; let n = 0;
+  globalThis.fetch = async (url, init) => { sent.push({ url: String(url), body: JSON.parse(init.body) }); return new Response('{}', { status: n++ === 0 ? 503 : 200 }); };
+  await sendEmail({ to: 'a@b.co', subject: 's', text: 't' }, { ...cf, RESEND_API_KEY: 'k' });
+  assert.deepEqual(sent.map((m) => m.url), ['https://api.cloudflare.com/client/v4/accounts/acc/email/sending/send', 'https://api.resend.com/emails']);
 });
 test('Resend: no key or a refusal is an error (so the caller can fall back), never silent', async () => {
   await assert.rejects(sendEmail({ to: 'a@b.co', subject: 's', text: 't' }, {}), /RESEND_API_KEY is not set/);

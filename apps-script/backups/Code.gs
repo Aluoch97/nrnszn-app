@@ -77,9 +77,9 @@ function finish_(report, failed, more) {
   else rootFolder_().createFile('backup-log.txt', line, MimeType.PLAIN_TEXT);
   Logger.log(line);
   if (failed.length) {
-    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Weekly backup: something needs a look',
-      'The weekly backup into your Drive folder "' + FOLDER + '" had a problem:\n\n- ' + failed.join('\n- ') +
-      '\n\nEverything else was saved. What to do: docs/weekly-backups.md, "If a backup fails".');
+    var text = 'The weekly backup into your Drive folder "' + FOLDER + '" had a problem:\n\n- ' + failed.join('\n- ') +
+      '\n\nEverything else was saved. What to do: docs/weekly-backups.md, "If a backup fails".';
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Weekly backup: something needs a look', text, { htmlBody: alertHtml_('Weekly backup: something needs a look', text) });
   }
 }
 
@@ -161,4 +161,20 @@ function rootFolder_() {
 function sub_(parent, name) {
   var it = parent.getFoldersByName(name);
   return it.hasNext() ? it.next() : parent.createFolder(name);
+}
+
+// Dec 19, 2026 (Nick: every e-mail branded, not bare): the failure alert in the NuRenaissance card (dark header, gold name),
+// the same words as the plain text beside it.
+function alertHtml_(title, text) {
+  var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  var body = String(text).split(/\n{2,}/).map(function (p) {
+    return '<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#3d3450;">' + esc(p).replace(/\n/g, '<br>') + '</p>';
+  }).join('');
+  return '<!doctype html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light only"></head>' +
+    '<body style="margin:0;padding:0;background:#f3f0f8;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f3f0f8;"><tr><td align="center" style="padding:32px 16px;">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e4dcef;">' +
+    '<tr><td align="center" style="background:#140f1f;padding:24px 24px 18px;"><img src="https://www.nrnszn.com/email/mascot.png" width="60" height="60" alt="" style="display:block;margin:0 auto;border:0;width:60px;height:60px;">' +
+    '<div style="font-family:Georgia,\'Times New Roman\',serif;font-size:24px;font-weight:bold;color:#f5c542;padding-top:6px;">NuRenaissance Media</div></td></tr>' +
+    '<tr><td style="padding:30px 30px 18px;font-family:Arial,Helvetica,sans-serif;color:#1d1528;"><h1 style="margin:0 0 14px;font-size:23px;line-height:1.25;color:#1d1528;">' + esc(title) + '</h1>' + body + '</td></tr>' +
+    '</table></td></tr></table></body></html>';
 }

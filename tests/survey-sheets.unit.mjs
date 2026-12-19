@@ -78,7 +78,7 @@ function fakeGoogle(seed) {
   const put = (t, row, col, v) => { t.rows[row - 1] = t.rows[row - 1] || []; for (let i = t.rows[row - 1].length; i < col - 1; i++) t.rows[row - 1][i] = ''; t.rows[row - 1][col - 1] = v; };
   globalThis.fetch = async (url, init = {}) => {
     const u = new URL(String(url));
-    if (u.hostname === 'api.resend.com') { const b = JSON.parse(init.body); mails.push({ to: b.to[0], subject: b.subject, ...(b.html ? { html: b.html } : { text: b.text }) }); return json({ id: 'x' }); }
+    if (u.hostname === 'api.resend.com') { const b = JSON.parse(init.body); mails.push({ to: b.to[0], subject: b.subject, ...(b.text && b.text !== 'Please view this email in an HTML-compatible client.' ? { text: b.text } : { html: b.html }) }); return json({ id: 'x' }); }
     if (u.href === 'https://oauth2.googleapis.com/token') return json({ access_token: 'tok', expires_in: 3600 });
     const m = /^\/v4\/spreadsheets\/([^/:]+)(.*)$/.exec(u.pathname); if (!m) throw new Error('unexpected fetch ' + u);
     const rest = decodeURIComponent(m[2]), body = init.body ? JSON.parse(init.body) : null; requests.push({ method: init.method || 'GET', rest, query: Object.fromEntries(u.searchParams), body });

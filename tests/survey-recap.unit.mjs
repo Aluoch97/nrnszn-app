@@ -88,7 +88,7 @@ function fakeWorld(sc) {
       if (behaviour.resend === 'refuse') return new Response('no', { status: 429 });
       const b = JSON.parse(init.body);
       if (u.pathname === '/emails/batch') { requests.push('batch ' + b.length); b.forEach((m) => mailsNew.push({ to: m.to[0], subject: m.subject, html: m.html })); return json({ data: b.map(() => ({ id: 'x' })) }); }
-      requests.push('single'); mailsNew.push({ to: b.to[0], subject: b.subject, ...(b.html ? { html: b.html } : { text: b.text }) }); return json({ id: 'x' });
+      requests.push('single'); mailsNew.push({ to: b.to[0], subject: b.subject, ...(b.text && b.text !== 'Please view this email in an HTML-compatible client.' ? { text: b.text } : { html: b.html }) }); return json({ id: 'x' });
     }
     if (u.hostname === 'www.googleapis.com') {
       if (u.pathname.endsWith('/search')) return json(sc2.search === 'none' ? { items: [] } : sc2.search === 'error' ? { error: { code: 403 } } : { items: [{ id: { videoId: sc2.video.id }, snippet: { publishedAt: sc2.video.publishedAt } }] });
