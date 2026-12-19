@@ -26,6 +26,11 @@ test('Services: sign up with the ticks; the answer and the errors show', async (
   const box = page.locator('#updates');
   await box.scrollIntoViewIfNeeded();
   await expect(box).toBeVisible();
+  await expect(box.getByRole('heading', { name: 'Join the NuCommunity' })).toBeVisible();
+  await expect(box.locator('#ml-email')).toBeHidden();   // the form opens from the button
+  await box.getByRole('button', { name: 'Join the NuCommunity' }).click();
+  await expect(box.locator('#ml-email')).toBeFocused();
+  await expect(box.locator('[data-ml-open]')).toBeHidden();
   await expect(box.locator('input[value=services]')).toBeChecked();
   for (const id of ['luoh', 'directory', 'soul']) await expect(box.locator(`input[value=${id}]`)).not.toBeChecked();
   await box.locator('#ml-email').fill('not-an-email');
