@@ -199,7 +199,6 @@ import Site from '../layouts/Site.astro';
             <button type="button" class="btn small" id="sb-tab-surveys" aria-pressed="false">Survey subscribers</button>
             <button type="button" class="btn small" id="sb-tab-certified" aria-pressed="false">Certified submissions</button>
             <button type="button" class="btn small" id="sb-tab-directory" aria-pressed="false">NuDirectory subscribers</button>
-            <button type="button" class="btn small" id="sb-tab-soul" aria-pressed="false">Soul Tribe (Soul Vault)</button>
           </div>
           <label for="sb-search" class="inline">Search this list</label>
           <input id="sb-search" type="text" maxlength="80" autocomplete="off" placeholder="Name, email, city…" />
@@ -226,7 +225,7 @@ import Site from '../layouts/Site.astro';
             <ul class="rows" id="nw-issues"></ul>
           </details>
           <ul class="rows" id="sb-list"></ul>
-          <p class="hint">To star, archive or delete a Certified submission use Certified &rarr; Admin &rarr; Settings &rarr; Fans. To edit or delete a Soul Tribe fan use Soul Vault &rarr; Settings &rarr; Soul Tribe fan list.</p>
+          <p class="hint">To star, archive or delete a Certified submission use Certified &rarr; Admin &rarr; Settings &rarr; Fans. Soul Vault&rsquo;s fan list stays in Soul Vault (Settings &rarr; Soul Tribe fan list).</p>
         </div>
       </details>
       <details class="folder" data-folder="analytics">
@@ -719,19 +718,19 @@ import Site from '../layouts/Site.astro';
   type MailRow = { email: string; name: string; lists: string[]; active: boolean; since: string; left: string; waiting?: string[] };
   const ML_LABEL: Record<string, string> = { services: 'NuRenaissance Media', directory: 'NuDirectory', soul: 'Nicólas Soul' };
   const ML_WAIT: Record<string, string> = { directory: 'Monday Roundup', soul: 'Soul Tribe' };
-  let subsData: any = null, subsTab: 'mailing' | 'surveys' | 'certified' | 'directory' | 'soul' = 'mailing';
+  let subsData: any = null, subsTab: 'mailing' | 'surveys' | 'certified' | 'directory' = 'mailing';
   const day = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
   function drawSubs() {
     const ul = $('sb-list'), msg = $('sb-msg'), q = fld('sb-search').value.trim().toLowerCase(); ul.textContent = '';
-    for (const t of ['mailing', 'surveys', 'certified', 'directory', 'soul']) $('sb-tab-' + t).setAttribute('aria-pressed', String(subsTab === t));
+    for (const t of ['mailing', 'surveys', 'certified', 'directory']) $('sb-tab-' + t).setAttribute('aria-pressed', String(subsTab === t));
     const mailOk = subsTab === 'mailing' && subsData && subsData.mailing && subsData.mailing.ok;
     $('sb-csv').hidden = !mailOk; $('nw-box').hidden = !mailOk;
     $('sb-sync').hidden = !(mailOk && subsData.mailing.counts.waiting > 0);
     if (!subsData) { msg.textContent = 'Loading…'; return; }
     const part = subsData[subsTab];
-    const sA = subsData.surveys && subsData.surveys.ok ? subsData.surveys.counts.active : 0, cN = subsData.certified && subsData.certified.ok ? subsData.certified.counts.new : 0, dA = subsData.directory && subsData.directory.ok ? subsData.directory.counts.active : 0, tA = subsData.soul && subsData.soul.ok ? subsData.soul.counts.active : 0;
+    const sA = subsData.surveys && subsData.surveys.ok ? subsData.surveys.counts.active : 0, cN = subsData.certified && subsData.certified.ok ? subsData.certified.counts.new : 0, dA = subsData.directory && subsData.directory.ok ? subsData.directory.counts.active : 0;
     const mA = subsData.mailing && subsData.mailing.ok ? subsData.mailing.counts.active : 0;
-    const badge = $('b-subs'); badge.textContent = `${sA + dA + tA + mA} + ${cN}`; badge.dataset.tone = cN ? 'warn' : 'ok';
+    const badge = $('b-subs'); badge.textContent = `${sA + dA + mA} + ${cN}`; badge.dataset.tone = cN ? 'warn' : 'ok';
     if (!part || !part.ok) { msg.textContent = (part && part.message) || 'Could not load this list.'; return; }
     const hit = (...t: string[]) => !q || t.join(' ').toLowerCase().includes(q);
     if (subsTab === 'mailing') {
@@ -766,17 +765,6 @@ import Site from '../layouts/Site.astro';
         const [nm, tag, note] = [...li.children] as HTMLElement[];
         nm.textContent = r.email; tag.textContent = r.active ? 'Subscribed' : 'Unsubscribed';
         note.textContent = `${r.lists.join(' · ')}${r.since ? ' · since ' + day(r.since) : ''}`;
-        ul.appendChild(li);
-      }
-    } else if (subsTab === 'soul') {
-      const rows = (part.rows as { email: string; name: string; city: string; since: string; subscribed: boolean; source: string }[]).filter((r) => hit(r.name, r.email, r.city));
-      msg.textContent = `${part.counts.active} subscribed, ${part.counts.left} not on the newsletter${q ? ` · ${rows.length} match` : ''}.`;
-      for (const r of rows) {
-        const li = document.createElement('li'); li.className = 'row'; li.dataset.tone = r.subscribed ? 'ok' : 'old';
-        li.innerHTML = '<span class="name"></span><span class="tag"></span><span class="note"></span>';
-        const [nm, tag, note] = [...li.children] as HTMLElement[];
-        nm.textContent = r.name || r.email; tag.textContent = r.subscribed ? 'Subscribed' : 'Not subscribed';
-        note.textContent = `${r.name ? r.email + ' · ' : ''}${[r.city, r.source].filter(Boolean).join(' · ')}${r.since ? ' · since ' + day(r.since) : ''}`;
         ul.appendChild(li);
       }
     } else {
@@ -822,8 +810,8 @@ import Site from '../layouts/Site.astro';
       const res = await api(undefined, '?section=submissions');
       if (res.status === 401) { signedOut('Please sign in again.'); return; }
       const j = await res.json().catch(() => ({}));
-      subsData = j.ok ? j : { surveys: { ok: false, message: j.message || 'Could not load.' }, certified: { ok: false, message: j.message || 'Could not load.' }, directory: { ok: false, message: j.message || 'Could not load.' }, soul: { ok: false, message: j.message || 'Could not load.' }, mailing: { ok: false, message: j.message || 'Could not load.' } };
-    } catch { subsData = { surveys: { ok: false, message: 'Could not reach the site.' }, certified: { ok: false, message: 'Could not reach the site.' }, directory: { ok: false, message: 'Could not reach the site.' }, soul: { ok: false, message: 'Could not reach the site.' }, mailing: { ok: false, message: 'Could not reach the site.' } }; }
+      subsData = j.ok ? j : { surveys: { ok: false, message: j.message || 'Could not load.' }, certified: { ok: false, message: j.message || 'Could not load.' }, directory: { ok: false, message: j.message || 'Could not load.' }, mailing: { ok: false, message: j.message || 'Could not load.' } };
+    } catch { subsData = { surveys: { ok: false, message: 'Could not reach the site.' }, certified: { ok: false, message: 'Could not reach the site.' }, directory: { ok: false, message: 'Could not reach the site.' }, mailing: { ok: false, message: 'Could not reach the site.' } }; }
     drawSubs();
   }
   $('sb-tab-mailing').addEventListener('click', () => { subsTab = 'mailing'; drawSubs(); });
@@ -899,7 +887,6 @@ import Site from '../layouts/Site.astro';
   });
   $('sb-tab-certified').addEventListener('click', () => { subsTab = 'certified'; drawSubs(); });
   $('sb-tab-directory').addEventListener('click', () => { subsTab = 'directory'; drawSubs(); });
-  $('sb-tab-soul').addEventListener('click', () => { subsTab = 'soul'; drawSubs(); });
   $('sb-search').addEventListener('input', drawSubs);
   async function clientPost(body: unknown, errId = 'cl-msg') {
     try {
