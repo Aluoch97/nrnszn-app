@@ -58,3 +58,12 @@ test('the version is baked into the update pop-up script, so an old copy of it k
   const again = run(site({ 'update-banner.js': "var BUILT = '__NRN_BUILD__';" })).info.version; assert.equal(again, info.version, 'still the same version for the same files');
   rmSync(dir, { recursive: true });
 });
+
+test('every page asks for this build\'s own copy of the update script (a 4-hour browser cache cannot hand back an old one)', () => {
+  const page = '<script is:inline src="/update-banner.js" defer></script>';
+  const dir = site({ 'update-banner.js': "var BUILT = '__NRN_BUILD__';", 'index.html': page, 'about/index.html': page }); const { info } = run(dir);
+  for (const f of ['index.html', 'about/index.html']) assert.equal(readFileSync(join(dir, f), 'utf8'), `<script is:inline src="/update-banner.js?v=${info.version}" defer></script>`);
+  const again = run(site({ 'update-banner.js': "var BUILT = '__NRN_BUILD__';", 'index.html': page, 'about/index.html': page })).info.version;
+  assert.equal(again, info.version, 'the fingerprint comes from the pages before the address is changed');
+  rmSync(dir, { recursive: true });
+});

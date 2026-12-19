@@ -192,7 +192,7 @@ import Site from '../layouts/Site.astro';
         </div>
       </details>
       <details class="folder" data-folder="submissions">
-        <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span class="ft"><b>Submissions</b><span>Mailing list, survey and NuDirectory subscribers, Certified artists (read only)</span></span><span class="badge" id="b-subs">…</span></summary>
+        <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span class="ft"><b>Submissions</b><span>Mailing list and newsletter, survey and NuDirectory subscribers, Certified artists</span></span><span class="badge" id="b-subs">…</span></summary>
         <div id="sb-box">
           <div class="sbtabs" role="group" aria-label="Which list">
             <button type="button" class="btn small" id="sb-tab-mailing" aria-pressed="true">Mailing list</button>
@@ -205,11 +205,27 @@ import Site from '../layouts/Site.astro';
           <p id="sb-msg" class="result" role="status" aria-live="polite"></p>
           <div class="actions" id="sb-csv" hidden>
             <label for="sb-csv-list" class="inline">Download</label>
-            <select id="sb-csv-list"><option value="">everyone subscribed</option><option value="services">NuRenaissance Media</option><option value="luoh">luoh</option><option value="directory">NuDirectory</option><option value="soul">Nicólas Soul</option></select>
+            <select id="sb-csv-list"><option value="">everyone subscribed</option><option value="services">NuRenaissance Media</option><option value="directory">NuDirectory</option><option value="soul">Nicólas Soul</option></select>
             <button type="button" class="btn small" id="sb-csv-go">Download CSV</button>
+            <button type="button" class="btn small" id="sb-sync" hidden>Send the waiting ones again</button>
           </div>
+          <details class="news" id="nw-box" hidden>
+            <summary>Send the NuRenaissance newsletter</summary>
+            <p class="hint">Goes to everyone with the NuRenaissance Media tick. NuDirectory sends the Monday Roundup and Soul Vault sends the Soul Tribe newsletter themselves. Every e-mail has the person&rsquo;s own unsubscribe link.</p>
+            <p id="nw-status" class="result" role="status" aria-live="polite"></p>
+            <form id="nw-form" class="nw-form" novalidate>
+              <label for="nw-subject">Subject</label><input id="nw-subject" type="text" maxlength="120" autocomplete="off" required />
+              <label for="nw-heading">Heading <span class="hint">(optional, the subject is used if empty)</span></label><input id="nw-heading" type="text" maxlength="120" autocomplete="off" />
+              <label for="nw-body">Message <span class="hint">(plain text; a blank line starts a new paragraph)</span></label><textarea id="nw-body" rows="8" maxlength="6000" required></textarea>
+              <label for="nw-link">Button link <span class="hint">(optional, starts with https://)</span></label><input id="nw-link" type="url" maxlength="500" autocomplete="off" />
+              <label for="nw-label">Button text <span class="hint">(optional)</span></label><input id="nw-label" type="text" maxlength="40" autocomplete="off" />
+              <p id="nw-error" class="error" role="alert"></p>
+              <div class="actions"><button type="button" class="btn" id="nw-test">Send me a test</button><button type="submit" class="btn primary" id="nw-send">Send to the list</button></div>
+            </form>
+            <ul class="rows" id="nw-issues"></ul>
+          </details>
           <ul class="rows" id="sb-list"></ul>
-          <p class="hint">Read only. To star, archive or delete a Certified submission use Certified &rarr; Admin &rarr; Settings &rarr; Fans. Soul Vault&rsquo;s fan list stays in Soul Vault (Settings &rarr; Soul Tribe fan list).</p>
+          <p class="hint">To star, archive or delete a Certified submission use Certified &rarr; Admin &rarr; Settings &rarr; Fans. Soul Vault&rsquo;s fan list stays in Soul Vault (Settings &rarr; Soul Tribe fan list).</p>
         </div>
       </details>
       <details class="folder" data-folder="analytics">
@@ -699,14 +715,17 @@ import Site from '../layouts/Site.astro';
   // ---- submissions: survey subscribers + Certified artists (read only; src/edge/submissions.js) -----------------------------------
   type SurveyRow = { list: string; email: string; name: string; since: string; active: boolean; status: string; left: string };
   type CertRow = { id: number; at: string; artist: string; contact: string; email: string; phone: string; city: string; genre: string; music: string; instagram: string; about: string; status: string };
-  type MailRow = { email: string; name: string; lists: string[]; active: boolean; since: string; left: string };
-  const ML_LABEL: Record<string, string> = { services: 'NuRenaissance Media', luoh: 'luoh', directory: 'NuDirectory', soul: 'Nicólas Soul' };
+  type MailRow = { email: string; name: string; lists: string[]; active: boolean; since: string; left: string; waiting?: string[] };
+  const ML_LABEL: Record<string, string> = { services: 'NuRenaissance Media', directory: 'NuDirectory', soul: 'Nicólas Soul' };
+  const ML_WAIT: Record<string, string> = { directory: 'Monday Roundup', soul: 'Soul Tribe' };
   let subsData: any = null, subsTab: 'mailing' | 'surveys' | 'certified' | 'directory' = 'mailing';
   const day = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
   function drawSubs() {
     const ul = $('sb-list'), msg = $('sb-msg'), q = fld('sb-search').value.trim().toLowerCase(); ul.textContent = '';
     for (const t of ['mailing', 'surveys', 'certified', 'directory']) $('sb-tab-' + t).setAttribute('aria-pressed', String(subsTab === t));
-    $('sb-csv').hidden = !(subsTab === 'mailing' && subsData && subsData.mailing && subsData.mailing.ok);
+    const mailOk = subsTab === 'mailing' && subsData && subsData.mailing && subsData.mailing.ok;
+    $('sb-csv').hidden = !mailOk; $('nw-box').hidden = !mailOk;
+    $('sb-sync').hidden = !(mailOk && subsData.mailing.counts.waiting > 0);
     if (!subsData) { msg.textContent = 'Loading…'; return; }
     const part = subsData[subsTab];
     const sA = subsData.surveys && subsData.surveys.ok ? subsData.surveys.counts.active : 0, cN = subsData.certified && subsData.certified.ok ? subsData.certified.counts.new : 0, dA = subsData.directory && subsData.directory.ok ? subsData.directory.counts.active : 0;
@@ -717,13 +736,13 @@ import Site from '../layouts/Site.astro';
     if (subsTab === 'mailing') {
       const rows = (part.rows as MailRow[]).filter((r) => hit(r.name, r.email, r.lists.map((l) => ML_LABEL[l] || l).join(' ')));
       const c = part.counts;
-      msg.textContent = `${c.active} subscribed (NuRenaissance Media ${c.services}, luoh ${c.luoh}, NuDirectory ${c.directory}, Nicólas Soul ${c.soul}), ${c.left} left${q ? ` · ${rows.length} match` : ''}.`;
+      msg.textContent = `${c.active} subscribed (NuRenaissance Media ${c.services}, NuDirectory ${c.directory}, Nicólas Soul ${c.soul}), ${c.left} left${c.waiting ? ` · ${c.waiting} still waiting to be passed on` : ''}${q ? ` · ${rows.length} match` : ''}.`;
       for (const r of rows) {
         const li = document.createElement('li'); li.className = 'row'; li.dataset.tone = r.active ? 'ok' : 'old';
         li.innerHTML = '<span class="name"></span><span class="tag"></span><span class="note"></span>';
         const [nm, tag, note] = [...li.children] as HTMLElement[];
         nm.textContent = r.name || r.email; tag.textContent = r.active ? 'Subscribed' : 'Left';
-        note.textContent = `${r.name ? r.email + ' · ' : ''}${r.active ? r.lists.map((l) => ML_LABEL[l] || l).join(', ') : 'no lists'} · since ${day(r.since)}${!r.active && r.left ? ' · left ' + day(r.left) : ''}`;
+        note.textContent = `${r.name ? r.email + ' · ' : ''}${r.active ? r.lists.map((l) => ML_LABEL[l] || l).join(', ') : 'no lists'} · since ${day(r.since)}${!r.active && r.left ? ' · left ' + day(r.left) : ''}${r.waiting && r.waiting.length ? ' · not passed to the ' + r.waiting.map((w) => ML_WAIT[w] || w).join(' or ') + ' yet' : ''}`;
         ul.appendChild(li);
       }
     } else if (subsTab === 'surveys') {
@@ -806,6 +825,65 @@ import Site from '../layouts/Site.astro';
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
     a.download = `mailing-list-${which || 'everyone'}-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+  $('sb-sync').addEventListener('click', async () => {
+    const b = $('sb-sync') as HTMLButtonElement; b.disabled = true; $('sb-msg').textContent = 'Passing them on…';
+    try {
+      const res = await api({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'mailing-sync' }) });
+      const j = await res.json().catch(() => ({}));
+      await loadSubs();
+      $('sb-msg').textContent = j.ok ? `Passed on ${j.done} of ${j.tried}.${j.left ? ` ${j.left} still waiting (NuDirectory or Soul Vault did not answer); try again later.` : ''}` : (j.message || 'That did not work.');
+    } catch { $('sb-msg').textContent = 'Could not reach the site.'; }
+    b.disabled = false;
+  });
+  // ---- the NuRenaissance newsletter (src/edge/mailing-news.js) ----
+  let newsLoaded = false;
+  async function loadNews() {
+    const st = $('nw-status'), ul = $('nw-issues');
+    try {
+      const j = await (await api(undefined, '?section=news')).json().catch(() => ({}));
+      if (!j.ok) { st.textContent = j.message || 'Could not load.'; return; }
+      newsLoaded = true;
+      st.textContent = `${j.people} ${j.people === 1 ? 'person gets' : 'people get'} it. ${j.today} more can go out today (Resend's free plan, shared with NuDirectory and Soul Vault; at most ${j.perDay} a day here).${j.resend ? '' : ' Sending needs the Resend key (RESEND_API_KEY).'}`;
+      ul.textContent = '';
+      for (const i of j.issues) {
+        const li = document.createElement('li'); li.className = 'row'; li.dataset.tone = i.left ? 'old' : 'ok';
+        li.innerHTML = '<span class="name"></span><span class="tag"></span><span class="note"></span>';
+        const [nm, tag, note] = [...li.children] as HTMLElement[];
+        nm.textContent = i.subject; tag.textContent = i.left ? `${i.left} to go` : 'Sent';
+        note.textContent = `${day(i.at)} · sent to ${i.sent}`;
+        if (i.left) {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.textContent = 'Send the rest';
+          b.addEventListener('click', () => newsGo({ action: 'news-send', id: i.id }, b)); li.appendChild(b);
+        }
+        ul.appendChild(li);
+      }
+    } catch { st.textContent = 'Could not reach the site.'; }
+  }
+  const newsInput = () => ({ subject: fld('nw-subject').value, heading: fld('nw-heading').value, body: (fld('nw-body') as unknown as HTMLTextAreaElement).value, link: fld('nw-link').value, linkLabel: fld('nw-label').value });
+  async function newsGo(body: Record<string, unknown>, btn: HTMLButtonElement) {
+    const err = $('nw-error'); err.textContent = ''; btn.disabled = true;
+    try {
+      const res = await api({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await res.json().catch(() => ({}));
+      if (!j.ok) err.textContent = j.message || 'That did not work.';
+      else if (body.action === 'news-test') $('nw-status').textContent = `Test sent to ${j.sentTo}.`;
+      else {
+        if (body.news) (document.getElementById('nw-form') as HTMLFormElement).reset();
+        await loadNews();
+        $('nw-status').textContent = `Sent to ${j.sent}.${j.left ? ` ${j.left} still to go: today's limit was reached, so tap "Send the rest" tomorrow.` : ' Everyone on the list has it.'}`;
+      }
+    } catch { err.textContent = 'Could not reach the site.'; }
+    btn.disabled = false;
+  }
+  $('nw-box').addEventListener('toggle', () => { if ((($('nw-box') as HTMLDetailsElement).open) && !newsLoaded) loadNews(); });
+  $('nw-test').addEventListener('click', () => newsGo({ action: 'news-test', news: newsInput() }, $('nw-test') as HTMLButtonElement));
+  $('nw-form').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const n = newsInput();
+    if (!n.subject.trim() || !n.body.trim()) { $('nw-error').textContent = 'Write a subject and a message first.'; return; }
+    if (!confirm(`Send "${n.subject.trim()}" to everyone on the NuRenaissance Media list now?`)) return;
+    newsGo({ action: 'news-send', news: n }, $('nw-send') as HTMLButtonElement);
   });
   $('sb-tab-certified').addEventListener('click', () => { subsTab = 'certified'; drawSubs(); });
   $('sb-tab-directory').addEventListener('click', () => { subsTab = 'directory'; drawSubs(); });
@@ -1207,6 +1285,10 @@ import Site from '../layouts/Site.astro';
   .admin .hint { font-weight: 400; color: #b9b0cf; font-size: 14px; }
   .admin input[type='text'], .admin input[type='url'], .admin input[type='date'], .admin textarea, .admin select { min-height: 48px; padding: 8px var(--space-3); font: inherit; font-size: 16px; color: #fff; background: #211b30; border: 1px solid #5a4c78; border-radius: var(--radius-sm); width: 100%; box-sizing: border-box; }
   .admin textarea { min-height: 96px; resize: vertical; }
+  .admin details.news { margin: var(--space-3) 0; padding: var(--space-3); border: 1px solid #3a3050; border-radius: var(--radius-sm); background: #17121f; }
+  .admin details.news[hidden] { display: none; }
+  .admin details.news > summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+  .admin .nw-form { display: grid; gap: var(--space-2); min-width: 0; }
   .admin input[type='file'] { color: #e6e0f2; font-size: 16px; }
   .admin #ev-preview { max-width: 240px; width: 100%; height: auto; border-radius: var(--radius-sm); border: 1px solid #2e2640; }
   .admin label.check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; font-weight: 600; }

@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test';
 
 const LISTS = [
-  { id: 'services', label: 'NuRenaissance Media', what: 'x' }, { id: 'luoh', label: 'luoh', what: 'x' },
+  { id: 'services', label: 'NuRenaissance Media', what: 'x' },
   { id: 'directory', label: 'NuDirectory', what: 'x' }, { id: 'soul', label: 'Nicólas Soul', what: 'x' },
 ];
 
@@ -32,7 +32,8 @@ test('Home: sign up with the ticks; the answer and the errors show', async ({ pa
   await expect(box.locator('#ml-email')).toBeFocused();
   await expect(box.locator('[data-ml-open]')).toBeHidden();
   await expect(box.locator('input[value=services]')).toBeChecked();
-  for (const id of ['luoh', 'directory', 'soul']) await expect(box.locator(`input[value=${id}]`)).not.toBeChecked();
+  await expect(box.locator('input[value=luoh]')).toHaveCount(0);   // the luoh tick was removed (Dec 19, 2026, Nick)
+  for (const id of ['directory', 'soul']) await expect(box.locator(`input[value=${id}]`)).not.toBeChecked();
   await box.locator('#ml-email').fill('not-an-email');
   await box.getByRole('button', { name: 'Sign me up' }).click();
   await expect(box.locator('[data-ml-msg]')).toContainText('check your e-mail');
@@ -40,12 +41,16 @@ test('Home: sign up with the ticks; the answer and the errors show', async ({ pa
   await box.locator('input[value=services]').uncheck();
   await box.getByRole('button', { name: 'Sign me up' }).click();
   await expect(box.locator('[data-ml-msg]')).toContainText('Tick at least one');
-  await box.getByText('luoh', { exact: true }).click();
+  await box.getByText('NuDirectory', { exact: true }).click();
   await box.getByText('Nicólas Soul', { exact: true }).click();
+  await expect(box.locator('[data-ml-nameopt]')).toHaveText('(needed for the Soul Tribe)');
+  await box.getByRole('button', { name: 'Sign me up' }).click();
+  await expect(box.locator('[data-ml-msg]')).toContainText('first name');
+  await expect(box.locator('#ml-name')).toBeFocused();
   await box.locator('#ml-name').fill('Ada');
   await box.getByRole('button', { name: 'Sign me up' }).click();
   await expect(box.locator('[data-ml-msg]')).toContainText('we sent a confirmation e-mail to fan@example.com');
-  expect(posts).toEqual([{ action: 'signup', email: 'fan@example.com', name: 'Ada', lists: ['luoh', 'soul'], website: '' }]);
+  expect(posts).toEqual([{ action: 'signup', email: 'fan@example.com', name: 'Ada', lists: ['directory', 'soul'], website: '' }]);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(overflow).toBe(false);
 });
@@ -56,24 +61,28 @@ test('/mailing-list: the confirm link adds you, then you can change or stop', as
   await page.route('**/api/mailing', async (r) => {
     const b = r.request().postDataJSON(); posts.push(b);
     const reply = (o: unknown) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
-    if (b.action === 'confirm') return reply({ ok: true, email: 'fan@example.com', lists: ['services', 'soul'], manage: 'https://www.nrnszn.com/mailing-list?a=prefs&e=fan%40example.com&t=TOKEN' });
-    if (b.action === 'set') return reply({ ok: true, email: 'fan@example.com', lists: b.lists });
+    if (b.action === 'confirm') return reply({ ok: true, email: 'fan@example.com', lists: ['services', 'soul'], handed: { soul: true }, manage: 'https://www.nrnszn.com/mailing-list?a=prefs&e=fan%40example.com&t=TOKEN' });
+    if (b.action === 'set') return reply({ ok: true, email: 'fan@example.com', lists: [...new Set([...b.lists, 'soul'])], soulLocked: true, handed: b.lists.includes('directory') ? { directory: false } : {} });
     return reply({ ok: false, message: 'This link is not valid.' });
   });
   await page.goto('/mailing-list/?a=confirm&e=fan%40example.com&l=services.soul&x=9999999999&t=SIG');
   await expect(page.locator('#mlp-msg')).toContainText('You are on the list');
   await expect(page.locator('#mlp-email')).toHaveText('fan@example.com');
   await expect(page.locator('input[value=soul]')).toBeChecked();
-  await expect(page.locator('input[value=luoh]')).not.toBeChecked();
+  await expect(page.locator('input[value=soul]')).toBeDisabled();   // in the Soul Tribe now: Soul Vault's own e-mails carry its unsubscribe
+  await expect(page.locator('#mlp-soul-note')).toBeVisible();
+  await expect(page.locator('input[value=directory]')).not.toBeChecked();
   expect(page.url()).toContain('a=prefs');
   expect(posts[0]).toEqual({ action: 'confirm', e: 'fan@example.com', l: 'services.soul', n: '', x: '9999999999', t: 'SIG' });
-  await page.locator('input[value=luoh]').check();
+  await page.locator('input[value=directory]').check();
   await page.getByRole('button', { name: 'Save my choices' }).click();
   await expect(page.locator('#mlp-msg')).toContainText('Saved');
-  expect(posts[1]).toEqual({ action: 'set', e: 'fan@example.com', t: 'TOKEN', lists: ['services', 'luoh', 'soul'] });
+  await expect(page.locator('#mlp-msg')).toContainText('could not reach NuDirectory just now');
+  expect(posts[1]).toEqual({ action: 'set', e: 'fan@example.com', t: 'TOKEN', lists: ['services', 'directory', 'soul'] });
   await page.getByRole('button', { name: 'Stop all e-mails' }).click();
-  await expect(page.locator('#mlp-msg')).toContainText('You will not get any more e-mails');
-  await expect(page.locator('input[name=lists]:checked')).toHaveCount(0);
+  await expect(page.locator('#mlp-msg')).toContainText('Our newsletter and the Monday Roundup are stopped');
+  await expect(page.locator('input[name=lists]:checked')).toHaveCount(1);
+  await expect(page.locator('input[value=soul]')).toBeChecked();
 });
 
 test('/mailing-list: no link points to the sign-up form; a bad link says so', async ({ page }, info) => {
