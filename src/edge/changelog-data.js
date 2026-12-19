@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.107 · Dec 19, 2026",
+  "intro": [],
+  "items": [
+   "\"A new version is ready. Tap to update\" now goes away after you tap it. The update message could load an old saved copy of itself and show up again; it now always fetches a fresh copy."
+  ]
+ },
+ {
   "title": "3.106 · Dec 19, 2026",
   "intro": [],
   "items": [

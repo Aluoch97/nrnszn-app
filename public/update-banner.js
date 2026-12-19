@@ -19,7 +19,11 @@
     var steps = [];
     try { if ('serviceWorker' in navigator) steps.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.update(); })); })); } catch (e) {}
     try { if ('caches' in window) steps.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })); } catch (e) {}
-    Promise.all(steps).catch(function () {}).then(function () {
+    // This script has its own build number baked in. If the browser (or the host) kept an old copy of THIS file, the page would load it again after the reload,
+    // still think it is old, and show the bar again. So ask the network for fresh copies of the page and of this script first ('reload' replaces the kept copy).
+    steps.push(fetch('/update-banner.js', { cache: 'reload' }));
+    steps.push(fetch(location.pathname, { cache: 'reload' }));
+    Promise.all(steps.map(function (s) { return Promise.resolve(s).catch(function () {}); })).then(function () {
       try { var u = new URL(location.href); u.searchParams.set('r', String(Date.now())); location.replace(u.toString()); } catch (e) { location.reload(); }
     });
   }
