@@ -1,0 +1,33 @@
+name: Daily site rebuild
+
+# Every morning, rebuilds nrnszn.com on Cloudflare Pages so the pre-built pages pick up anything new (the Home page's
+# latest videos are read at build time, and refreshed in the browser on every visit). This replaces the old Apps Script
+# timer "publishSite" in the NuRenaissance Site sheet (step 2 of moving off Apps Script).
+# Needs the GitHub secret CF_DEPLOY_HOOK_URL: the deploy hook from Cloudflare > Workers & Pages > nrnszn-app > Settings >
+# Builds > Deploy hooks (the same address the Apps Script keeps as DEPLOY_HOOK_URL). Until it is set, the run does nothing.
+# Run it by hand any time from the Actions tab ("Run workflow"). GitHub may start scheduled runs a few minutes late.
+on:
+  schedule:
+    - cron: '13 12 * * *' # about 6 AM Nashville in winter, 7 AM in summer (GitHub uses UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask Cloudflare to rebuild the site
+        env:
+          CF_DEPLOY_HOOK_URL: ${{ secrets.CF_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$CF_DEPLOY_HOOK_URL" ]; then echo "CF_DEPLOY_HOOK_URL is not set yet, so no rebuild runs. Nothing to do."; exit 0; fi
+          case "$CF_DEPLOY_HOOK_URL" in
+            https://api.cloudflare.com/*) ;;
+            *) echo "CF_DEPLOY_HOOK_URL must be a Cloudflare deploy hook (https://api.cloudflare.com/...)."; exit 1 ;;
+          esac
+          code=$(curl -sS -o response.json -w '%{http_code}' -X POST "$CF_DEPLOY_HOOK_URL")
+          if [ "$code" -ge 300 ]; then echo "Cloudflare answered $code"; exit 1; fi
+          echo "Rebuild started (Cloudflare answered $code). The site is live again in about a minute."
