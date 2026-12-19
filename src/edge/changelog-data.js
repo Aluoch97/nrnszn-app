@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.104 · Dec 19, 2026",
+  "intro": [
+   "New mailing list: at the bottom of Services you can sign up for e-mails from NuRenaissance Media, and tick luoh, NuDirectory and Nicólas Soul updates too. We send a confirmation e-mail first, and every e-mail lets you change your lists or stop. The privacy policy says what is kept."
+  ],
+  "items": []
+ },
+ {
   "title": "3.103 · Dec 17, 2026",
   "intro": [
    "The NuDirectory app has its new logo on the Apps page and in Your account."

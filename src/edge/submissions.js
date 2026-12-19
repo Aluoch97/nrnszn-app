@@ -11,6 +11,7 @@
 import { parseServiceAccount, getAccessToken, SHEETS_SCOPE } from './google.js';
 import { SURVEYS_SHEET_ID, TABS } from './survey-sheets.js';
 import { directoryFn } from './directory-url.js';
+import { mailingList } from './mailing.js';
 
 export const CERTIFIED_WIDGET = 'https://certified-backend.nurrenaissance.workers.dev/functions/v1/widget';
 export const DIRECTORY_FN = directoryFn({}, 'nu-subscribers');   // NuDirectory's Cloudflare backend; DIRECTORY_URL can change it
@@ -112,6 +113,7 @@ export async function directorySubscribers(env, fetchImpl = fetch) {
 }
 
 export async function allSubmissions(env, now = Date.now(), fetchImpl = fetch) {
-  const [surveys, certified, directory] = await Promise.all([surveySubscribers(env, now, fetchImpl), certifiedSubmissions(env, fetchImpl), directorySubscribers(env, fetchImpl)]);
-  return { ok: true, surveys, certified, directory };
+  const mail = mailingList(env).catch((e) => { console.error('mailing list', e); return { ok: false, message: 'The mailing list could not be read. Try again in a minute.' }; });
+  const [surveys, certified, directory, mailing] = await Promise.all([surveySubscribers(env, now, fetchImpl), certifiedSubmissions(env, fetchImpl), directorySubscribers(env, fetchImpl), mail]);
+  return { ok: true, surveys, certified, directory, mailing };
 }

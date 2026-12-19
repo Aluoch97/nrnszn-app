@@ -56,6 +56,7 @@ async function fakeApi(page: Page, opts: { mode?: Mode; backupLast?: boolean } =
     if (path === '/api/survey-recap') return route.fulfill(json({ status: 'ok', mode: 'edge' }));
     if (path === '/api/payment') return route.fulfill(json({ status: 'ok', mode: 'sheet' }));
     if (path === '/api/service-click') return route.fulfill(json({ status: 'ok', mode: 'sheet' }));
+    if (path === '/api/mailing') return route.fulfill(json({ ok: true, on: true, lists: [] }));
     if (path === '/api/service-lead') return route.fulfill(json({ status: 'ok', mode: 'apps-script' }));
     if (path === '/api/backup') return route.fulfill(json(opts.backupLast ? { status: 'ok', mode: 'r2', last: { at: new Date().toISOString(), kept: 3 } } : { status: 'ok', mode: 'not-set-up' }));
     return route.fulfill({ status: 404, body: '' });
@@ -102,9 +103,9 @@ test('the settings: twelve folders in four groups, honest counts, the setup chec
   const state = await fakeApi(page);
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
   await page.goto('/admin/');
-  await expect(page.locator('#banner')).toContainText('3 of 12 need attention', { timeout: 10000 });
+  await expect(page.locator('#banner')).toContainText('3 of 13 need attention', { timeout: 10000 });
   await expect(page.locator('#banner')).toContainText('Services, Service requests, Nightly sheet backup');
-  await expect.poll(async () => page.locator('#n-ok, #n-old, #n-todo').allTextContents()).toEqual(['9', '2', '1']);   // new, old fallback, to do
+  await expect.poll(async () => page.locator('#n-ok, #n-old, #n-todo').allTextContents()).toEqual(['10', '2', '1']);   // new, old fallback, to do
   expect(await page.locator('details.folder').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.folder))).toEqual(['events', 'videos', 'push', 'clients', 'submissions', 'analytics', 'send', 'feeds', 'keep', 'setup', 'account', 'whatsnew']);   // in the order of their groups
   // laid out like Soul Vault's Settings: coloured groups, one hero folder, an icon tile on every folder
   expect(await page.locator('.grp > h2').allTextContents()).toEqual(['Create & send', 'Visitors & activity', 'Health & data', 'Account']);
@@ -245,6 +246,8 @@ test('submissions: two read-only lists (survey subscribers, Certified artists), 
     const url = new URL(route.request().url());
     if (route.request().method() === 'GET' && url.searchParams.get('section') === 'submissions') {
       return route.fulfill(json({ ok: true,
+        mailing: { ok: true, counts: { active: 1, left: 0, services: 1, luoh: 1, directory: 0, soul: 0 }, lists: [], rows: [
+          { email: 'ml@example.com', name: 'Mo <b>X</b>', lists: ['services', 'luoh'], active: true, since: '2026-12-19T10:00:00Z', left: '' }] },
         surveys: { ok: true, counts: { active: 1, left: 1 }, rows: [
           { list: 'Certified Lounge survey', email: 'jo@example.com', name: 'Jo <b>Fan</b>', since: '2026-11-02 10:00', active: true, status: 'Subscribed', left: '' },
           { list: 'Service survey', email: 'ann@example.com', name: 'Ann', since: '2026-10-01 09:00', active: false, status: 'Unsubscribed', left: '2026-11-01' }] },
@@ -258,6 +261,12 @@ test('submissions: two read-only lists (survey subscribers, Certified artists), 
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
   await page.goto('/admin/');
   await page.locator('details[data-folder="submissions"]').evaluate((d) => { (d as HTMLDetailsElement).open = true; });   // not a click: the folder may already be open
+  await expect(page.locator('#sb-tab-mailing')).toHaveAttribute('aria-pressed', 'true');   // the mailing list is the first tab
+  await expect(page.locator('#sb-list .row')).toHaveCount(1, { timeout: 15000 });
+  await expect(page.locator('#sb-list .row .name')).toHaveText('Mo <b>X</b>');   // text, not HTML
+  await expect(page.locator('#sb-list')).toContainText('ml@example.com');
+  expect(await page.locator('#sb-list b, #sb-list i').count()).toBe(0);
+  await page.click('#sb-tab-surveys');
   await expect(page.locator('#sb-msg')).toContainText('1 subscribed, 1 unsubscribed', { timeout: 15000 });
   await expect(page.locator('#sb-list .row')).toHaveCount(2);
   await expect(page.locator('#sb-list .row').first().locator('.name')).toHaveText('Jo <b>Fan</b>');   // text, not HTML

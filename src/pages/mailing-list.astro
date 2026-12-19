@@ -1,0 +1,101 @@
+---
+// /mailing-list (Dec 19, 2026, Nick): where the mailing-list e-mail links land (src/edge/mailing.js).
+//   ?a=confirm&e&l&n&x&t   the confirm link from the sign-up e-mail: the script posts it to /api/mailing and the person is added.
+//   ?a=prefs&e&t           the manage link: the four ticks, Save, and "Stop all e-mails".
+// The page itself does nothing until its script runs, so a mail scanner that opens a link confirms nothing. Not indexed, not in the sitemap.
+// The sign-up form lives on Services (#updates); without a link this page just points there.
+import Site from '../layouts/Site.astro';
+import { LISTS } from '../edge/mailing.js';
+---
+<Site title="Your e-mails | NuRenaissance" description="Confirm or change which NuRenaissance Media e-mails you get." noindex={true}>
+  <article class="mlp">
+    <h1 id="mlp-title">Your e-mails</h1>
+    <p id="mlp-msg" class="mlp-lead" role="status" aria-live="polite">Loading…</p>
+
+    <section id="mlp-none" class="mlp-card" hidden>
+      <p>To join our mailing list, use the sign-up form on the Services page.</p>
+      <a class="mlp-btn" href="/services#updates">Go to the sign-up form</a>
+    </section>
+
+    <form id="mlp-form" class="mlp-card" hidden>
+      <p class="mlp-who">E-mails for <b id="mlp-email"></b></p>
+      <fieldset class="mlp-lists">
+        <legend>Send me</legend>
+        {LISTS.map((l) => (
+          <label class="mlp-tick"><input type="checkbox" name="lists" value={l.id} /><span><b>{l.label}</b><span>{l.what}</span></span></label>
+        ))}
+      </fieldset>
+      <div class="mlp-actions">
+        <button type="submit" class="mlp-btn">Save my choices</button>
+        <button type="button" class="mlp-btn ghost" id="mlp-stop">Stop all e-mails</button>
+      </div>
+    </form>
+  </article>
+</Site>
+
+<script>
+  const $ = (id: string) => document.getElementById(id) as HTMLElement;
+  const q = new URLSearchParams(location.search), a = q.get('a');
+  const msg = $('mlp-msg'), form = $('mlp-form') as HTMLFormElement;
+  const say = (t: string) => { msg.textContent = t; };
+  const post = async (body: Record<string, unknown>) => {
+    const res = await fetch('/api/mailing', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    return res.json().catch(() => ({ ok: false, message: 'Something went wrong. Please try again.' }));
+  };
+  let prefs: { e: string; t: string } | null = null;
+  const show = (email: string, lists: string[]) => {
+    $('mlp-email').textContent = email;
+    form.querySelectorAll<HTMLInputElement>('input[name=lists]').forEach((i) => { i.checked = lists.includes(i.value); });
+    form.hidden = false;
+  };
+  const save = async (lists: string[]) => {
+    if (!prefs) return;
+    say('Saving…');
+    try {
+      const j = await post({ action: 'set', ...prefs, lists });
+      if (!j.ok) { say(j.message || 'Could not save.'); return; }
+      show(j.email, j.lists);
+      say(j.lists.length ? 'Saved. You will get e-mails about the ticked lists.' : 'Done. You will not get any more e-mails from us. Changed your mind? Tick a list and save.');
+    } catch { say('Could not reach the site. Try again.'); }
+  };
+  (async () => {
+    try {
+      if (a === 'confirm') {
+        const j = await post({ action: 'confirm', e: q.get('e'), l: q.get('l'), n: q.get('n') || '', x: q.get('x'), t: q.get('t') });
+        if (!j.ok) { say(j.message || 'This link is not valid.'); $('mlp-none').hidden = false; return; }
+        const m = new URL(j.manage); prefs = { e: m.searchParams.get('e') || '', t: m.searchParams.get('t') || '' };
+        history.replaceState(null, '', `/mailing-list?a=prefs&e=${encodeURIComponent(prefs.e)}&t=${encodeURIComponent(prefs.t)}`);
+        say('You are on the list. Thank you! You can change what you get here any time (bookmark this page).');
+        show(j.email, j.lists);
+      } else if (a === 'prefs' && q.get('e') && q.get('t')) {
+        prefs = { e: q.get('e') || '', t: q.get('t') || '' };
+        const j = await post({ action: 'prefs', ...prefs });
+        if (!j.ok) { say(j.message || 'This link is not valid.'); return; }
+        say(j.lists.length ? 'Choose which e-mails you get, then save.' : 'You are not getting any e-mails from us right now. Tick a list and save to join again.');
+        show(j.email, j.lists);
+      } else { say(''); msg.hidden = true; $('mlp-none').hidden = false; }
+    } catch { say('Could not reach the site. Check your connection and reload this page.'); }
+  })();
+  form.addEventListener('submit', (ev) => { ev.preventDefault(); save([...form.querySelectorAll<HTMLInputElement>('input[name=lists]:checked')].map((i) => i.value)); });
+  $('mlp-stop').addEventListener('click', () => save([]));
+</script>
+
+<style>
+  .mlp { max-width: 640px; margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-8); min-width: 0; }
+  .mlp h1 { margin: 0 0 var(--space-3); font-family: var(--font-poster); font-weight: 800; text-transform: uppercase; font-size: clamp(32px, 9vw, 44px); letter-spacing: 0.03em; color: var(--pink-300); }
+  .mlp-lead { margin: 0 0 var(--space-4); color: #d9d2e9; font-size: 16px; line-height: 1.6; }
+  .mlp-card { display: grid; gap: var(--space-3); padding: var(--space-5) var(--space-4); border-radius: 18px; background: #1a1526; border: 1px solid #2a2238; }
+  .mlp-card[hidden] { display: none; }
+  .mlp-card p { margin: 0; color: #d9d2e9; font-size: 15px; line-height: 1.6; }
+  .mlp-who b { color: #f3f0fa; overflow-wrap: anywhere; }
+  .mlp-lists { margin: 0; padding: 0; border: 0; display: grid; gap: var(--space-2); min-width: 0; }
+  .mlp-lists legend { padding: 0; margin-bottom: var(--space-2); font-weight: 600; font-size: 15px; color: #f3f0fa; }
+  .mlp-tick { display: flex; gap: var(--space-3); align-items: flex-start; min-height: 44px; padding: var(--space-3); border-radius: 12px; background: #120d1c; border: 1px solid #2a2238; cursor: pointer; }
+  .mlp-tick input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: #c8175f; }
+  .mlp-tick > span { display: grid; gap: 2px; min-width: 0; }
+  .mlp-tick b { color: #f3f0fa; font-size: 16px; }
+  .mlp-tick span span { color: #b9b0cc; font-size: 14px; line-height: 1.45; }
+  .mlp-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .mlp-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; background: #c8175f; color: #fff; font-weight: 700; font-size: 16px; text-decoration: none; cursor: pointer; justify-self: start; }
+  .mlp-btn.ghost { background: transparent; color: #f3f0fa; border: 1px solid #4a3f60; }
+</style>
