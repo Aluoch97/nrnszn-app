@@ -8,6 +8,6 @@ test('four app cards that open their apps; no card for this site, no Add to Home
   await expect(page.locator('.app-open', { hasText: 'Open Certified' })).toHaveAttribute('href', '/play');
   await expect(page.locator('.app-open', { hasText: 'Open The Artist Bible' })).toHaveAttribute('href', 'https://bible.nrnszn.com');
   await expect(page.locator('.app-open', { hasText: 'Open NuRenaissance' })).toHaveCount(0);   // no card for this website itself (Dec 19, 2026)
-  await expect(page.getByText('Add to Home Screen')).toHaveCount(0);
+  await expect(page.locator('.apps').getByText('Add to Home Screen')).toHaveCount(0);   // the logo's About window keeps the site's own
   await expect(page.locator('dialog#a2hs')).toHaveCount(0);
 });
