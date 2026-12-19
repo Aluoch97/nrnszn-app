@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.112 · Dec 19, 2026",
+  "intro": [],
+  "items": [
+   "The Apps page is simpler: the \"Add to Home Screen\" buttons are gone, and so is the card for this website itself. Tap a card to open the app."
+  ]
+ },
+ {
   "title": "3.111 · Dec 19, 2026",
   "intro": [],
   "items": [

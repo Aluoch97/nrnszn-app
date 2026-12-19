@@ -21,22 +21,18 @@ export const tabs = ['/', '/media', '/events', '/apps', '/services'];
 // The apps on the Apps page. `inApp`: opens inside this site (full screen with a back bar).
 // `accent`: the glow color of its card, taken from the app's art.
 // `img`: each app's own current icon (Nov 18, 2026: copied from the apps' sites / the luoh repo (luoh was called PODI until Nov 20, 2026)).
-// `home`: the app's own address. "Add to Home Screen" sends people there, because a Home Screen icon opens the
-//   address it was added from (added inside nrnszn.com it would open nrnszn.com). `oneTap`: opening `home`
-//   (with ?install=1) shows that app's own Install button on Android. `desktop`: built for computers first.
-// `self`: this website (nrnszn.com): its sheet installs right on the page (Android one tap), like /install.
+// No "Add to Home Screen" buttons on the Apps page, and no card for this website itself (both removed Dec 19, 2026, Nick:
+// redundant); this site's own Add to Home Screen is in the logo's About window.
 export const apps = [
-  { name: 'NuRenaissance', accent: '#b07ff0', href: '/', self: true, img: '/img/apps/nrnszn-icon.webp', home: 'https://www.nrnszn.com/',
-    text: 'This website as an app: Media, Events, Apps, Services and notifications, full screen and one tap from your Home Screen.' },
-  { name: 'Certified', accent: '#ff6aa6', href: '/play', inApp: true, img: '/img/apps/certified-icon.webp', home: 'https://play.nrnszn.com/?install=1', oneTap: true,
+  { name: 'Certified', accent: '#ff6aa6', href: '/play', inApp: true, img: '/img/apps/certified-icon.webp',
     text: 'Renaissance Certified in one app: play along at the show, the show guide, and the eras, recaps and videos.' },
-  { name: 'NuDirectory', accent: '#e8bb52', href: '/directory', inApp: true, img: '/img/apps/nudirectory-icon.webp', home: 'https://directory.nrnszn.com/',
+  { name: 'NuDirectory', accent: '#e8bb52', href: '/directory', inApp: true, img: '/img/apps/nudirectory-icon.webp',
     text: 'The Nashville scene board: shows, studios, session players, promo contacts and more, all in one place.' },
-  { name: 'luoh', accent: '#ff8a4c', href: 'https://luoh.nrnszn.com', img: '/img/apps/luoh-icon.webp', home: 'https://luoh.nrnszn.com/',
+  { name: 'luoh', accent: '#ff8a4c', href: 'https://luoh.nrnszn.com', img: '/img/apps/luoh-icon.webp',
     text: 'Multi-camera videos in a few taps: drop in every camera angle, luoh lines them up by sound, picks the shots and saves your video, right in your browser.' },
   // Soul Vault is not listed (Dec 5, 2026, Nick): it is Nicólas Soul's own artist site, linked from About > Meet the founder.
   // Nov 25, 2026 (Nick). Opens in a new tab like luoh: its site refuses to be shown inside another (frame-ancestors 'none').
-  { name: 'The Artist Bible', accent: '#d78f4e', href: 'https://bible.nrnszn.com', img: '/img/apps/artist-bible-icon.webp', home: 'https://bible.nrnszn.com/',
+  { name: 'The Artist Bible', accent: '#d78f4e', href: 'https://bible.nrnszn.com', img: '/img/apps/artist-bible-icon.webp',
     text: 'Free guides and studio tools for independent artists: plan your release, get paid what you are owed, settle splits and spot contract traps. No ads, no login, works offline.' },
 ];
 

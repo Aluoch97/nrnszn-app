@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.112 · Dec 19, 2026
+- The Apps page is simpler: the "Add to Home Screen" buttons are gone, and so is the card for this website itself. Tap a card to open the app.
+
 ## 3.111 · Dec 19, 2026
 - The "Join the NuCommunity" form now fits the phone screen when it opens. It no longer pops the keyboard open by itself, which pushed the page sideways on iPhones.
 
