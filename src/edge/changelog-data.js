@@ -1,17 +1,18 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
-  "title": "3.107 · Dec 19, 2026",
+  "title": "3.108 · Dec 19, 2026",
   "intro": [],
   "items": [
-   "\"A new version is ready. Tap to update\" now goes away after you tap it. The update message could load an old saved copy of itself and show up again; it now always fetches a fresh copy."
+   "The NuCommunity sign-up now has three choices. NuRenaissance Media gets our new newsletter about our services and apps. NuDirectory adds you to NuDirectory's Monday Roundup, and Nicólas Soul adds you to the Soul Tribe newsletter (it needs your first name). Both happen once you confirm by e-mail. The luoh choice was removed.",
+   "\"Tap to update\" really goes away now. Our host told phones to keep the update message's script for 4 hours, so after the reload a phone could still run the old copy and show the bar again. The page now asks for that build's own copy of the script, and once you have tapped the bar for a version it does not come back for that version."
   ]
  },
  {
   "title": "3.107 · Dec 19, 2026",
   "intro": [],
   "items": [
-   "The NuCommunity sign-up now has three choices. NuRenaissance Media gets our new newsletter about our services and apps. NuDirectory adds you to NuDirectory's Monday Roundup, and Nicólas Soul adds you to the Soul Tribe newsletter (it needs your first name). Both happen once you confirm by e-mail. The luoh choice was removed."
+   "\"A new version is ready. Tap to update\" now goes away after you tap it. The update message could load an old saved copy of itself and show up again; it now always fetches a fresh copy."
   ]
  },
  {

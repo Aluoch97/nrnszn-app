@@ -38,6 +38,22 @@ if (existsSync(bannerPath)) {
   const b = await readFile(bannerPath, 'utf8');
   if (b.includes('__NRN_BUILD__')) await writeFile(bannerPath, b.replace('__NRN_BUILD__', version));
 }
+// Every page asks for THIS build's copy of the update script (/update-banner.js?v=<version>). Our host sends it with a 4-hour browser cache
+// (a zone setting overrides the no-cache in _headers), so a plain /update-banner.js could come back as the old copy after an update and show
+// the bar again. Pages themselves are never kept (max-age=0), so they always carry the newest address.
+async function htmlFiles(dir) {
+  const out = [];
+  for (const name of await readdir(dir)) {
+    const p = join(dir, name), s = await stat(p);
+    if (s.isDirectory()) { if (relative(DIST, p).split(sep)[0] !== 'media') out.push(...(await htmlFiles(p))); }
+    else if (name.endsWith('.html')) out.push(p);
+  }
+  return out;
+}
+for (const p of await htmlFiles(DIST)) {
+  const h = await readFile(p, 'utf8');
+  if (h.includes('src="/update-banner.js"')) await writeFile(p, h.split('src="/update-banner.js"').join(`src="/update-banner.js?v=${version}"`));
+}
 const swPath = join(DIST, 'sw.js'), sw = await readFile(swPath, 'utf8');
 if (!/const VERSION = '[^']*';/.test(sw)) { console.error('stamp-version: could not find "const VERSION = ..." in dist/sw.js'); process.exit(1); }
 await writeFile(swPath, sw.replace(/const VERSION = '[^']*';/, `const VERSION = '${version}';`));

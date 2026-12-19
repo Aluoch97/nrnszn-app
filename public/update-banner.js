@@ -10,12 +10,18 @@
   var BUILT = '__NRN_BUILD__';
   var stamped = BUILT.charAt(0) !== '_';
   var loaded = stamped ? BUILT : null, shown = false;
+  // The version this device already tapped "update" for (Dec 19, 2026, Nick: "tap to update doesn't go away"). Our host told phones to keep this
+  // script for 4 hours, so after the reload a phone could still run the old copy, see the same new version again and show the bar forever. Once the
+  // bar has been tapped for a version it never comes back for that version (the next real update has a new version and shows it as usual).
+  var KEY = 'nrn_updated_to', tapped = null;
+  try { tapped = localStorage.getItem(KEY); } catch (e) {}
 
   function readVersion() {
     return fetch('/version.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return j && j.version ? String(j.version) : null; }).catch(function () { return null; });
   }
-  function update(btn) {
+  function update(btn, to) {
     btn.disabled = true; btn.textContent = 'Updating…';
+    try { if (to) localStorage.setItem(KEY, to); } catch (e) {}
     var steps = [];
     try { if ('serviceWorker' in navigator) steps.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.update(); })); })); } catch (e) {}
     try { if ('caches' in window) steps.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })); } catch (e) {}
@@ -27,7 +33,7 @@
       try { var u = new URL(location.href); u.searchParams.set('r', String(Date.now())); location.replace(u.toString()); } catch (e) { location.reload(); }
     });
   }
-  function show() {
+  function show(v) {
     if (shown) return; shown = true;
     var bar = document.createElement('div');
     bar.setAttribute('role', 'status'); bar.setAttribute('data-update-banner', '');
@@ -35,7 +41,7 @@
     var text = document.createElement('span'); text.style.cssText = 'flex:1;min-width:0'; text.textContent = 'A new version is ready.';
     var go = document.createElement('button'); go.type = 'button'; go.textContent = 'Tap to update';
     go.style.cssText = 'min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#c8175f;color:#fff;font:700 15px system-ui,-apple-system,sans-serif;cursor:pointer';
-    go.addEventListener('click', function () { update(go); });
+    go.addEventListener('click', function () { update(go, v); });
     var later = document.createElement('button'); later.type = 'button'; later.setAttribute('aria-label', 'Not now'); later.textContent = '×';
     later.style.cssText = 'min-width:44px;min-height:44px;border:0;background:transparent;color:#fff;font:400 24px/1 system-ui,sans-serif;cursor:pointer';
     later.addEventListener('click', function () { bar.remove(); });
@@ -46,7 +52,8 @@
     readVersion().then(function (v) {
       if (!v) return;
       if (loaded === null) { loaded = v; return; }
-      if (v !== loaded) show();
+      if (v === loaded || v === tapped) return;
+      show(v);
     });
   }
   check();

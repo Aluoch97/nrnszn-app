@@ -44,3 +44,19 @@ test('never shown on /admin', async ({ page }, info) => {
   await page.goto('/admin/'); await page.waitForTimeout(500); state.v = 'nrn-dddd4444'; await recheck(page); await page.waitForTimeout(400);
   await expect(page.locator('[data-update-banner]')).toHaveCount(0);
 });
+
+test('after tapping, an old copy of the script (kept by the phone) does not bring the bar back for that version', async ({ page }, info) => {
+  only(info);
+  const state = await versions(page);
+  // the page asks for this build's own copy of the script, so a kept copy of an older build is never reused
+  await page.goto('/about/');
+  expect(await page.locator('script[src^="/update-banner.js"]').getAttribute('src')).toMatch(/^\/update-banner\.js\?v=nrn-[0-9a-f]{8}$/);
+  state.v = 'nrn-eeee5555'; await recheck(page);
+  await Promise.all([page.waitForURL(/[?&]r=\d+/), page.getByRole('button', { name: 'Tap to update' }).click()]);
+  // the reload still runs the OLD script (what a phone with a stale copy does): no bar for the version already tapped
+  await page.waitForTimeout(600); await recheck(page); await page.waitForTimeout(400);
+  await expect(page.locator('[data-update-banner]')).toHaveCount(0);
+  // a later, real update shows it again
+  state.v = 'nrn-ffff6666'; await recheck(page);
+  await expect(page.locator('[data-update-banner]')).toBeVisible();
+});
