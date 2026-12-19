@@ -1,7 +1,8 @@
 ---
 // /mailing-list (Dec 19, 2026, Nick): where the mailing-list e-mail links land (src/edge/mailing.js).
 //   ?a=confirm&e&l&n&x&t   the confirm link from the sign-up e-mail: the script posts it to /api/mailing and the person is added.
-//   ?a=prefs&e&t           the manage link: the four ticks, Save, and "Stop all e-mails".
+//   ?a=prefs&e&t           the manage link: the three ticks, Save, and "Stop all e-mails". Once someone is in the Soul Tribe, that tick is
+//                          locked here: Soul Vault's own e-mails carry its unsubscribe link (Soul Vault has no way to leave by address).
 // The page itself does nothing until its script runs, so a mail scanner that opens a link confirms nothing. Not indexed, not in the sitemap.
 // The sign-up form lives at the bottom of Home (#updates); without a link this page just points there.
 import Site from '../layouts/Site.astro';
@@ -25,6 +26,7 @@ import { LISTS } from '../edge/mailing.js';
           <label class="mlp-tick"><input type="checkbox" name="lists" value={l.id} /><span><b>{l.label}</b><span>{l.what}</span></span></label>
         ))}
       </fieldset>
+      <p class="mlp-note" id="mlp-soul-note" hidden>You are in the Soul Tribe. To stop those e-mails, use the unsubscribe link at the bottom of any Soul Tribe e-mail.</p>
       <div class="mlp-actions">
         <button type="submit" class="mlp-btn">Save my choices</button>
         <button type="button" class="mlp-btn ghost" id="mlp-stop">Stop all e-mails</button>
@@ -43,10 +45,17 @@ import { LISTS } from '../edge/mailing.js';
     return res.json().catch(() => ({ ok: false, message: 'Something went wrong. Please try again.' }));
   };
   let prefs: { e: string; t: string } | null = null;
-  const show = (email: string, lists: string[]) => {
+  const NAMES: Record<string, string> = { directory: 'NuDirectory', soul: 'Soul Vault' };
+  const show = (email: string, lists: string[], soulLocked = false) => {
     $('mlp-email').textContent = email;
-    form.querySelectorAll<HTMLInputElement>('input[name=lists]').forEach((i) => { i.checked = lists.includes(i.value); });
+    form.querySelectorAll<HTMLInputElement>('input[name=lists]').forEach((i) => { i.checked = lists.includes(i.value); i.disabled = soulLocked && i.value === 'soul'; });
+    $('mlp-soul-note').hidden = !soulLocked;
     form.hidden = false;
+  };
+  // a hand-off that did not go through right now is retried later; say so honestly
+  const waitNote = (handed: Record<string, boolean> | undefined) => {
+    const late = Object.keys(handed || {}).filter((k) => handed && !handed[k]).map((k) => NAMES[k] || k);
+    return late.length ? ` We could not reach ${late.join(' and ')} just now, so we will add you there shortly.` : '';
   };
   const save = async (lists: string[]) => {
     if (!prefs) return;
@@ -54,8 +63,10 @@ import { LISTS } from '../edge/mailing.js';
     try {
       const j = await post({ action: 'set', ...prefs, lists });
       if (!j.ok) { say(j.message || 'Could not save.'); return; }
-      show(j.email, j.lists);
-      say(j.lists.length ? 'Saved. You will get e-mails about the ticked lists.' : 'Done. You will not get any more e-mails from us. Changed your mind? Tick a list and save.');
+      show(j.email, j.lists, j.soulLocked);
+      const stopped = !lists.length;
+      say((stopped ? (j.soulLocked ? 'Done. Our newsletter and the Monday Roundup are stopped. To stop the Soul Tribe, use the unsubscribe link in any Soul Tribe e-mail.'
+        : 'Done. You will not get any more e-mails from us. Changed your mind? Tick a list and save.') : 'Saved. You will get the ticked e-mails.') + waitNote(j.handed));
     } catch { say('Could not reach the site. Try again.'); }
   };
   (async () => {
@@ -65,14 +76,14 @@ import { LISTS } from '../edge/mailing.js';
         if (!j.ok) { say(j.message || 'This link is not valid.'); $('mlp-none').hidden = false; return; }
         const m = new URL(j.manage); prefs = { e: m.searchParams.get('e') || '', t: m.searchParams.get('t') || '' };
         history.replaceState(null, '', `/mailing-list?a=prefs&e=${encodeURIComponent(prefs.e)}&t=${encodeURIComponent(prefs.t)}`);
-        say('You are on the list. Thank you! You can change what you get here any time (bookmark this page).');
-        show(j.email, j.lists);
+        say('You are on the list. Thank you! You can change what you get here any time (bookmark this page).' + waitNote(j.handed));
+        show(j.email, j.lists, !!(j.lists.includes('soul') && j.handed && j.handed.soul !== false));
       } else if (a === 'prefs' && q.get('e') && q.get('t')) {
         prefs = { e: q.get('e') || '', t: q.get('t') || '' };
         const j = await post({ action: 'prefs', ...prefs });
         if (!j.ok) { say(j.message || 'This link is not valid.'); return; }
         say(j.lists.length ? 'Choose which e-mails you get, then save.' : 'You are not getting any e-mails from us right now. Tick a list and save to join again.');
-        show(j.email, j.lists);
+        show(j.email, j.lists, j.soulLocked);
       } else { say(''); msg.hidden = true; $('mlp-none').hidden = false; }
     } catch { say('Could not reach the site. Check your connection and reload this page.'); }
   })();
@@ -95,6 +106,9 @@ import { LISTS } from '../edge/mailing.js';
   .mlp-tick > span { display: grid; gap: 2px; min-width: 0; }
   .mlp-tick b { color: #f3f0fa; font-size: 16px; }
   .mlp-tick span span { color: #b9b0cc; font-size: 14px; line-height: 1.45; }
+  .mlp-note { margin: 0; color: #b9b0cc; font-size: 14px; line-height: 1.5; }
+  .mlp-note[hidden] { display: none; }
+  .mlp-tick:has(input:disabled) { cursor: default; opacity: 0.85; }
   .mlp-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   .mlp-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; background: #c8175f; color: #fff; font-weight: 700; font-size: 16px; text-decoration: none; cursor: pointer; justify-self: start; }
   .mlp-btn.ghost { background: transparent; color: #f3f0fa; border: 1px solid #4a3f60; }

@@ -11,10 +11,10 @@ import { LISTS } from '../edge/mailing.js';
     Join the NuCommunity
   </button>
   <form class="ml-form" id="ml-form" novalidate hidden data-ml-form>
-    <p class="ml-pick">Pick what you would like to hear about. You can change it or leave any time.</p>
+    <p class="ml-pick">Pick the e-mails you want. NuDirectory's Monday Roundup and the Soul Tribe come from those apps. You can change it or leave any time.</p>
     <label for="ml-email">E-mail address</label>
     <input id="ml-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="200" required />
-    <label for="ml-name">First name <span class="ml-opt">(optional)</span></label>
+    <label for="ml-name">First name <span class="ml-opt" data-ml-nameopt>(optional)</span></label>
     <input id="ml-name" name="name" type="text" autocomplete="given-name" maxlength="80" />
     <fieldset class="ml-lists">
       <legend>Send me</legend>
@@ -40,6 +40,9 @@ import { LISTS } from '../edge/mailing.js';
   if (box && form && msg && open) {
     const show = (focus: boolean) => { form.hidden = false; open.hidden = true; open.setAttribute('aria-expanded', 'true'); if (focus) (form.elements.namedItem('email') as HTMLInputElement).focus(); };
     open.addEventListener('click', () => show(true));
+    // the first name is needed only for the Soul Tribe (Soul Vault's list)
+    const soul = form.querySelector<HTMLInputElement>('input[value=soul]'), opt = form.querySelector<HTMLElement>('[data-ml-nameopt]');
+    soul?.addEventListener('change', () => { if (opt) opt.textContent = soul.checked ? '(needed for the Soul Tribe)' : '(optional)'; });
     fetch('/api/mailing', { headers: { accept: 'application/json' } })
       .then((r) => (r.ok ? r.json() : null)).then((j) => {
         if (!j || !j.on) return;
@@ -53,6 +56,7 @@ import { LISTS } from '../edge/mailing.js';
       const say = (t: string, tone = '') => { msg.textContent = t; msg.dataset.tone = tone; };
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say('Please check your e-mail address.', 'bad'); (form.elements.namedItem('email') as HTMLInputElement).focus(); return; }
       if (!lists.length) { say('Tick at least one list.', 'bad'); return; }
+      if (lists.includes('soul') && !String(fd.get('name') || '').trim()) { say('Add your first name: the Soul Tribe list needs it.', 'bad'); (form.elements.namedItem('name') as HTMLInputElement).focus(); return; }
       const btn = form.querySelector('button') as HTMLButtonElement; btn.disabled = true; say('Sending…');
       try {
         const res = await fetch('/api/mailing', { method: 'POST', headers: { 'content-type': 'application/json' },

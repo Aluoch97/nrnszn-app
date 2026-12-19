@@ -7,6 +7,9 @@ To release: add a new `## x.y · date` block at the top of this file in the same
 ## 3.107 · Dec 19, 2026
 - "A new version is ready. Tap to update" now goes away after you tap it. The update message could load an old saved copy of itself and show up again; it now always fetches a fresh copy.
 
+## 3.107 · Dec 19, 2026
+- The NuCommunity sign-up now has three choices. NuRenaissance Media gets our new newsletter about our services and apps. NuDirectory adds you to NuDirectory's Monday Roundup, and Nicólas Soul adds you to the Soul Tribe newsletter (it needs your first name). Both happen once you confirm by e-mail. The luoh choice was removed.
+
 ## 3.106 · Dec 19, 2026
 - The Join the NuCommunity card moved from the Services page to the bottom of the home page.
 

@@ -246,8 +246,8 @@ test('submissions: two read-only lists (survey subscribers, Certified artists), 
     const url = new URL(route.request().url());
     if (route.request().method() === 'GET' && url.searchParams.get('section') === 'submissions') {
       return route.fulfill(json({ ok: true,
-        mailing: { ok: true, counts: { active: 1, left: 0, services: 1, luoh: 1, directory: 0, soul: 0 }, lists: [], rows: [
-          { email: 'ml@example.com', name: 'Mo <b>X</b>', lists: ['services', 'luoh'], active: true, since: '2026-12-19T10:00:00Z', left: '' }] },
+        mailing: { ok: true, counts: { active: 1, left: 0, services: 1, directory: 1, soul: 0, waiting: 0 }, lists: [], rows: [
+          { email: 'ml@example.com', name: 'Mo <b>X</b>', lists: ['services', 'directory'], active: true, since: '2026-12-19T10:00:00Z', left: '' }] },
         surveys: { ok: true, counts: { active: 1, left: 1 }, rows: [
           { list: 'Certified Lounge survey', email: 'jo@example.com', name: 'Jo <b>Fan</b>', since: '2026-11-02 10:00', active: true, status: 'Subscribed', left: '' },
           { list: 'Service survey', email: 'ann@example.com', name: 'Ann', since: '2026-10-01 09:00', active: false, status: 'Unsubscribed', left: '2026-11-01' }] },
@@ -284,6 +284,53 @@ test('submissions: two read-only lists (survey subscribers, Certified artists), 
   await expect(page.locator('#sb-list')).toContainText('Roundup: shows · Alerts: Studios'); await expect(page.locator('#sb-msg')).toContainText('1 subscribed, 0 unsubscribed');
   connected = false; await page.reload(); await page.locator('details[data-folder="submissions"]').evaluate((d) => { (d as HTMLDetailsElement).open = true; }); await page.click('#sb-tab-certified');
   await expect(page.locator('#sb-msg')).toContainText('CERTIFIED_HOST_KEY');
+});
+
+test('mailing list: people still waiting to be passed on can be retried, and the NuRenaissance newsletter is written, tested and sent', async ({ page }, info) => {
+  only(info);
+  await fakeApi(page);
+  const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  const posts: any[] = []; let waiting = 1;
+  await page.route('**/api/admin**', async (route) => {
+    const req = route.request(), url = new URL(req.url());
+    if (req.method() === 'GET' && url.searchParams.get('section') === 'submissions') return route.fulfill(json({ ok: true,
+      mailing: { ok: true, counts: { active: 2, left: 0, services: 2, directory: 1, soul: 0, waiting }, lists: [], rows: [
+        { email: 'a@example.com', name: 'Ann', lists: ['services', 'directory'], active: true, since: '2026-12-19T10:00:00Z', left: '', waiting: waiting ? ['directory'] : [] },
+        { email: 'b@example.com', name: '', lists: ['services'], active: true, since: '2026-12-19T09:00:00Z', left: '', waiting: [] }] },
+      surveys: { ok: true, counts: { active: 0, left: 0 }, rows: [] }, certified: { ok: true, counts: { new: 0, starred: 0, archived: 0 }, rows: [] }, directory: { ok: true, counts: { active: 0, left: 0 }, rows: [] } }));
+    if (req.method() === 'GET' && url.searchParams.get('section') === 'news') return route.fulfill(json({ ok: true, people: 2, today: 80, perDay: 80, resend: true,
+      issues: posts.some((p) => p.action === 'news-send') ? [{ id: 1, subject: 'Hello <b>all</b>', at: '2026-12-19T12:00:00Z', sent: 2, left: 0 }] : [] }));
+    if (req.method() === 'POST') {
+      const b = JSON.parse(req.postData() || '{}'); posts.push(b);
+      if (b.action === 'mailing-sync') { waiting = 0; return route.fulfill(json({ ok: true, tried: 1, done: 1, failed: 0, left: 0 })); }
+      if (b.action === 'news-test') return route.fulfill(json({ ok: true, sentTo: 'nick@example.com' }));
+      if (b.action === 'news-send') return route.fulfill(json({ ok: true, id: 1, sent: 2, left: 0 }));
+    }
+    return route.fallback();
+  });
+  await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
+  await page.goto('/admin/');
+  await page.locator('details[data-folder="submissions"]').evaluate((d) => { (d as HTMLDetailsElement).open = true; });
+  await expect(page.locator('#sb-msg')).toContainText('1 still waiting to be passed on', { timeout: 15000 });
+  await expect(page.locator('#sb-list')).toContainText('not passed to the Monday Roundup yet');
+  await page.click('#sb-sync');
+  await expect(page.locator('#sb-msg')).toContainText('Passed on 1 of 1');
+  await expect(page.locator('#sb-sync')).toBeHidden();
+  await page.locator('#nw-box > summary').click();
+  await expect(page.locator('#nw-status')).toContainText('2 people get it. 80 more can go out today');
+  await page.click('#nw-send');
+  await expect(page.locator('#nw-error')).toContainText('Write a subject and a message first');
+  await page.fill('#nw-subject', 'Hello <b>all</b>');
+  await page.fill('#nw-body', 'New photo days.\n\nBook now.');
+  await page.fill('#nw-link', 'https://www.nrnszn.com/services');
+  await page.click('#nw-test');
+  await expect(page.locator('#nw-status')).toContainText('Test sent to nick@example.com');
+  page.once('dialog', (d) => d.accept());
+  await page.click('#nw-send');
+  await expect(page.locator('#nw-status')).toContainText('Sent to 2. Everyone on the list has it.');
+  await expect(page.locator('#nw-issues .row .name')).toHaveText('Hello <b>all</b>');   // text, not HTML
+  expect(posts.find((p) => p.action === 'news-send').news).toEqual({ subject: 'Hello <b>all</b>', heading: '', body: 'New photo days.\n\nBook now.', link: 'https://www.nrnszn.com/services', linkLabel: '' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('clients & projects: add a project, record a payment, see the balance; without the accounts database it explains', async ({ page }, info) => {

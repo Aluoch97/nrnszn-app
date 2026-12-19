@@ -8,6 +8,13 @@ export const RELEASES = [
   ]
  },
  {
+  "title": "3.107 · Dec 19, 2026",
+  "intro": [],
+  "items": [
+   "The NuCommunity sign-up now has three choices. NuRenaissance Media gets our new newsletter about our services and apps. NuDirectory adds you to NuDirectory's Monday Roundup, and Nicólas Soul adds you to the Soul Tribe newsletter (it needs your first name). Both happen once you confirm by e-mail. The luoh choice was removed."
+  ]
+ },
+ {
   "title": "3.106 · Dec 19, 2026",
   "intro": [],
   "items": [
