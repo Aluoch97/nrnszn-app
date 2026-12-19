@@ -4,9 +4,13 @@
 //   - the submission rules (honeypot, "too fast" trap, rating 1-5, e-mail check, the row for the show or service tab)
 //   - the e-mails: the service thank-you with the one-time discount code, and your notification e-mail for each response
 //   - the tamper-proof unsubscribe links
-//   - sending through Resend (the same sender NuDirectory uses)
+//   - sending: Cloudflare Email Sending first (one-to-one mail, Dec 19, 2026, Nick: "make all the emails that can be are on Cloudflare"),
+//     Resend as the fallback. The recap newsletter (survey-recap.js) stays on Resend, because Cloudflare allows no newsletters.
+//   - your own alerts (a new response, recap news) are no longer bare text: they go in the same dark, gold card (ownerAlertHtml)
 // Not wired to any URL yet: the survey keeps running on Apps Script until the later stages (sheet writes, summary tab, endpoint,
 // unsubscribe page, recap newsletter) are done. See docs/survey-migration-plan.md.
+
+import { cloudflareMailReady, sendViaCloudflare } from './cf-mail.js';
 
 // Same values as Code.gs (a test keeps them equal).
 export const NOTIFY_EMAIL = 'support@nrnszn.com';
@@ -244,18 +248,55 @@ export function buildNotifyServiceSubmission(row, subscribeResult) {
   ].join('\n') };
 }
 
-// ---------------------------------------------------------------- sending (Resend)
-/** Sends one e-mail through Resend (secret RESEND_API_KEY; sender from SURVEY_FROM_EMAIL). Throws when Resend refuses. */
+// ---------------------------------------------------------------- your alerts in the survey's own look
+/** A text-only alert to you (a new response, recap news) in the dark, gold survey card. Same words: "Label: value" lines become
+ *  label/value rows, blank lines split paragraphs, https links become links. Everything is escaped. */
+export function ownerAlertHtml(subject, text) {
+  const link = (t) => t.replace(/https:\/\/(?:(?!&quot;|&#39;|&lt;|&gt;)\S)+?(?=[.,)]?(?:\s|$|&quot;|&#39;|&lt;|&gt;))/g, (u) => '<a href="' + u + '" style="color:#E8B33D;">' + u + '</a>');
+  const blocks = String(text || '').replace(/\r\n?/g, '\n').split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+  const body = blocks.map((b) => {
+    const lines = b.split('\n');
+    if (lines.every((l) => /^[^:\n]{1,40}: /.test(l))) {
+      return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;border-collapse:collapse;">' +
+        lines.map((l) => { const i = l.indexOf(': '); return '<tr><td valign="top" style="padding:7px 12px 7px 0;border-top:1px solid #2A2638;color:#A69FC0;font-size:13px;width:38%;">' +
+          escapeHtml(l.slice(0, i)) + '</td><td valign="top" style="padding:7px 0;border-top:1px solid #2A2638;color:#F5F1E8;font-size:14px;">' + link(escapeHtml(l.slice(i + 2))) + '</td></tr>'; }).join('') +
+        '</table>';
+    }
+    return '<p style="margin:0 0 14px;">' + link(escapeHtml(b)).replace(/\n/g, '<br>') + '</p>';
+  }).join('');
+  return emailShell({
+    eyebrow: 'NuRenaissance · for you',
+    bodyHtml: '<div style="font-family:Arial Black,Arial,Helvetica,sans-serif;font-weight:900;font-size:20px;letter-spacing:0.3px;color:#E8B33D;margin:0 0 18px;line-height:1.25;">' +
+      escapeHtml(String(subject || '').replace(/[\r\n]+/g, ' ')) + '</div>' + body,
+    footerNote: 'Sent to you by nrnszn.com.',
+  });
+}
+
+// ---------------------------------------------------------------- sending (Cloudflare first, Resend as the fallback)
+export const SURVEY_CF_FROM = 'NuRenaissance <survey@nrnszn.com>';
+/** Sends one e-mail. Cloudflare Email Sending when CF_EMAIL_TOKEN + CF_ACCOUNT_ID are set (sender SURVEY_CF_FROM_EMAIL or survey@nrnszn.com),
+ *  otherwise or if Cloudflare refuses it, Resend (secret RESEND_API_KEY; sender SURVEY_FROM_EMAIL). A text-only alert gets the branded card
+ *  (ownerAlertHtml) with the same text beside it. Throws when nothing could send it. */
 export async function sendEmail({ to, subject, html, text }, env) {
+  subject = String(subject).replace(/[\r\n]+/g, ' ');
+  if (!html && text) html = ownerAlertHtml(subject, text);
+  const plain = text || 'Please view this email in an HTML-compatible client.';
   const key = String(env.RESEND_API_KEY || '').trim();
+  if (cloudflareMailReady(env)) {
+    try {
+      const r = await sendViaCloudflare(env, { from: env.SURVEY_CF_FROM_EMAIL || SURVEY_CF_FROM, to: [to], subject, html, text: plain, reply_to: NOTIFY_EMAIL }, { signal: AbortSignal.timeout(15000) });
+      if (r.ok) return true;
+      if (!key) throw new Error(`Cloudflare answered ${r.status}: ${(await r.text()).slice(0, 200)}`);
+      console.error('survey mail: Cloudflare answered ' + r.status + ', using Resend');
+    } catch (e) { if (!key) throw e; console.error('survey mail: Cloudflare failed, using Resend: ' + e); }
+  }
   if (!key) throw new Error('RESEND_API_KEY is not set');
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
     body: JSON.stringify({
       from: env.SURVEY_FROM_EMAIL || 'NuRenaissance <survey@mail.nrnszn.com>',
-      to: [to], subject: String(subject).replace(/[\r\n]+/g, ' '), reply_to: NOTIFY_EMAIL,
-      ...(html ? { html, text: text || 'Please view this email in an HTML-compatible client.' } : { text: text || '' }),
+      to: [to], subject, reply_to: NOTIFY_EMAIL, html, text: plain,
     }),
     signal: AbortSignal.timeout(15000),
   });

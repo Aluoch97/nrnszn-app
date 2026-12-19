@@ -472,7 +472,7 @@ function sendDueInvoices() {
         '',
         'Client email: ' + clientEmail
       ].join('\n');
-      GmailApp.sendEmail(myEmail, 'Quote draft ready: ' + clientName, fyiBody);
+      GmailApp.sendEmail(myEmail, 'Quote draft ready: ' + clientName, fyiBody, { htmlBody: brandedTextHtml('Quote draft ready', fyiBody), inlineImages: { nrnlogo: getLogoBlob() } });
 
       sheet.getRange(i + 2, sentCol + 1).setValue(new Date());
     } catch (err) {
@@ -608,6 +608,32 @@ function buildQuoteInvoiceEmail(name, summary, total, timeLabel) {
 // handling, so this deliberately looks different from the widget while
 // using the same brand colors.
 // ---------------------------------------------------------------------
+
+// Dec 19, 2026 (Nick: "make sure every email ... has a branded email instead of being bare"): the plain-text e-mails this script
+// sent (your "Quote draft ready" note, the Fathom meeting recap draft) now carry the same header as the booking and quote e-mails.
+// The words are unchanged: the text is shown as is, paragraph by paragraph, with https links made clickable.
+function brandedTextHtml(label, text) {
+  var paras = String(text || '').replace(/\r\n?/g, '\n').split(/\n{2,}/).filter(function (p) { return p.trim(); });
+  var body = paras.map(function (p) {
+    var safe = escapeHtml(p.trim()).replace(/https:\/\/[^\s<>"']+/g, function (u) {
+      var tail = /[.,)]$/.test(u) ? u.slice(-1) : '';
+      if (tail) u = u.slice(0, -1);
+      return '<a href="' + u + '" style="color:#c8175f;">' + u + '</a>' + tail;
+    });
+    return '<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#3d2e57;">' + safe.replace(/\n/g, '<br>') + '</p>';
+  }).join('');
+  return '' +
+'<meta charset="utf-8">' +
+'<div style="max-width:600px;margin:0 auto;font-family:Helvetica,Arial,sans-serif;background:#ffffff;">' +
+  '<div style="background:#2b1650;padding:28px 32px;text-align:center;">' +
+    '<img src="cid:nrnlogo" width="60" height="60" style="display:block;margin:0 auto 12px;border:0;" alt="NuRenaissance Media">' +
+    '<div style="color:#ffd54a;font-size:22px;font-weight:bold;letter-spacing:1px;">NuRenaissance Media</div>' +
+    '<div style="color:#c9a6ff;font-size:13px;letter-spacing:2px;text-transform:uppercase;margin-top:4px;">' + escapeHtml(label) + '</div>' +
+  '</div>' +
+  '<div style="padding:32px;">' + body + '</div>' +
+  '<div style="background:#f7f3ff;padding:16px 32px;text-align:center;font-size:12px;color:#6b5b8a;">NuRenaissance Media \u00b7 nrnszn.com</div>' +
+'</div>';
+}
 
 function escapeHtml(str) {
   return String(str == null ? '' : str)
@@ -901,7 +927,7 @@ function handleFathomRecap(payload) {
   var subject = 'Recap: ' + title;
   var body = buildRecapEmail(title, summaryText, actionItems, meetingUrl);
 
-  GmailApp.createDraft(clientEmail, subject, body);
+  GmailApp.createDraft(clientEmail, subject, body, { htmlBody: brandedTextHtml('Meeting recap', body), inlineImages: { nrnlogo: getLogoBlob() } });
   return jsonOut({ success: true, draftedTo: clientEmail });
 }
 
