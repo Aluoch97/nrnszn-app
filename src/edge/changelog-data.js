@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.105 · Dec 19, 2026",
+  "intro": [],
+  "items": [
+   "The mailing list on Services is now a \"Join the NuCommunity\" card: one big button that opens the sign-up form in place."
+  ]
+ },
+ {
   "title": "3.104 · Dec 19, 2026",
   "intro": [
    "New mailing list: at the bottom of Services you can sign up for e-mails from NuRenaissance Media, and tick luoh, NuDirectory and Nicólas Soul updates too. We send a confirmation e-mail first, and every e-mail lets you change your lists or stop. The privacy policy says what is kept."
