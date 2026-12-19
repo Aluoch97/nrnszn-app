@@ -4,8 +4,11 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.110 · Dec 19, 2026
+- Took out the Soul Tribe tab that 3.109 added to /admin > Submissions. The Soul Tribe list is read in Soul Vault's own admin (Settings > Soul Tribe fan list), so it lives in one place. Nothing changes for visitors.
+
 ## 3.109 · Dec 19, 2026
-- /admin > Submissions has a new tab, Soul Tribe (Soul Vault): everyone who signed up for Nicólas Soul's newsletter on soulnicolas.com, with search, who is subscribed and where they came from. It is read only, and it needs one shared key (steps in docs/admin-setup.md). Editing or deleting a fan still happens in Soul Vault.
+- /admin > Submissions briefly had a Soul Tribe tab. It was removed again in 3.110.
 
 ## 3.108 · Dec 19, 2026
 - The NuCommunity sign-up now has three choices. NuRenaissance Media gets our new newsletter about our services and apps. NuDirectory adds you to NuDirectory's Monday Roundup, and Nicólas Soul adds you to the Soul Tribe newsletter (it needs your first name). Both happen once you confirm by e-mail. The luoh choice was removed.
