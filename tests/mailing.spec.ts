@@ -29,8 +29,18 @@ test('Home: sign up with the ticks; the answer and the errors show', async ({ pa
   await expect(box.getByRole('heading', { name: 'Join the NuCommunity' })).toBeVisible();
   await expect(box.locator('#ml-email')).toBeHidden();   // the form opens from the button
   await box.getByRole('button', { name: 'Join the NuCommunity' }).click();
-  await expect(box.locator('#ml-email')).toBeFocused();
+  await expect(box.locator('#ml-email')).toBeVisible();
+  await expect(box.locator('#ml-email')).not.toBeFocused();   // no keyboard pop-up: on iPhones it pushed the page sideways (Dec 19, 2026, Nick)
   await expect(box.locator('[data-ml-open]')).toBeHidden();
+  // the open form fits the screen: nothing past the right edge, no sideways scroll
+  const fit = await page.evaluate(() => {
+    const W = document.documentElement.clientWidth, card = document.querySelector('#updates')!.getBoundingClientRect();
+    const over = [...document.querySelectorAll('#updates *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > card.right + 1; }).length;
+    return { W, sw: document.documentElement.scrollWidth, right: card.right, over };
+  });
+  expect(fit.sw).toBeLessThanOrEqual(fit.W);
+  expect(fit.right).toBeLessThanOrEqual(fit.W);
+  expect(fit.over).toBe(0);
   await expect(box.locator('input[value=services]')).toBeChecked();
   await expect(box.locator('input[value=luoh]')).toHaveCount(0);   // the luoh tick was removed (Dec 19, 2026, Nick)
   for (const id of ['directory', 'soul']) await expect(box.locator(`input[value=${id}]`)).not.toBeChecked();
