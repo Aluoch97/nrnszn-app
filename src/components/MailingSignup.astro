@@ -38,7 +38,7 @@ import { LISTS } from '../edge/mailing.js';
   const msg = document.querySelector<HTMLElement>('[data-ml-msg]');
   const open = document.querySelector<HTMLButtonElement>('[data-ml-open]');
   if (box && form && msg && open) {
-    const show = (focus: boolean) => { form.hidden = false; open.hidden = true; open.setAttribute('aria-expanded', 'true'); if (focus) (form.elements.namedItem('email') as HTMLInputElement).focus(); };
+    const show = (focus: boolean) => { form.hidden = false; open.hidden = true; open.setAttribute('aria-expanded', 'true'); if (focus) box.scrollIntoView({ block: 'start', behavior: 'smooth' }); };  // no auto-focus: on iPhones the keyboard opening pushed the page sideways (Dec 19, 2026)
     open.addEventListener('click', () => show(true));
     // the first name is needed only for the Soul Tribe (Soul Vault's list)
     const soul = form.querySelector<HTMLInputElement>('input[value=soul]'), opt = form.querySelector<HTMLElement>('[data-ml-nameopt]');
@@ -73,7 +73,8 @@ import { LISTS } from '../edge/mailing.js';
 <style>
   .ml { margin-top: var(--space-6); padding: var(--space-5) var(--space-4); border-radius: 24px; text-align: center;
     background: linear-gradient(120deg, rgba(91, 46, 160, 0.38), rgba(26, 21, 38, 0.6) 50%, rgba(200, 23, 95, 0.32));
-    border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); backdrop-filter: blur(6px); }
+    border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); backdrop-filter: blur(6px);
+    min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; scroll-margin-top: 80px; }
   .ml-title { margin: 0 0 var(--space-2); font-weight: 400; font-size: clamp(24px, 6.5vw, 32px); line-height: 1.2; color: #fff; }
   .ml-title b { font-weight: 800; }
   .ml-lead { margin: 0 auto var(--space-4); max-width: 34ch; color: #d9d2e9; font-size: 16px; line-height: 1.55; }
@@ -84,19 +85,20 @@ import { LISTS } from '../edge/mailing.js';
   .ml-join:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 3px; }
   .ml-form { text-align: left; }
   .ml-pick { margin: 0 0 var(--space-2); color: #d9d2e9; font-size: 15px; line-height: 1.5; }
-  .ml-form:not([hidden]) { display: grid; gap: var(--space-2); min-width: 0; }
+  .ml-form:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-width: 0; }
+  .ml-form > * { min-width: 0; max-width: 100%; }
   .ml-form > label { font-weight: 600; font-size: 15px; color: #f3f0fa; }
   .ml-opt { font-weight: 400; color: #b9b0cc; }
   .ml-form input[type='email'], .ml-form input[type='text'] { width: 100%; box-sizing: border-box; min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1px solid #3a3050; background: #120d1c; color: #f3f0fa; font-size: 16px; }
   .ml-form input:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
-  .ml-lists { margin: var(--space-2) 0 0; padding: 0; border: 0; display: grid; gap: var(--space-2); min-width: 0; }
+  .ml-lists { margin: var(--space-2) 0 0; padding: 0; border: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-width: 0; min-inline-size: 0; max-width: 100%; }
   .ml-lists legend { padding: 0; margin-bottom: var(--space-2); font-weight: 600; font-size: 15px; color: #f3f0fa; }
-  .ml-tick { display: flex; gap: var(--space-3); align-items: flex-start; min-height: 44px; padding: var(--space-3); border-radius: 12px; background: #120d1c; border: 1px solid #2a2238; cursor: pointer; }
+  .ml-tick { min-width: 0; overflow-wrap: anywhere; display: flex; gap: var(--space-3); align-items: flex-start; min-height: 44px; padding: var(--space-3); border-radius: 12px; background: #120d1c; border: 1px solid #2a2238; cursor: pointer; }
   .ml-tick input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: #c8175f; }
   .ml-tick > span { display: grid; gap: 2px; min-width: 0; }
   .ml-tick b { color: #f3f0fa; font-size: 16px; }
   .ml-tick span span { color: #b9b0cc; font-size: 14px; line-height: 1.45; }
-  .ml-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .ml-trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
   .ml-btn { justify-self: start; margin-top: var(--space-2); min-height: 48px; padding: 0 28px; border: 0; border-radius: 999px; background: #c8175f; color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; }
   .ml-btn:disabled { opacity: 0.6; cursor: wait; }
   .ml-msg { margin: 0; min-height: 1.4em; font-size: 15px; line-height: 1.5; color: #d9d2e9; }

@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.111 · Dec 19, 2026
+- The "Join the NuCommunity" form now fits the phone screen when it opens. It no longer pops the keyboard open by itself, which pushed the page sideways on iPhones.
+
 ## 3.110 · Dec 19, 2026
 - Took out the Soul Tribe tab that 3.109 added to /admin > Submissions. The Soul Tribe list is read in Soul Vault's own admin (Settings > Soul Tribe fan list), so it lives in one place. Nothing changes for visitors.
 

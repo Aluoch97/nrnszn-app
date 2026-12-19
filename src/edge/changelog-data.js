@@ -1,6 +1,27 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.111 · Dec 19, 2026",
+  "intro": [],
+  "items": [
+   "The \"Join the NuCommunity\" form now fits the phone screen when it opens. It no longer pops the keyboard open by itself, which pushed the page sideways on iPhones."
+  ]
+ },
+ {
+  "title": "3.110 · Dec 19, 2026",
+  "intro": [],
+  "items": [
+   "Took out the Soul Tribe tab that 3.109 added to /admin > Submissions. The Soul Tribe list is read in Soul Vault's own admin (Settings > Soul Tribe fan list), so it lives in one place. Nothing changes for visitors."
+  ]
+ },
+ {
+  "title": "3.109 · Dec 19, 2026",
+  "intro": [],
+  "items": [
+   "/admin > Submissions briefly had a Soul Tribe tab. It was removed again in 3.110."
+  ]
+ },
+ {
   "title": "3.108 · Dec 19, 2026",
   "intro": [],
   "items": [
