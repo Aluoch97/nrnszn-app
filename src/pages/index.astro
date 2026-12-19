@@ -10,6 +10,7 @@ import { getLatestVideos, API_URL } from '../lib/api.js';
 import { pastEvents } from '../data/events.js';
 import { place } from '../data/site.js';
 import { socials } from '../data/portal.js';
+import MailingSignup from '../components/MailingSignup.astro';
 
 const latest = await getLatestVideos();
 // Press (Nov 25, 2026): the three reviews of the same album are one card, so the section isn't the same story three times.
@@ -122,6 +123,7 @@ const business = {
       </ul>
     </section>
 
+    <MailingSignup />
   </div>
 
   <script define:vars={{ API_URL }}>

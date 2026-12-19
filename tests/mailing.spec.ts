@@ -1,4 +1,4 @@
-// The mailing list in the browser: the sign-up form on Services (hidden while the list is off), its ticks and messages, and the
+// The mailing list in the browser: the sign-up card on Home (hidden while the list is off), its ticks and messages, and the
 // /mailing-list page that the confirm and manage links open. /api/mailing is faked (the test server has no Functions).
 import { test, expect } from '@playwright/test';
 
@@ -7,22 +7,22 @@ const LISTS = [
   { id: 'directory', label: 'NuDirectory', what: 'x' }, { id: 'soul', label: 'Nicólas Soul', what: 'x' },
 ];
 
-test('Services: the form is hidden while the list is off', async ({ page }, info) => {
+test('Home: the form is hidden while the list is off', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone-390', 'one size');
   await page.route('**/api/mailing', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, on: false, lists: LISTS }) }));
-  await page.goto('/services/');
+  await page.goto('/');
   await page.waitForTimeout(500);
   await expect(page.locator('#updates')).toBeHidden();
 });
 
-test('Services: sign up with the ticks; the answer and the errors show', async ({ page }) => {
+test('Home: sign up with the ticks; the answer and the errors show', async ({ page }) => {
   const posts: any[] = [];
   await page.route('**/api/mailing', async (r) => {
     if (r.request().method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, on: true, lists: LISTS }) });
     posts.push(r.request().postDataJSON());
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, sent: true }) });
   });
-  await page.goto('/services/');
+  await page.goto('/');
   const box = page.locator('#updates');
   await box.scrollIntoViewIfNeeded();
   await expect(box).toBeVisible();
@@ -80,7 +80,7 @@ test('/mailing-list: no link points to the sign-up form; a bad link says so', as
   test.skip(info.project.name !== 'phone-390', 'one size');
   await page.route('**/api/mailing', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: false, message: 'This link is not valid.' }) }));
   await page.goto('/mailing-list/');
-  await expect(page.locator('#mlp-none a')).toHaveAttribute('href', '/services#updates');
+  await expect(page.locator('#mlp-none a')).toHaveAttribute('href', '/#updates');
   await page.goto('/mailing-list/?a=prefs&e=x%40y.co&t=bad');
   await expect(page.locator('#mlp-msg')).toHaveText('This link is not valid.');
   await expect(page.locator('#mlp-form')).toBeHidden();

@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.106 · Dec 19, 2026",
+  "intro": [],
+  "items": [
+   "The Join the NuCommunity card moved from the Services page to the bottom of the home page."
+  ]
+ },
+ {
   "title": "3.105 · Dec 19, 2026",
   "intro": [],
   "items": [

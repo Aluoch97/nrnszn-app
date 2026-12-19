@@ -2,7 +2,7 @@
 // and Nicólas Soul updates"). One list of people, four ticks: NuRenaissance Media (services), luoh, NuDirectory, Nicólas Soul.
 //
 // How it works (double opt-in, so nobody can sign someone else up):
-//   1. The form on Services posts { email, name, lists } to /api/mailing (action 'signup'). NOTHING about the person is saved yet: we
+//   1. The card on Home posts { email, name, lists } to /api/mailing (action 'signup'). NOTHING about the person is saved yet: we
 //      e-mail them a "Confirm your subscription" link that carries the address, the ticks and an expiry, signed with an HMAC.
 //   2. The link opens /mailing-list (a static page); its script posts the signed values back (action 'confirm'). Only then is the row
 //      written. A mail scanner that "opens" the link fetches the static page only and confirms nothing.
@@ -117,8 +117,8 @@ export async function signup(db, env, body, ip, now = Date.now()) {
 export async function confirm(db, env, q, now = Date.now()) {
   q = q || {};
   const email = cleanEmail(q.e), l = listCode(q.l), n = clip(q.n, 80), x = String(q.x || '');
-  if (!email || !l || !/^\d{9,11}$/.test(x) || !sameSig(q.t, await hmac(env, `confirm|${email}|${l}|${n}|${x}`))) return fail('This link is not valid. Please sign up again on the Services page.');
-  if (Number(x) * 1000 < now) return fail(`This link has expired (links work for ${CONFIRM_DAYS} days). Please sign up again on the Services page.`, 410);
+  if (!email || !l || !/^\d{9,11}$/.test(x) || !sameSig(q.t, await hmac(env, `confirm|${email}|${l}|${n}|${x}`))) return fail('This link is not valid. Please sign up again on our home page.');
+  if (Number(x) * 1000 < now) return fail(`This link has expired (links work for ${CONFIRM_DAYS} days). Please sign up again on our home page.`, 410);
   await ensureMailing(db);
   const on = IDS.map((id) => (l.split('.').includes(id) ? 1 : 0));
   await db.prepare(`INSERT INTO mailing_list (email, name, services, luoh, directory, soul, active, joined_at, updated_at, left_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, NULL)

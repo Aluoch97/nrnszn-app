@@ -3,7 +3,7 @@
 //   ?a=confirm&e&l&n&x&t   the confirm link from the sign-up e-mail: the script posts it to /api/mailing and the person is added.
 //   ?a=prefs&e&t           the manage link: the four ticks, Save, and "Stop all e-mails".
 // The page itself does nothing until its script runs, so a mail scanner that opens a link confirms nothing. Not indexed, not in the sitemap.
-// The sign-up form lives on Services (#updates); without a link this page just points there.
+// The sign-up form lives at the bottom of Home (#updates); without a link this page just points there.
 import Site from '../layouts/Site.astro';
 import { LISTS } from '../edge/mailing.js';
 ---
@@ -13,8 +13,8 @@ import { LISTS } from '../edge/mailing.js';
     <p id="mlp-msg" class="mlp-lead" role="status" aria-live="polite">Loading…</p>
 
     <section id="mlp-none" class="mlp-card" hidden>
-      <p>To join our mailing list, use the sign-up form on the Services page.</p>
-      <a class="mlp-btn" href="/services#updates">Go to the sign-up form</a>
+      <p>To join our mailing list, use the Join the NuCommunity card at the bottom of our home page.</p>
+      <a class="mlp-btn" href="/#updates">Go to the sign-up form</a>
     </section>
 
     <form id="mlp-form" class="mlp-card" hidden>
