@@ -39,6 +39,16 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
+  // Our own loose scripts (not the fingerprinted /_astro/ files) are network-first, so an update never keeps running an old copy of them
+  // (the update pop-up script has its build number baked in, and a kept old copy made the bar come back after tapping it).
+  if (url.pathname.endsWith('.js') && !url.pathname.startsWith('/_astro/')) {
+    e.respondWith(fetch(req).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
+      return res;
+    }).catch(() => caches.match(req)));
+    return;
+  }
+
   e.respondWith(
     caches.match(req).then((hit) => hit || fetch(req).then((res) => {
       if (res.ok) {

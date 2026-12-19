@@ -12,6 +12,15 @@
 /sw.js
   Cache-Control: no-cache
 
+/update-banner.js
+  Cache-Control: no-cache
+
+/push.js
+  Cache-Control: no-cache
+
+/hit.js
+  Cache-Control: no-cache
+
 /version.json
   Cache-Control: no-store
 
