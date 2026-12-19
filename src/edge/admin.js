@@ -80,6 +80,7 @@ export function setupChecklist(env) {
       { name: 'CF_EMAIL_TOKEN', label: 'Cloudflare email sending token (sign-in links and client e-mails)', present: has('CF_EMAIL_TOKEN') },
       { name: 'CF_ACCOUNT_ID', label: 'Cloudflare account ID (for email sending)', present: has('CF_ACCOUNT_ID') },
       { name: 'SURVEY_UNSUB_SECRET', label: 'Unsubscribe link secret', present: has('SURVEY_UNSUB_SECRET') },
+      { name: 'MAILING_SECRET', label: 'Mailing list link secret (NRN_ACCOUNT_SECRET is used when this is missing)', present: has('MAILING_SECRET') || String(env.NRN_ACCOUNT_SECRET || '').length >= 16 },
       { name: 'DIRECTORY_SUBSCRIBERS_KEY', label: 'NuDirectory subscriber list key (lets Submissions read NuDirectory\u2019s subscribers)', present: has('DIRECTORY_SUBSCRIBERS_KEY') },
       { name: 'CERTIFIED_HOST_KEY', label: 'Certified host passcode (lets Submissions read the Perform at Certified list)', present: has('CERTIFIED_HOST_KEY') },
       { name: 'RECAP_CRON_TOKEN', label: 'Daily recap job password', present: has('RECAP_CRON_TOKEN') },

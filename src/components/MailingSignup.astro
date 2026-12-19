@@ -1,0 +1,81 @@
+---
+// The mailing list sign-up (Dec 19, 2026, Nick): on the Services page. Server: src/edge/mailing.js, /api/mailing.
+// Hidden until GET /api/mailing says the list is switched on, so nobody meets a form that cannot work yet.
+import { LISTS } from '../edge/mailing.js';
+---
+<section class="ml" id="updates" aria-labelledby="ml-h" hidden data-ml>
+  <h2 id="ml-h" class="ml-title">Get our e-mails</h2>
+  <p class="ml-lead">News from NuRenaissance Media, and from our apps and artists if you want it. Pick what you would like to hear about. You can change it or leave any time.</p>
+  <form class="ml-form" novalidate data-ml-form>
+    <label for="ml-email">E-mail address</label>
+    <input id="ml-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="200" required />
+    <label for="ml-name">First name <span class="ml-opt">(optional)</span></label>
+    <input id="ml-name" name="name" type="text" autocomplete="given-name" maxlength="80" />
+    <fieldset class="ml-lists">
+      <legend>Send me</legend>
+      {LISTS.map((l) => (
+        <label class="ml-tick">
+          <input type="checkbox" name="lists" value={l.id} checked={l.id === 'services'} />
+          <span><b>{l.label}</b><span>{l.what}</span></span>
+        </label>
+      ))}
+    </fieldset>
+    <div class="ml-trap" aria-hidden="true"><label for="ml-website">Leave this empty</label><input id="ml-website" name="website" type="text" tabindex="-1" autocomplete="off" /></div>
+    <button type="submit" class="ml-btn">Sign me up</button>
+    <p class="ml-msg" role="status" aria-live="polite" data-ml-msg></p>
+    <p class="ml-small">We send you one e-mail to confirm first. Your address is only used for these e-mails. See our <a href="/privacy-policy">privacy policy</a>.</p>
+  </form>
+</section>
+
+<script>
+  const box = document.querySelector<HTMLElement>('[data-ml]');
+  const form = document.querySelector<HTMLFormElement>('[data-ml-form]');
+  const msg = document.querySelector<HTMLElement>('[data-ml-msg]');
+  if (box && form && msg) {
+    fetch('/api/mailing', { headers: { accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.on) box.hidden = false; }).catch(() => {});
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(form);
+      const email = String(fd.get('email') || '').trim(), lists = fd.getAll('lists').map(String);
+      const say = (t: string, tone = '') => { msg.textContent = t; msg.dataset.tone = tone; };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say('Please check your e-mail address.', 'bad'); (form.elements.namedItem('email') as HTMLInputElement).focus(); return; }
+      if (!lists.length) { say('Tick at least one list.', 'bad'); return; }
+      const btn = form.querySelector('button') as HTMLButtonElement; btn.disabled = true; say('Sending…');
+      try {
+        const res = await fetch('/api/mailing', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ action: 'signup', email, name: String(fd.get('name') || ''), lists, website: String(fd.get('website') || '') }) });
+        const j = await res.json().catch(() => ({}));
+        if (j.ok) { form.reset(); say(`Almost done: we sent a confirmation e-mail to ${email}. Tap the button in it to join (check spam if you do not see it).`, 'ok'); }
+        else say(j.message || 'Something went wrong. Please try again.', 'bad');
+      } catch { say('Could not reach the site. Check your connection and try again.', 'bad'); }
+      btn.disabled = false;
+    });
+  }
+</script>
+
+<style>
+  .ml { margin-top: var(--space-6); padding: var(--space-5) var(--space-4); border-radius: var(--radius-lg, 18px); background: #1a1526; border: 1px solid #2a2238; }
+  .ml-title { margin: 0 0 var(--space-2); font-family: var(--font-poster); font-weight: 800; text-transform: uppercase; font-size: clamp(26px, 7vw, 36px); letter-spacing: 0.03em; color: var(--pink-300); }
+  .ml-lead { margin: 0 0 var(--space-4); color: #d9d2e9; font-size: 15px; line-height: 1.6; }
+  .ml-form { display: grid; gap: var(--space-2); min-width: 0; }
+  .ml-form > label { font-weight: 600; font-size: 15px; color: #f3f0fa; }
+  .ml-opt { font-weight: 400; color: #b9b0cc; }
+  .ml-form input[type='email'], .ml-form input[type='text'] { width: 100%; box-sizing: border-box; min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1px solid #3a3050; background: #120d1c; color: #f3f0fa; font-size: 16px; }
+  .ml-form input:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+  .ml-lists { margin: var(--space-2) 0 0; padding: 0; border: 0; display: grid; gap: var(--space-2); min-width: 0; }
+  .ml-lists legend { padding: 0; margin-bottom: var(--space-2); font-weight: 600; font-size: 15px; color: #f3f0fa; }
+  .ml-tick { display: flex; gap: var(--space-3); align-items: flex-start; min-height: 44px; padding: var(--space-3); border-radius: 12px; background: #120d1c; border: 1px solid #2a2238; cursor: pointer; }
+  .ml-tick input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: #c8175f; }
+  .ml-tick > span { display: grid; gap: 2px; min-width: 0; }
+  .ml-tick b { color: #f3f0fa; font-size: 16px; }
+  .ml-tick span span { color: #b9b0cc; font-size: 14px; line-height: 1.45; }
+  .ml-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .ml-btn { justify-self: start; margin-top: var(--space-2); min-height: 48px; padding: 0 28px; border: 0; border-radius: 999px; background: #c8175f; color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .ml-btn:disabled { opacity: 0.6; cursor: wait; }
+  .ml-msg { margin: 0; min-height: 1.4em; font-size: 15px; line-height: 1.5; color: #d9d2e9; }
+  .ml-msg[data-tone='ok'] { color: #8be3b0; }
+  .ml-msg[data-tone='bad'] { color: #ff9db8; }
+  .ml-small { margin: 0; font-size: 14px; color: #b9b0cc; line-height: 1.5; }
+  .ml-small a { color: var(--gold-300); }
+</style>

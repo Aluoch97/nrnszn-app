@@ -11,6 +11,7 @@ import { place } from '../data/site.js';
 // were adapted to the app. Everything is rendered in the browser from the
 // Services sheet, so prices update without a rebuild.
 const SCRIPT_URL = SERVICES_API_URL;
+import MailingSignup from '../components/MailingSignup.astro';
 ---
 <Site
   title="Services | NuRenaissance"
@@ -132,6 +133,7 @@ const SCRIPT_URL = SERVICES_API_URL;
       </div>
       <p class="sv-small">Prices on this page are estimates; your written quote is the agreement. See our <a href="/terms">terms</a>.</p>
     </section>
+    <MailingSignup />
     </aside>
    </div>
   </div>

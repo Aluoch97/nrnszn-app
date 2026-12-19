@@ -46,25 +46,28 @@ export function branded({ subject, preheader = '', heading, paragraphs = [], row
   return { subject: one(subject, 150), html, text };
 }
 
-async function capOk(env, now) {
+// Each kind of e-mail keeps its own daily count, so mailing-list confirmations never use up the client e-mails' allowance.
+const LOGS = new Set(['client_mail_log', 'mailing_mail_log']);
+async function capOk(env, now, log = 'client_mail_log', cap = CLIENT_MAILS_PER_DAY) {
+  if (!LOGS.has(log)) log = 'client_mail_log';
   const db = env.DB && typeof env.DB.prepare === 'function' ? env.DB : env.ACCOUNTS_DB && typeof env.ACCOUNTS_DB.prepare === 'function' ? env.ACCOUNTS_DB : null;
   if (!db) return true;
   const day = new Date(now).toISOString().slice(0, 10);
-  await db.prepare('CREATE TABLE IF NOT EXISTS client_mail_log (day TEXT PRIMARY KEY, n INTEGER NOT NULL)').run();
-  const r = await db.prepare('SELECT n FROM client_mail_log WHERE day = ?').bind(day).first();
-  if (r && Number(r.n) >= CLIENT_MAILS_PER_DAY) return false;
-  await db.prepare('INSERT INTO client_mail_log (day, n) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET n = n + 1').bind(day).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS ${log} (day TEXT PRIMARY KEY, n INTEGER NOT NULL)`).run();
+  const r = await db.prepare(`SELECT n FROM ${log} WHERE day = ?`).bind(day).first();
+  if (r && Number(r.n) >= cap) return false;
+  await db.prepare(`INSERT INTO ${log} (day, n) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET n = n + 1`).bind(day).run();
   return true;
 }
 
-/** Sends one message. Never throws: returns { sent, reason }. */
-export async function sendMail(env, to, msg, now = Date.now()) {
+/** Sends one message. Never throws: returns { sent, reason }. opts { log, cap }: which daily count it uses (default: the client e-mails'). */
+export async function sendMail(env, to, msg, now = Date.now(), opts = {}) {
   env = env || {};
   const viaCf = cloudflareMailReady(env);
   if (!viaCf && !env.RESEND_API_KEY) return { sent: false, reason: 'no-key' };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(to || ''))) return { sent: false, reason: 'bad-address' };
   try {
-    if (!(await capOk(env, now))) return { sent: false, reason: 'daily-limit' };
+    if (!(await capOk(env, now, opts.log, opts.cap))) return { sent: false, reason: 'daily-limit' };
     const mail = { from: env.PROJECTS_FROM_EMAIL || (viaCf ? CF_PROJECTS_FROM : FROM), to: [to], reply_to: NOTIFY_EMAIL, subject: msg.subject, html: msg.html, text: msg.text };
     const r = viaCf ? await sendViaCloudflare(env, mail, { signal: AbortSignal.timeout(15000) }) : await (env.__fetch || fetch)('https://api.resend.com/emails', {
       method: 'POST', headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
