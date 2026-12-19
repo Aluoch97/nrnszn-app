@@ -15,6 +15,7 @@ import { mailingList } from './mailing.js';
 
 export const CERTIFIED_WIDGET = 'https://certified-backend.nurrenaissance.workers.dev/functions/v1/widget';
 export const DIRECTORY_FN = directoryFn({}, 'nu-subscribers');   // NuDirectory's Cloudflare backend; DIRECTORY_URL can change it
+export const SOUL_API = 'https://soulnicolas.com/api';   // Soul Vault's edge API; SOUL_VAULT_URL can change it
 export const MAX_ROWS = 2000;
 const LISTS = [
   { tab: TABS.subscribers, label: 'Certified Lounge survey' },
@@ -23,6 +24,7 @@ const LISTS = [
 
 export const surveyReady = (env) => { try { return !!(env && env.SURVEY_SERVICE_ACCOUNT_JSON && parseServiceAccount(env.SURVEY_SERVICE_ACCOUNT_JSON)); } catch { return false; } };
 export const directoryReady = (env) => String((env && env.DIRECTORY_SUBSCRIBERS_KEY) || '').length >= 32;
+export const soulReady = (env) => String((env && env.SOUL_FANS_KEY) || '').length >= 32;
 export const certifiedReady = (env) => String((env && env.CERTIFIED_HOST_KEY) || '').length >= 8;
 
 const clip = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
@@ -112,8 +114,29 @@ export async function directorySubscribers(env, fetchImpl = fetch) {
   } catch (e) { console.error('submissions directory', e); return { ok: false, message: 'Could not reach NuDirectory. Try again in a minute.' }; }
 }
 
+/** Soul Vault's Soul Tribe fan list (Nicólas Soul's newsletter), cut down to text fields. Read only. */
+export function cleanSoul(r) {
+  return { email: clip(r.email, 200).toLowerCase(), name: clip(r.name, 160), city: clip(r.city, 120), since: clip(r.since, 40), subscribed: !!(r.news && r.consent), source: clip(r.source, 120) };
+}
+
+export async function soulFans(env, fetchImpl = fetch) {
+  if (!soulReady(env)) return { ok: false, off: true, message: 'Not connected yet: add the shared key as the secret SOUL_FANS_KEY here and as FANS_READ_KEY on the Soul Vault project (docs/admin-setup.md).' };
+  try {
+    const base = String(env.SOUL_VAULT_URL || '').trim() || SOUL_API;
+    const res = await fetchImpl(base, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ fn: 'fansRead', args: [String(env.SOUL_FANS_KEY)] }), signal: AbortSignal.timeout(15000) });
+    const j = await res.json().catch(() => null);
+    if (res.status === 503 || (j && j.error === 'not-set-up')) return { ok: false, message: 'Soul Vault says the key is not set up on its side (add FANS_READ_KEY to the soul-vault Cloudflare project, then retry its deployment).' };
+    if (res.status === 401) return { ok: false, message: 'Soul Vault refused the key. SOUL_FANS_KEY here must match FANS_READ_KEY on the Soul Vault project.' };
+    if (res.status === 404 || (j && /unknown|not found/i.test(String(j.error || '')))) return { ok: false, message: 'Soul Vault does not have the fan-list call yet. Deploy the latest Soul Vault.' };
+    if (!res.ok || !j || !j.ok) return { ok: false, message: `Soul Vault did not answer properly (${res.status}).` };
+    const rows = (Array.isArray(j.rows) ? j.rows : []).slice(0, MAX_ROWS).map(cleanSoul).filter((r) => mailOk(r.email));
+    const active = rows.filter((r) => r.subscribed).length;
+    return { ok: true, rows, counts: { active, left: rows.length - active } };
+  } catch (e) { console.error('submissions soul', e); return { ok: false, message: 'Could not reach Soul Vault. Try again in a minute.' }; }
+}
+
 export async function allSubmissions(env, now = Date.now(), fetchImpl = fetch) {
   const mail = mailingList(env).catch((e) => { console.error('mailing list', e); return { ok: false, message: 'The mailing list could not be read. Try again in a minute.' }; });
-  const [surveys, certified, directory, mailing] = await Promise.all([surveySubscribers(env, now, fetchImpl), certifiedSubmissions(env, fetchImpl), directorySubscribers(env, fetchImpl), mail]);
-  return { ok: true, surveys, certified, directory, mailing };
+  const [surveys, certified, directory, soul, mailing] = await Promise.all([surveySubscribers(env, now, fetchImpl), certifiedSubmissions(env, fetchImpl), directorySubscribers(env, fetchImpl), soulFans(env, fetchImpl), mail]);
+  return { ok: true, surveys, certified, directory, soul, mailing };
 }
