@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.109 · Dec 19, 2026",
+  "intro": [],
+  "items": [
+   "/admin > Submissions has a new tab, Soul Tribe (Soul Vault): everyone who signed up for Nicólas Soul's newsletter on soulnicolas.com, with search, who is subscribed and where they came from. It is read only, and it needs one shared key (steps in docs/admin-setup.md). Editing or deleting a fan still happens in Soul Vault."
+  ]
+ },
+ {
   "title": "3.108 · Dec 19, 2026",
   "intro": [],
   "items": [
