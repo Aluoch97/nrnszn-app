@@ -247,6 +247,8 @@ const release = (changelog.match(/^## (\d+\.\d+)\b/m) || [])[1] || '';
     border-radius: var(--radius-pill); color: var(--gold-300); background: #1a1526;
   }
   .socials a:hover { background: #241d34; }
+  /* Phones (Dec 20, 2026): 9 icons wrap as two even rows of 5 and 4, not 8 and one left over. */
+  @media (max-width: 560px) { .socials { max-width: calc(5 * 44px + 4 * var(--space-2)); } }
   /* Footer (Dec 7, 2026, Nick): social icons, About and Support, then the copyright. The rest lives in the logo's About window. */
   .links, .copy { margin: 0; }
   .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-5); font-size: 15px; }

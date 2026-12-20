@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.122 · Dec 20, 2026",
+  "intro": [],
+  "items": [
+   "Added Spotify, Apple Music and SoundCloud icons at the bottom of every page, next to Bandcamp, so you can stream NuRenaissance music from the site."
+  ]
+ },
+ {
   "title": "3.121 · Dec 20, 2026",
   "intro": [],
   "items": [

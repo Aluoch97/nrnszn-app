@@ -33,6 +33,9 @@ export const socials = [
   { label: 'TikTok', href: 'https://www.tiktok.com/@nrnszn', icon: 'tiktok' },
   { label: 'YouTube', href: 'https://www.youtube.com/@nrnszn', icon: 'youtube' },
   { label: 'Facebook', href: 'https://www.facebook.com/nrnszn.media', icon: 'facebook' },
+  { label: 'Spotify', href: 'https://open.spotify.com/artist/7J3k9Mh4BwhV1A9QOLvbOz', icon: 'spotify' },
+  { label: 'Apple Music', href: 'https://music.apple.com/us/artist/nurenaissance/1504794182', icon: 'applemusic' },
+  { label: 'SoundCloud', href: 'https://soundcloud.com/nrnszn', icon: 'soundcloud' },
   { label: 'Bandcamp', href: 'https://nrnszn.bandcamp.com/', icon: 'bandcamp' },
 ];
 
