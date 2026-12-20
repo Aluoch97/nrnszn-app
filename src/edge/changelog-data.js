@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.119 · Dec 20, 2026",
+  "intro": [],
+  "items": [
+   "The privacy policy now explains booking a call (what we keep, the Google Calendar and Google Meet invite), that we may use Fathom to summarise a call for your recap and quote, and the weekly private backups. Nothing else changed."
+  ]
+ },
+ {
   "title": "3.118 · Dec 20, 2026",
   "intro": [],
   "items": [
