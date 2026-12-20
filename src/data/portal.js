@@ -29,9 +29,10 @@ export const hubLinks = [
 export const socials = [
   { label: 'Website', href: 'https://www.nrnszn.com', icon: 'web' },
   { label: 'Instagram', href: 'https://www.instagram.com/nrnszn', icon: 'instagram' },
+  { label: 'Threads', href: 'https://www.threads.com/@nrnszn', icon: 'threads' },
   { label: 'TikTok', href: 'https://www.tiktok.com/@nrnszn', icon: 'tiktok' },
   { label: 'YouTube', href: 'https://www.youtube.com/@nrnszn', icon: 'youtube' },
-  { label: 'Facebook', href: 'https://www.facebook.com/nrnsznllc', icon: 'facebook' },
+  { label: 'Facebook', href: 'https://www.facebook.com/nrnszn.media', icon: 'facebook' },
   { label: 'Bandcamp', href: 'https://nrnszn.bandcamp.com/', icon: 'bandcamp' },
 ];
 
