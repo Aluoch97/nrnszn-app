@@ -23,8 +23,23 @@ The confirm page shows their choices, with a link they can keep to change them. 
 Roundup. The Soul Tribe tick is locked once they are in it: Soul Vault has no way to leave by address, so they leave from the
 unsubscribe link in a Soul Tribe e-mail. The old luoh tick was removed (Dec 19, 2026).
 
-Code: `src/edge/mailing.js`, `src/edge/mailing-news.js` (the newsletter), `functions/api/mailing.js`, the card
-`src/components/MailingSignup.astro`, the page `src/pages/mailing-list.astro`. Tests: `tests/mailing.unit.mjs`, `tests/mailing.spec.ts`,
+## The welcome e-mail and the monthly draft (Dec 20, 2026)
+
+- **Welcome e-mail** (`src/edge/mailing-welcome.js`): when someone confirms with the NuRenaissance Media tick (or ticks it later on their
+  manage link), they get ONE welcome: the Home line about NuRenaissance (`about` in `src/data/site.js`), Video production, Photography and
+  Web design & apps with their prices from `startingPrices` (`src/data/servicePrices.js`), a **Book a service** button (/services), links
+  to the gallery, apps and events, and their manage link. It goes like the client e-mails (Cloudflare Email Sending if set up, else
+  Resend), at most 40 a day (`mailing_welcome_log`). `mailing_list.welcome_sent` makes it once per address, ever; people who were on the
+  list before Dec 20, 2026 are marked as welcomed and never get a late one. Nothing to set up.
+- **Monthly draft** (`src/edge/mailing-draft.js`, table `mailing_drafts`): from the 1st of each month (Central), the first page view (or
+  opening the newsletter in /admin) writes that month's draft from last month's visitor-facing entries in `CHANGELOG.md`, services new
+  since the last draft (names and descriptions, no prices) and upcoming published events. It waits, filled in, in /admin > Submissions >
+  Mailing list > Send the NuRenaissance newsletter, with notes on anything it could not read. **It is never sent by itself.** Buttons:
+  **Save draft** (keeps your edits), **Make a fresh draft** (rewrites it from the site now). Sending it from the form marks it used.
+  The month it was switched on only records which services exist, so the first draft is the next 1st. Nothing to set up.
+
+Code: `src/edge/mailing.js`, `src/edge/mailing-news.js` (the newsletter), `src/edge/mailing-welcome.js`, `src/edge/mailing-draft.js`, `functions/api/mailing.js`, the card
+`src/components/MailingSignup.astro`, the page `src/pages/mailing-list.astro`. Tests: `tests/mailing.unit.mjs`, `tests/mailing-welcome-draft.unit.mjs`, `tests/mailing.spec.ts`,
 the mailing test in `tests/admin.spec.ts`.
 
 ## Switching it on

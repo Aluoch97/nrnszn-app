@@ -30,6 +30,7 @@ import { getAutoSettings, setAutoSettings, maybeAuto } from './autopush.js';
 import { allSubmissions } from './submissions.js';
 import { retryHandOffs } from './mailing.js';
 import { newsStatus, newsTest, newsSend } from './mailing-news.js';
+import { ensureMonthlyDraft, currentDraft, saveDraft, rebuildDraft, markDraftSent } from './mailing-draft.js';
 import { currentAccount, accountsDb, hasAccountsDb, accountsOn, allProjects, saveProject, deleteProject, addPayment, deletePayment, saveDeliverable, deleteDeliverable } from './accounts.js';
 
 const reply = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json;charset=utf-8', 'cache-control': 'no-store' } });
@@ -152,7 +153,14 @@ export async function adminGet({ request, env }) {
     try { return reply(await allSubmissions(env)); } catch (e) { console.error('admin submissions', e); return reply({ ok: false, message: 'Could not load the submissions. Try again in a minute.' }, 502); }
   }
   if (section === 'news') {
-    try { return reply(await newsStatus(env)); } catch (e) { console.error('admin news', e); return reply({ ok: false, message: 'The database did not answer. Try again in a minute.' }, 502); }
+    try {
+      const st = await newsStatus(env);
+      if (st.ok) {   // the monthly draft (mailing-draft.js): made here too if no page view has made it yet this month
+        await ensureMonthlyDraft(env, Date.now(), url.origin).catch((e) => console.error('admin draft', e));
+        st.draft = await currentDraft(env.DB);
+      }
+      return reply(st);
+    } catch (e) { console.error('admin news', e); return reply({ ok: false, message: 'The database did not answer. Try again in a minute.' }, 502); }
   }
   if (section === 'clients') {
     if (!hasAccountsDb(env)) return reply({ ok: false, result: 'no-db', message: 'The accounts database is not connected yet (see docs/accounts-setup.md).' }, 503);
@@ -225,11 +233,15 @@ export async function adminPost({ request, env, waitUntil }) {
       return reply(out, out.ok ? 200 : 400);
     } catch (e) { console.error('admin client', e); return reply({ ok: false, message: 'The database did not answer. Try again in a minute.' }, 502); }
   }
-  if (body && (body.action === 'news-test' || body.action === 'news-send' || body.action === 'mailing-sync')) {
+  if (body && ['news-test', 'news-send', 'mailing-sync', 'news-draft-save', 'news-draft-build'].includes(body.action)) {
     try {
       if (body.action === 'mailing-sync') return reply(await retryHandOffs(env));
       if (body.action === 'news-test') return reply({ ok: true, ...(await newsTest(env, body.news)) });
-      return reply({ ok: true, ...(await newsSend(env, body.id != null ? { id: body.id } : { input: body.news })) });
+      if (body.action === 'news-draft-save') { if (!hasDb(env)) throw new Error('The site database is not connected yet.'); return reply({ ok: true, draft: await saveDraft(env, body.news) }); }
+      if (body.action === 'news-draft-build') return reply({ ok: true, draft: await rebuildDraft(env, Date.now(), new URL(request.url).origin) });
+      const sent = await newsSend(env, body.id != null ? { id: body.id } : { input: body.news });
+      if (body.id == null && body.draftMonth) await markDraftSent(env.DB, body.draftMonth, sent.id).catch((e) => console.error('draft sent', e));
+      return reply({ ok: true, ...sent });
     } catch (e) { return reply({ ok: false, message: String((e && e.message) || e).slice(0, 240) }, 400); }   // plain-language messages from mailing-news.js
   }
   if (body && body.action === 'push-auto') {

@@ -8,7 +8,7 @@ import VideoCard from '../components/VideoCard.astro';
 import { playlists, playlistUrl } from '../data/portal.js';
 import { getLatestVideos, API_URL } from '../lib/api.js';
 import { pastEvents } from '../data/events.js';
-import { place } from '../data/site.js';
+import { place, about } from '../data/site.js';
 import { socials } from '../data/portal.js';
 import MailingSignup from '../components/MailingSignup.astro';
 
@@ -65,7 +65,7 @@ const business = {
     <div class="hero-inner">
       <img class="hero-mascot" src="/img/mascot.webp" alt="" width="132" height="132" />
       <h1 class="hero-title">Video, photo and creative services for artists and brands</h1>
-      <p class="hero-text">NuRenaissance Media is an independent creative studio. We make video, photos and websites for artists and brands, host the Renaissance Certified showcase series, and build free tools for creatives.</p>
+      <p class="hero-text">{about}</p>
       <div class="hero-cta">
         <a class="cta cta-main" href="/services">Book a service</a>
         <a class="cta" href="/media">See our work</a>
