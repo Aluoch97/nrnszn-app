@@ -198,6 +198,14 @@ import Site from '../layouts/Site.astro';
         <h2>Visitors &amp; activity</h2>
       <details class="folder" data-folder="clients">
         <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="ft"><b>Clients &amp; projects</b><span>Status, total, paid and balance; clients see theirs at /account</span></span><span class="badge" id="b-clients">…</span></summary>
+        <div id="dr-box">
+          <h3>Drafts to send</h3>
+          <p class="hint">Quotes made 1 hour after a booked call, and Fathom meeting recaps. Nothing reaches a client until you press Send.</p>
+          <p id="dr-google" class="result"></p>
+          <div class="actions"><button type="button" class="btn" id="dr-connect" hidden>Connect Google Calendar</button><button type="button" class="btn danger" id="dr-disconnect" hidden>Disconnect Google Calendar</button></div>
+          <p id="dr-msg" class="result" role="status" aria-live="polite"></p>
+          <ul class="rows" id="dr-list"></ul>
+        </div>
         <div id="cl-box">
           <p id="cl-msg" class="result" role="status" aria-live="polite"></p>
           <ul class="rows" id="cl-list"></ul>
@@ -453,7 +461,7 @@ import Site from '../layouts/Site.astro';
   async function openDash(data: any) {
     show('dash');
     drawSetup(data.setup || []);
-    runChecks(); loadEvents(); loadCinema(); loadAnalytics(); loadPush(); loadClients(); loadSubs(); loadVideos(); loadWhatsNew();
+    runChecks(); loadEvents(); loadCinema(); loadAnalytics(); loadPush(); loadClients(); loadDrafts(); loadSubs(); loadVideos(); loadWhatsNew();
     { const h = location.hash.slice(1); const d = h ? document.querySelector<HTMLDetailsElement>(`details.folder[data-folder="${CSS.escape(h)}"]`) : null; if (d) { d.open = true; requestAnimationFrame(() => d.scrollIntoView({ block: 'start' })); } }
     fetch('/version.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { $('ver-line').textContent = j && j.version ? `Version: ${j.release || String(j.version).replace(/^nrn-/, '')} (build ${String(j.version).replace(/^nrn-/, '')})` : 'Version: unknown'; }).catch(() => { $('ver-line').textContent = 'Version: unknown'; });
   }
@@ -921,6 +929,69 @@ import Site from '../layouts/Site.astro';
       else { $('cl-msg').textContent = j.result === 'no-db' ? 'The accounts database is not connected yet. See docs/accounts-setup.md and the Setup checklist below.' : (j.message || 'Could not load the projects.'); $('cl-add').hidden = true; $('b-clients').textContent = '!'; $('b-clients').dataset.tone = 'warn'; }
     } catch { $('cl-msg').textContent = 'Could not reach the site. Reload this page to try again.'; }
   }
+  // ---- drafts to send: quotes after a booked call and Fathom recaps (src/edge/service-booking.js), plus the booking calendar link -------
+  type Draft = { id: string; kind: string; to: string; name: string; subject: string; body: string; note: string; created: number };
+  async function draftPost(body: unknown) {
+    try {
+      const res = await api({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      if (res.status === 401) { signedOut('Please sign in again.'); return null; }
+      return await res.json().catch(() => ({ ok: false }));
+    } catch { return { ok: false, message: 'Could not reach the site. Try again.' }; }
+  }
+  function drawDrafts(drafts: Draft[], sent: any[], google: any) {
+    const g = $('dr-google');
+    g.textContent = !google ? '' : google.linked ? `Booking calendar: connected${google.email ? ' (' + google.email + ')' : ''}. Clients book straight into it with a Meet link.`
+      : google.configured ? 'Booking calendar: not connected yet, so bookings still go through the old Google script. Press Connect Google Calendar and sign in.'
+      : 'Booking calendar: not set up yet, so bookings still go through the old Google script (see docs/google-calendar-setup.md).';
+    $('dr-connect').hidden = !(google && google.configured && !google.linked);
+    $('dr-disconnect').hidden = !(google && google.linked);
+    const ul = $('dr-list'); ul.textContent = '';
+    $('dr-msg').textContent = drafts.length ? `${drafts.length} ${drafts.length === 1 ? 'draft is' : 'drafts are'} waiting.` : `No drafts waiting.${sent.length ? ' Last sent: ' + sent[0].subject + ' to ' + sent[0].to + '.' : ''}`;
+    for (const d of drafts) {
+      const li = document.createElement('li'); li.className = 'row'; li.dataset.tone = 'todo';
+      li.innerHTML = '<span class="name"></span><span class="tag"></span><span class="note"></span><form class="evform"><label>To</label><input type="text" inputmode="email" maxlength="200" autocomplete="off" /><label>Subject</label><input type="text" maxlength="150" autocomplete="off" /><label>Message <span class="hint">(edit anything before sending)</span></label><textarea rows="12" maxlength="20000"></textarea><p class="error" role="alert"></p><div class="actions"><button type="submit" class="btn">Save changes</button><button type="button" class="btn primary"></button><button type="button" class="btn danger">Remove draft</button></div></form>';
+      const [nm, tag, note, form] = [...li.children] as HTMLElement[];
+      nm.textContent = d.subject; tag.textContent = d.kind === 'recap' ? 'Meeting recap' : 'Quote';
+      note.textContent = `${d.name ? d.name + ' · ' : ''}${d.to}${d.note ? ' · ' + d.note : ''}`;
+      const [to, subj, body] = [...form.querySelectorAll('input, textarea')] as (HTMLInputElement | HTMLTextAreaElement)[];
+      const labels = form.querySelectorAll('label'); const uid = 'dr-' + d.id;
+      [to, subj, body].forEach((el, i) => { el.id = uid + '-' + i; labels[i].htmlFor = el.id; });
+      to.value = d.to; subj.value = d.subject; body.value = d.body;
+      const err = form.querySelector('.error') as HTMLElement;
+      const [bSave, bSend, bDrop] = [...form.querySelectorAll('button')] as HTMLButtonElement[];
+      bSend.textContent = `Send to ${d.to}`;
+      to.addEventListener('input', () => { bSend.textContent = `Send to ${to.value.trim() || '…'}`; });
+      const save = async () => { const j: any = await draftPost({ action: 'draft-save', draft: { id: d.id, to: to.value.trim(), subject: subj.value, body: body.value } }); if (!j || !j.ok) { err.textContent = (j && j.message) || 'Could not save.'; return false; } return true; };
+      form.addEventListener('submit', async (e) => { e.preventDefault(); err.textContent = ''; if (await save()) err.textContent = 'Saved.'; });
+      bSend.addEventListener('click', async () => {
+        err.textContent = '';
+        if (!confirm(`Send "${subj.value}" to ${to.value.trim()}?`)) return;
+        bSend.disabled = true; const label = bSend.textContent; bSend.textContent = 'Sending…';
+        if (await save()) { const j: any = await draftPost({ action: 'draft-send', id: d.id }); if (j && j.ok) { await loadDrafts(); return; } err.textContent = (j && j.message) || 'Could not send.'; }
+        bSend.disabled = false; bSend.textContent = label;
+        if (err.textContent.includes('may have gone out')) await loadDrafts();
+      });
+      bDrop.addEventListener('click', async () => { if (!confirm(`Remove the draft "${d.subject}"? It will not be sent.`)) return; const j: any = await draftPost({ action: 'draft-dismiss', id: d.id }); if (j && j.ok) await loadDrafts(); else err.textContent = 'Could not remove it.'; });
+      ul.appendChild(li);
+    }
+  }
+  async function loadDrafts() {
+    try {
+      const res = await api(undefined, '?section=drafts');
+      if (res.status === 401) { signedOut('Please sign in again.'); return; }
+      const j = await res.json().catch(() => ({}));
+      if (j.ok) drawDrafts(j.drafts || [], j.sent || [], j.google);
+      else { $('dr-msg').textContent = j.result === 'no-db' ? 'The site database is not connected yet, so drafts cannot be kept.' : (j.message || 'Could not load the drafts.'); }
+    } catch { $('dr-msg').textContent = 'Could not reach the site. Reload this page to try again.'; }
+  }
+  $('dr-connect').addEventListener('click', async () => {
+    const j: any = await draftPost({ action: 'google-connect' });
+    if (j && j.ok && /^https:\/\/accounts\.google\.com\//.test(j.url)) location.href = j.url; else $('dr-google').textContent = (j && j.message) || 'Could not start the Google sign-in.';
+  });
+  $('dr-disconnect').addEventListener('click', async () => {
+    if (!confirm('Disconnect Google Calendar? Bookings go back to the old Google script until you connect again.')) return;
+    await draftPost({ action: 'google-disconnect' }); await loadDrafts();
+  });
   // ---- submissions: survey subscribers + Certified artists (read only; src/edge/submissions.js) -----------------------------------
   type SurveyRow = { list: string; email: string; name: string; since: string; active: boolean; status: string; left: string };
   type CertRow = { id: number; at: string; artist: string; contact: string; email: string; phone: string; city: string; genre: string; music: string; instagram: string; about: string; status: string };

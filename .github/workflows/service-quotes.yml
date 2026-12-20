@@ -1,0 +1,27 @@
+name: Service quote drafts
+
+# Every 30 minutes, asks the site to make the quote drafts for consultations that started an hour ago (they appear in
+# /admin > Clients & projects for Nick to check and send). This replaces the Apps Script timer "sendDueInvoices" in the
+# NuServices sheet (step 7 of moving off Apps Script). Uses the same GitHub secret as the backups, BACKUP_CRON_TOKEN.
+# Safe to run by hand any time from the Actions tab ("Run workflow"): it only drafts what is due and never sends anything.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quotes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Make the quote drafts that are due
+        env:
+          BACKUP_CRON_TOKEN: ${{ secrets.BACKUP_CRON_TOKEN }}
+        run: |
+          if [ -z "$BACKUP_CRON_TOKEN" ]; then echo "BACKUP_CRON_TOKEN is not set yet. Nothing to do."; exit 0; fi
+          code=$(curl -sS -o out.json -w '%{http_code}' -X POST -H "Authorization: Bearer $BACKUP_CRON_TOKEN" https://www.nrnszn.com/api/service-timer || echo 000)
+          cat out.json 2>/dev/null; echo
+          if [ "$code" != "200" ]; then echo "The site answered $code"; exit 1; fi

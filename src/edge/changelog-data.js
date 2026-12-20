@@ -1,6 +1,14 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.118 · Dec 20, 2026",
+  "intro": [],
+  "items": [
+   "Booking a call on the Services page can now run on the site itself: the same free times, a Google Meet invite and a \"You're booked\" email from projects@nrnszn.com. Until the booking calendar is connected in /admin, booking works exactly as before.",
+   "Behind the scenes, the quote after a booked call and the Fathom meeting recap now wait in /admin > Clients & projects as drafts to check, edit and send with one tap. Nothing reaches a client until it is sent there."
+  ]
+ },
+ {
   "title": "3.117 · Dec 20, 2026",
   "intro": [],
   "items": [

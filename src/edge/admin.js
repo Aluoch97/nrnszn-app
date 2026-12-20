@@ -12,6 +12,8 @@
 //   GET  /api/admin?section=cinema  + token                the NuCinema catalog in the site database (src/edge/cinema-db.js), last upload check, keys present.
 //   POST /api/admin {action:'cinema-import', replace?} | {action:'cinema-save', row} | {action:'cinema-delete', id} | {action:'cinema-move', id, dir}
 //                   | {action:'cinema-check'} | {action:'cinema-episodes', show, playlist}  + token   copy from the Sheet, edit, YouTube upload check, import a show's episodes.
+//   GET  /api/admin?section=drafts  + token               quote and recap drafts waiting for Nick, the last ones sent, and whether Google Calendar is connected (src/edge/service-booking.js).
+//   POST /api/admin {action:'draft-save', draft:{id,to,subject,body}} | {action:'draft-send', id} | {action:'draft-dismiss', id} | {action:'google-connect'} | {action:'google-disconnect'}  + token
 //   GET  /api/admin?section=push  + token                   how many phones have notifications on, how many were sent today.
 //   POST /api/admin {action:'push-auto', auto:{events,videos,services,gallery,cinema}}  + token   switch the automatic notifications on or off (src/edge/autopush.js).
 //   POST /api/admin {action:'push-send', push:{title, body, url}}  + token   send one phone notification to everyone (at most 3 a day).
@@ -32,6 +34,8 @@ import { pushStatus, pushSend } from './push.js';
 import { getAutoSettings, setAutoSettings, maybeAuto } from './autopush.js';
 import { allSubmissions } from './submissions.js';
 import { cinemaStatus, importFromSheet, saveRow, deleteRow, moveRow, checkNewUploads, importShowEpisodes, dropFeedCache } from './cinema-db.js';
+import { listDrafts, saveDraft as saveClientDraft, sendDraft as sendClientDraft, dismissDraft as dismissClientDraft } from './service-booking.js';
+import { linkStatus, startLink, unlink as unlinkGoogle, siteOrigin } from './google-calendar.js';
 import { retryHandOffs } from './mailing.js';
 import { newsStatus, newsTest, newsSend } from './mailing-news.js';
 import { ensureMonthlyDraft, currentDraft, saveDraft, rebuildDraft, markDraftSent } from './mailing-draft.js';
@@ -96,6 +100,9 @@ export function setupChecklist(env) {
     { group: 'Payments and services', items: [
       { name: 'PAYMENTS_SERVICE_ACCOUNT_JSON', label: 'Payments log key', present: has('PAYMENTS_SERVICE_ACCOUNT_JSON') },
       { name: 'SERVICES_SERVICE_ACCOUNT_JSON', label: 'Services clicks and requests key', present: has('SERVICES_SERVICE_ACCOUNT_JSON') },
+      { name: 'GOOGLE_OAUTH_CLIENT_ID', label: 'Booking calendar: Google app client id (docs/google-calendar-setup.md)', present: has('GOOGLE_OAUTH_CLIENT_ID') },
+      { name: 'GOOGLE_OAUTH_CLIENT_SECRET', label: 'Booking calendar: Google app client secret', present: has('GOOGLE_OAUTH_CLIENT_SECRET') },
+      { name: 'FATHOM_WEBHOOK_SECRET', label: 'Fathom webhook secret (meeting recaps; optional but safer)', present: has('FATHOM_WEBHOOK_SECRET') },
     ] },
     { group: 'Feeds', items: [
       { name: 'GOOGLE_SERVICE_ACCOUNT_JSON', label: 'Gallery, cinema and prices read key', present: has('GOOGLE_SERVICE_ACCOUNT_JSON') },
@@ -155,6 +162,10 @@ export async function adminGet({ request, env }) {
   if (section === 'cinema') {
     if (!hasDb(env)) return reply({ ok: false, result: 'no-db', message: 'The site database is not connected yet (see docs/admin-setup.md).' }, 503);
     try { return reply({ ok: true, ...(await cinemaStatus(env.DB, env)) }); } catch (e) { console.error('admin cinema', e); return reply({ ok: false, message: 'The database did not answer. Try again in a minute.' }, 502); }
+  }
+  if (section === 'drafts') {
+    if (!hasDb(env)) return reply({ ok: false, result: 'no-db', message: 'The site database is not connected yet (see docs/admin-setup.md).' }, 503);
+    try { return reply({ ok: true, ...(await listDrafts(env)), google: await linkStatus(env) }); } catch (e) { console.error('admin drafts', e); return reply({ ok: false, message: 'The database did not answer. Try again in a minute.' }, 502); }
   }
   if (section === 'whatsnew') return reply({ ok: true, releases: RELEASES });   // version history: admin only (Dec 7, 2026)
   if (section === 'submissions') {
@@ -265,6 +276,18 @@ export async function adminPost({ request, env, waitUntil }) {
       if (out.ok) await dropFeedCache(origin);
       return reply(out, out.ok ? 200 : 400);
     } catch (e) { console.error('admin cinema', e); return reply({ ok: false, message: 'That did not work. Try again in a minute.' }, 502); }
+  }
+  if (body && ['draft-save', 'draft-send', 'draft-dismiss', 'google-connect', 'google-disconnect'].includes(body.action)) {
+    if (!hasDb(env)) return reply({ ok: false, result: 'no-db', message: 'The site database is not connected yet (see docs/admin-setup.md).' }, 503);
+    try {
+      const a = body.action;
+      const out = a === 'draft-save' ? await saveClientDraft(env, body.draft || {})
+        : a === 'draft-send' ? await sendClientDraft(env, body.id)          // Nick's own tap: the only way a draft reaches a client
+        : a === 'draft-dismiss' ? await dismissClientDraft(env, body.id)
+        : a === 'google-connect' ? await startLink(env, siteOrigin(env))
+        : await unlinkGoogle(env);
+      return reply(out, out.ok ? 200 : 400);
+    } catch (e) { console.error('admin drafts', e); return reply({ ok: false, message: 'That did not work. Try again in a minute.' }, 502); }
   }
   if (body && body.action === 'push-auto') {
     if (!hasDb(env)) return reply({ ok: false, result: 'no-db', message: 'The site database is not connected yet (see docs/admin-setup.md).' }, 503);
