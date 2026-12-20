@@ -176,6 +176,16 @@ const SCRIPT_URL = SERVICES_API_URL;
     }).catch(function () { return postAction(payload); });
   }
 
+  // The estimate email goes from the site itself (projects@nrnszn.com, Dec 20, 2026). Only if that request cannot be made is the
+  // Apps Script asked directly; the site hands it on by itself when it cannot send. An estimate is never sent twice.
+  function postEstimate(payload) {
+    return fetch('/api/service-estimate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    }).catch(function () { return postAction(payload); });
+  }
+
   var PAGE_IDS = ['nrn-page-services', 'nrn-page-about', 'nrn-page-actions', 'nrn-page-flow'];
   function showPage(activeId) {
     PAGE_IDS.forEach(function (id) {
@@ -1447,7 +1457,7 @@ const SCRIPT_URL = SERVICES_API_URL;
       var sendBtn = document.getElementById('nrn-estimate-submit');
       sendBtn.disabled = true;
       sendBtn.textContent = 'Sending…';
-      postAction({ action: 'estimate', email: email, summary: summary, total: total })
+      postEstimate({ action: 'estimate', email: email, summary: summary, total: total })
         .then(function (r) { return r.json(); }).then(function (res) {
         sendBtn.disabled = false; sendBtn.textContent = 'Send';
         if (res.success) {

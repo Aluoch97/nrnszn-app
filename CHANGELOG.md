@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.117 · Dec 20, 2026
+- The "Email me the estimate" button on the Services page now sends from our own address, projects@nrnszn.com, instead of a Google script. Same email as before: what you picked, the estimated total and a button to book a call.
+
 ## 3.116 · Dec 20, 2026
 - Behind the scenes, the weekly backup of NuDirectory, Certified and this site now runs on Cloudflare instead of a Google script: every Sunday it saves each app's data and every uploaded photo and video, including big videos the old script had to skip, into our private storage. /admin > Backups shows how the last one went. Nothing changes for visitors.
 

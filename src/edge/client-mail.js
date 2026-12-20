@@ -109,6 +109,30 @@ export function leadEmails(p) {
   return { client, owner };
 }
 
+/** The picked services, one per line: the same split as splitSummaryItems() in Code.gs (an item ends with "$amount)", then ", "). */
+export function splitSummaryItems(summary) {
+  if (!summary) return [];
+  const marker = '\u0000';
+  return String(summary).replace(/(\$\d+\))/g, '$1' + marker).split(marker + ', ').map((p) => p.split(marker).join('').trim()).filter((p) => p.length > 0);
+}
+
+// ---- 2. the estimate a visitor asks for on the Services page (Dec 20, 2026: moved from emailEstimate() in apps-script/services/Code.gs) ------
+// Same words as the old Apps Script email: the picked services, the estimated total, the deposit line and the "Book a call" button.
+export function estimateEmail(p) {
+  const summary = String(p.summary || '').slice(0, 2000);
+  const items = splitSummaryItems(summary);
+  const total = Number(p.total);
+  return branded({
+    subject: 'Your NuRenaissance Media estimate',
+    preheader: 'The estimate for what you picked on nrnszn.com.',
+    heading: 'Your estimate',
+    paragraphs: ['Here\u2019s the estimate for what you picked on nrnszn.com:'],
+    rows: [...(items.length ? items.map((it, i) => [i ? '' : 'Services', it]) : [['Services', '(no services selected)']]), ['Estimated total', usd(Number.isFinite(total) ? total : 0)]],
+    button: { label: 'Book a 30-minute call', url: `${SITE}/services?book=1` },
+    footnote: 'This is an estimate from our published prices. Your written quote after a short call has the final price, dates and what is included. A $50 deposit books your date and counts toward the total. Questions? Just reply to this email.',
+  });
+}
+
 // ---- 4. a project's status changed ---------------------------------------------------------------------------------------------
 const STATUS_TEXT = {
   requested: ['We got your request', 'Thanks for reaching out. We will reply within 3 business days with next steps.'],
