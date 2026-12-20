@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.114 · Dec 20, 2026",
+  "intro": [],
+  "items": [
+   "Behind the scenes, the \"New on nrnszn.com\" part of our monthly newsletter draft now shows our newest YouTube video and only big app updates (when an app goes to 2.0 or 3.0), not every small change. Links typed in a newsletter can be tapped."
+  ]
+ },
+ {
   "title": "3.113 · Dec 20, 2026",
   "intro": [],
   "items": [

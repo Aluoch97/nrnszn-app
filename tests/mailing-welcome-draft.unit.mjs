@@ -17,7 +17,9 @@ import { adminGet, adminPost, makeToken } from '../src/edge/admin.js';
 
 function mailer() {
   const sent = [], down = { mail: false };
-  const f = async (url, init) => {
+  const f = async (url, init = {}) => {
+    url = String(url);
+    if (/googleapis\.com|youtube\.com\/feeds|version\.json/.test(url)) return web(url);
     const body = JSON.parse(init.body);
     if (/nudirectory|soulnicolas/.test(url)) return Response.json({ ok: true, result: { ok: true, added: true } });
     if (down.mail) return new Response('{}', { status: 500 });
@@ -26,6 +28,14 @@ function mailer() {
   };
   return { sent, down, f };
 }
+// Stand-ins for YouTube (API and public feed) and the apps' version files; tests change `web.*` to change what they answer.
+const web = (url) => {
+  if (/playlistItems/.test(url)) return web.yt ? Response.json({ items: web.yt.map((v) => ({ status: { privacyStatus: v.privacy || 'public' }, contentDetails: { videoId: v.id, videoPublishedAt: v.at }, snippet: { title: v.title } })) }) : new Response('', { status: 403 });
+  if (/youtube\/v3\/videos/.test(url)) return Response.json({ items: (web.yt || []).map((v) => ({ id: v.id, contentDetails: { duration: v.dur }, snippet: { liveBroadcastContent: v.live || 'none' } })) });
+  if (/feeds\/videos\.xml/.test(url)) return web.rss ? new Response(web.rss) : new Response('', { status: 500 });
+  const app = Object.keys(web.versions || {}).find((h) => url.includes(h));
+  return app ? Response.json({ version: 'nrn-x', release: web.versions[app] }) : new Response('<html>', { status: 404 });
+};
 const setup = (extra = {}) => { const m = mailer(); return { m, env: { DB: fakeD1(), MAILING_SECRET: 'a-long-test-secret-123', RESEND_API_KEY: 're_x', __fetch: m.f, ...extra } }; };
 const confirmWith = async (env, email, lists, name, now) => {
   const u = new URL(await M.confirmUrl(env, email, lists, name, now));
@@ -139,6 +149,9 @@ test('newsletter in the Studio Neon look: sections from "Title:" + "- " lines, t
   const tips = (h) => [...h.matchAll(/bible\.nrnszn\.com\/guides\/[a-z-]+/g)].map((m) => m[0]).join();
   assert.equal(tips(a.html), tips(b.html), 'test copy and real send show the same tips');
   assert.equal(N.issueTips(issue).length, 3);
+  const v = await N.newsEmail(env, { ...issue, body: 'New on nrnszn.com:\n- New video: Set https://www.youtube.com/watch?v=abc&t=1.\n- Bad "https://x.co/<b>"' }, '');
+  assert.match(v.html, /<a href="https:\/\/www\.youtube\.com\/watch\?v=abc&amp;t=1"[^>]*>youtube\.com\/watch\?v=abc&amp;t=1<\/a>\./, 'typed links become links');
+  assert.doesNotMatch(v.html, /<b>/);
   assert.ok(a.html.includes(a.manage.replace(/&/g, '&amp;')), 'their manage link');
 });
 
@@ -156,29 +169,48 @@ beforeEach(() => {
 afterEach(() => { globalThis.fetch = realFetch; });
 const at = (y, mo, d, h = 18) => Date.UTC(y, mo - 1, d, h);
 
-test('draft: Central months, and only visitor-facing updates of last month', () => {
+test('draft: Central months; Shorts and live streams are not "the newest video"; only a new FIRST version number counts', async () => {
   assert.equal(D.centralMonth(Date.UTC(2027, 0, 1, 5, 30)), '2026-12', 'Dec 31, 11:30 PM in Nashville is still December');
   assert.equal(D.centralMonth(Date.UTC(2027, 0, 1, 6, 5)), '2027-01');
   assert.equal(D.prevMonth('2027-01'), '2026-12'); assert.equal(D.monthName('2027-01'), 'January 2027');
-  const rel = [
-    { title: '4.2 · Jan 3, 2027', items: ['Not this month.'] },
-    { title: '4.1 · Dec 30, 2026', items: ['The Events page shows flyers bigger. More words here that go on.', 'Nothing changes for visitors. Behind the scenes stuff.'] },
-    { title: '4.0 · Dec 2, 2026', intro: ['The gallery has a new room for the Fall show.'], items: [] },
-    { title: '3.99 · Dec 1, 2026', items: ['"A new version is ready. Tap to update" now goes away after you tap it. More.'] },
-    { title: '3.9 · Nov 30, 2026', items: ['November thing.'] },
-    { title: '3.8 · Dec 1, 2025', items: ['A year ago.'] },
+  assert.equal(D.isoSecs('PT3M'), 180); assert.equal(D.isoSecs('PT1H2M3S'), 3723); assert.equal(D.isoSecs('P1DT1S'), 86401); assert.equal(D.isoSecs('bad'), 0);
+  // with the YouTube key: newest public video that is longer than a Short and not live
+  web.yt = [
+    { id: 'short1', title: 'A Short', at: '2026-12-30T10:00:00Z', dur: 'PT45S' },
+    { id: 'live1', title: 'Live now', at: '2026-12-29T10:00:00Z', dur: 'PT0S', live: 'live' },
+    { id: 'priv1', title: 'Private', at: '2026-12-28T10:00:00Z', dur: 'PT10M', privacy: 'private' },
+    { id: 'vid2', title: 'Older video', at: '2026-12-01T10:00:00Z', dur: 'PT6M' },
+    { id: 'vid1', title: 'RAISE THE BAR: Live set', at: '2026-12-20T10:00:00Z', dur: 'PT4M10S' },
   ];
-  assert.deepEqual(D.monthUpdates('2026-12', rel), ['The Events page shows flyers bigger.', 'The gallery has a new room for the Fall show.', '"A new version is ready. Tap to update" now goes away after you tap it.']);
+  const { env } = setup({ YOUTUBE_API_KEY: ' "key" ' });
+  assert.deepEqual(await D.latestVideo(env), { id: 'vid1', title: 'RAISE THE BAR: Live set', url: 'https://www.youtube.com/watch?v=vid1', publishedAt: '2026-12-20T10:00:00Z' });
+  // without a key: the public feed, skipping /shorts/ links
+  web.rss = `<feed><entry><yt:videoId>sh0rt00</yt:videoId><title>Short</title><link rel="alternate" href="https://www.youtube.com/shorts/sh0rt00"/><published>2026-12-30</published></entry>
+    <entry><yt:videoId>longvid1</yt:videoId><title>Ben &amp; Jerry&#39;s set</title><link rel="alternate" href="https://www.youtube.com/watch?v=longvid1"/><published>2026-12-20</published></entry></feed>`;
+  const noKey = setup();
+  assert.equal((await D.latestVideo(noKey.env)).title, "Ben & Jerry's set");
+  web.rss = null;
+  assert.equal(await D.latestVideo(noKey.env), null, 'unreadable = left out, never throws');
+  // versions: 1.1 -> 1.9 is not big; 1.9 -> 2.0 is; an app that could not be read before is not counted
+  assert.deepEqual(D.majorJumps({ nrnszn: '3.113', certified: '2.46', directory: '3.23' }, { nrnszn: '3.130', certified: '3.0', directory: '3.40', bible: '2.0' }),
+    [{ name: 'Certified', url: 'https://play.nrnszn.com', version: '3.0' }]);
+  web.versions = { 'play.nrnszn.com': '2.46', 'directory.nrnszn.com': 'not-a-number' };
+  const v = await D.appVersions(noKey.env, [{ title: '3.113 · Dec 19, 2026' }]);
+  assert.deepEqual(v, { nrnszn: '3.113', certified: '2.46' }, 'unreadable apps are left out');
+  web.versions = null; web.yt = null;
 });
 
-test('draft: the first month only records a starting point; the 1st writes one draft (updates, new services, events), and nothing is sent', async () => {
-  const { m, env } = setup();
+test('draft: the first month only records a starting point; the 1st writes one draft (newest video, big app updates, new services, events), and nothing is sent', async () => {
+  const { m, env } = setup({ YOUTUBE_API_KEY: 'k' });
+  web.versions = { 'play.nrnszn.com': '2.46', 'directory.nrnszn.com': '3.23' };
   assert.deepEqual(await D.ensureMonthlyDraft({}, NOW), { made: false, reason: 'off' }, 'off until the mailing list is on');
   assert.equal((await D.ensureMonthlyDraft(env, NOW)).reason, 'start');
   assert.equal(await D.currentDraft(env.DB), null, 'no draft in the month it was switched on');
   assert.equal((await D.ensureMonthlyDraft(env, NOW + 3600e3)).reason, 'exists');
   // during December: a new service appears, events get published (one past, two coming, one unpublished)
   services.push({ id: 'drone', name: 'Drone video', description: 'Aerial shots' });
+  web.versions = { 'play.nrnszn.com': '3.0', 'directory.nrnszn.com': '3.40' };
+  web.yt = [{ id: 'win1', title: 'Winter set', at: '2026-12-21T10:00:00Z', dur: 'PT5M' }];
   await saveEvent(env.DB, { title: 'Past show', day: '2026-12-10', where: 'HOME Studios' }, NOW);
   await saveEvent(env.DB, { title: 'Certified Lounge Winter', day: '2027-01-16', where: 'HOME Studios' }, NOW);
   await saveEvent(env.DB, { title: 'Open mic', day: '2027-01-09', where: 'City Limit Studios' }, NOW);
@@ -188,7 +220,8 @@ test('draft: the first month only records a starting point; the 1st writes one d
   assert.deepEqual(r, { made: true, month: '2027-01' });
   const d = await D.currentDraft(env.DB);
   assert.equal(d.month, '2027-01'); assert.equal(d.subject, 'NuRenaissance Media · January 2027'); assert.equal(d.sent, false);
-  assert.match(d.body, /New on nrnszn\.com in December:\n- /, 'December updates from the real version history');
+  assert.match(d.body, /New on nrnszn\.com:\n- New video: Winter set https:\/\/www\.youtube\.com\/watch\?v=win1\n- Certified 3\.0 is out https:\/\/play\.nrnszn\.com/);
+  assert.doesNotMatch(d.body, /NuDirectory 3/, 'NuDirectory only went from 3.23 to 3.40: not a big update');
   assert.match(d.body, /New services:\n- Drone video: Aerial shots/); assert.doesNotMatch(d.body, /- Photography/, 'only new services');
   assert.doesNotMatch(d.body, /\$\d/, 'no prices invented');
   assert.match(d.body, /Coming up:\n- Sat, Jan 9: Open mic, City Limit Studios\n- Sat, Jan 16: Certified Lounge Winter, HOME Studios/);
@@ -197,6 +230,8 @@ test('draft: the first month only records a starting point; the 1st writes one d
   assert.doesNotThrow(() => N.cleanIssue(d), 'the composer can send it as it is');
   assert.equal(m.sent.length, 0, 'a draft never sends anything');
   assert.equal((await D.ensureMonthlyDraft(env, Date.UTC(2027, 0, 20))).reason, 'exists', 'one draft a month');
+  assert.deepEqual(JSON.parse((await env.DB.prepare("SELECT apps FROM mailing_drafts WHERE month = '2027-01'").first()).apps).certified, '3.0', 'versions recorded for next month');
+  web.versions = null; web.yt = null;
 });
 
 test('draft: saved edits are kept; "Make a fresh draft" replaces; sending from the draft uses it up', async () => {
@@ -237,6 +272,7 @@ test('draft: a source that cannot be read is noted, not fatal; page views retry 
   const d = await D.currentDraft(env.DB);
   assert.ok(d.notes.some((n) => /services list could not be read/.test(n)));
   assert.ok(d.notes.some((n) => /No upcoming events/.test(n)));
+  assert.ok(d.notes.some((n) => /newest YouTube video could not be read/.test(n)));
 });
 
 test('/api/admin: the draft shows in the newsletter section; saving and rebuilding need the sign-in', async () => {

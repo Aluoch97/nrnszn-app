@@ -14,8 +14,13 @@ const one = (s, n) => String(s == null ? '' : s).replace(/[\r\n]+/g, ' ').trim()
 const T = (extra = '') => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;${extra}">`;
 
 const label = (t, color = C.mute) => `<p style="margin:24px 0 10px;font-family:${MONO};font-size:12px;letter-spacing:1px;color:${color};">// ${esc(String(t).toUpperCase())}</p>`;
-const para = (t) => `<p style="margin:0 0 14px;font-family:${SANS};font-size:16px;line-height:1.6;color:${C.body};">${esc(t).replace(/\n/g, '<br>')}</p>`;
-const item = (t) => `<p style="margin:0 0 8px;font-family:${SANS};font-size:15px;line-height:1.55;color:${C.body};"><span style="font-family:${MONO};color:${C.pink};">&gt;</span> ${esc(t)}</p>`;
+// https addresses typed in the text become links (after escaping, so nothing else can turn into HTML); a trailing . , ) stays outside.
+export const linkify = (escaped, color = C.violet) => escaped.replace(/https:\/\/[^\s<>"]+/g, (u) => {
+  const m = /^(.*?)([.,;:!?)]*)$/.exec(u);
+  return `<a href="${m[1]}" style="color:${color};text-decoration:underline;word-break:break-all;">${m[1].replace(/^https:\/\/(www\.)?/, '')}</a>${m[2]}`;
+});
+const para = (t) => `<p style="margin:0 0 14px;font-family:${SANS};font-size:16px;line-height:1.6;color:${C.body};">${linkify(esc(t)).replace(/\n/g, '<br>')}</p>`;
+const item = (t) => `<p style="margin:0 0 8px;font-family:${SANS};font-size:15px;line-height:1.55;color:${C.body};"><span style="font-family:${MONO};color:${C.pink};">&gt;</span> ${linkify(esc(t))}</p>`;
 
 /** Splits plain text into blocks: a block whose first line ends with ":" and whose other lines start with "- " is a section (label + items). */
 export function blocksFrom(text) {

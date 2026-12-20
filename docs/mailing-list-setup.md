@@ -38,7 +38,10 @@ newsletter message, a paragraph whose first line ends with ":" and whose other l
   Resend), at most 40 a day (`mailing_welcome_log`). `mailing_list.welcome_sent` makes it once per address, ever; people who were on the
   list before Dec 20, 2026 are marked as welcomed and never get a late one. Nothing to set up.
 - **Monthly draft** (`src/edge/mailing-draft.js`, table `mailing_drafts`): from the 1st of each month (Central), the first page view (or
-  opening the newsletter in /admin) writes that month's draft from last month's visitor-facing entries in `CHANGELOG.md`, services new
+  opening the newsletter in /admin) writes that month's draft: "New on nrnszn.com" = the newest video on the @nrnszn YouTube (uploads list
+  through `YOUTUBE_API_KEY`, Shorts of 3 minutes or less and live streams left out; without the key, the public channel feed minus /shorts/
+  links) and big app updates (nrnszn.com, Certified, NuDirectory and The Artist Bible whose FIRST version number went up since the last
+  recorded month, read from each app's /version.json `release`; luoh hides its version file, so it is not counted), then services new
   since the last draft (names and descriptions, no prices) and upcoming published events. It waits, filled in, in /admin > Submissions >
   Mailing list > Send the NuRenaissance newsletter, with notes on anything it could not read. **It is never sent by itself.** Buttons:
   **Save draft** (keeps your edits), **Make a fresh draft** (rewrites it from the site now). Sending it from the form marks it used.

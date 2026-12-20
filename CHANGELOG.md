@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.114 · Dec 20, 2026
+- Behind the scenes, the "New on nrnszn.com" part of our monthly newsletter draft now shows our newest YouTube video and only big app updates (when an app goes to 2.0 or 3.0), not every small change. Links typed in a newsletter can be tapped.
+
 ## 3.113 · Dec 20, 2026
 - When you confirm the NuRenaissance Media e-mails, you now get one welcome e-mail: who we are, our main services with a button to book, and links to the gallery, our apps and upcoming events. It comes once, and it has the same link to change your e-mails or stop.
 - The welcome e-mail and our newsletter have a new dark "Studio Neon" look, and each one ends with three helpful tips from The Artist Bible. Tap a tip to read the chapter it comes from.
