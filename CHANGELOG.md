@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.119 · Dec 20, 2026
+- The privacy policy now explains booking a call (what we keep, the Google Calendar and Google Meet invite), that we may use Fathom to summarise a call for your recap and quote, and the weekly private backups. Nothing else changed.
+
 ## 3.118 · Dec 20, 2026
 - Booking a call on the Services page can now run on the site itself: the same free times, a Google Meet invite and a "You're booked" email from projects@nrnszn.com. Until the booking calendar is connected in /admin, booking works exactly as before.
 - Behind the scenes, the quote after a booked call and the Fathom meeting recap now wait in /admin > Clients & projects as drafts to check, edit and send with one tap. Nothing reaches a client until it is sent there.
