@@ -6,7 +6,8 @@
 // account (shared with NuDirectory, the survey and Soul Vault), so at most NEWS_PER_DAY go out in a day: a bigger list is sent in daily
 // portions ("Send the rest" the next day picks up where it stopped; nobody gets the same issue twice, table mailing_news_sends).
 // Every e-mail carries the person's own manage link (prefsUrl) as a visible link and as List-Unsubscribe.
-import { branded } from './client-mail.js';
+import { neonEmail, blocksFrom } from './email-neon.js';
+import { pickTips } from '../data/bible-tips.js';
 import { NOTIFY_EMAIL } from './survey.js';
 import { ensureMailing, prefsUrl, mailingOn } from './mailing.js';
 
@@ -35,19 +36,26 @@ export function cleanIssue(o) {
   return { subject, heading, body, link, linkLabel: link ? linkLabel || 'Take a look' : '' };
 }
 
-/** The e-mail for one person (their own manage link). */
+// The same issue always shows the same 3 Artist Bible tips (picked from its subject and text), so Nick's test copy matches what the
+// list gets, and the next issue gets others.
+function seeded(text) {
+  let h = 2166136261;
+  for (const ch of String(text)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+  return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+export const issueTips = (issue) => pickTips(3, seeded(`${issue.subject}\n${issue.body}`));
+
+/** The e-mail for one person (their own manage link), in the Studio Neon look (email-neon.js). */
 export async function newsEmail(env, issue, to) {
   const manage = to ? await prefsUrl(env, to) : 'https://www.nrnszn.com/mailing-list';
-  const msg = branded({
-    subject: issue.subject, preheader: issue.body.split('\n')[0].slice(0, 120), heading: issue.heading,
-    paragraphs: issue.body.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean),
+  const msg = neonEmail({
+    subject: issue.subject, preheader: issue.body.split('\n')[0].slice(0, 120), kicker: 'NuRenaissance newsletter', heading: issue.heading,
+    blocks: blocksFrom(issue.body),
     button: issue.link ? { label: issue.linkLabel, url: issue.link } : null,
-    footnote: 'You get this because you joined the NuCommunity at nrnszn.com and ticked NuRenaissance Media.',
+    tips: issueTips(issue),
+    foot: 'You get this because you joined the NuCommunity at nrnszn.com and ticked NuRenaissance Media.',
+    manage,
   });
-  // the manage link, clickable, at the end of the grey footnote
-  const a = `<a href="${manage.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" style="color:#6f6585;">Change your e-mails or unsubscribe</a>`;
-  msg.html = msg.html.replace('ticked NuRenaissance Media.</td>', `ticked NuRenaissance Media. ${a}</td>`);
-  msg.text += `\nChange your e-mails or unsubscribe: ${manage}\n`;
   return { ...msg, manage };
 }
 

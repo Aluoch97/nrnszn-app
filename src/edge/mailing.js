@@ -23,6 +23,7 @@ import { branded, sendMail } from './client-mail.js';
 import { hasDb } from './db.js';
 import { cloudflareMailReady } from './cf-mail.js';
 import { directoryBase } from './directory-url.js';
+import { sendWelcome } from './mailing-welcome.js';
 
 export const SITE = 'https://www.nrnszn.com';
 export const LISTS = [
@@ -77,13 +78,20 @@ export const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS mailing_tries_k ON mailing_tries (k, at)`,
 ];
 // Added with the hand-offs: when the address was passed to NuDirectory / Soul Vault (NULL = not yet, or not ticked).
-const ADD_COLUMNS = ['directory_sent INTEGER', 'soul_sent INTEGER'];
+// welcome_sent (Dec 20, 2026): when the NuRenaissance Media welcome e-mail went out (mailing-welcome.js); NULL = never.
+const ADD_COLUMNS = ['directory_sent INTEGER', 'soul_sent INTEGER', 'welcome_sent INTEGER'];
 const ready = new WeakSet();
 export async function ensureMailing(db) {
   if (ready.has(db)) return;
   await db.batch(SCHEMA.map((s) => db.prepare(s)));
   const have = new Set(((await db.prepare('PRAGMA table_info(mailing_list)').all()).results || []).map((c) => c.name));
-  for (const c of ADD_COLUMNS) if (!have.has(c.split(' ')[0])) await db.prepare(`ALTER TABLE mailing_list ADD COLUMN ${c}`).run();
+  for (const c of ADD_COLUMNS) {
+    const col = c.split(' ')[0];
+    if (have.has(col)) continue;
+    await db.prepare(`ALTER TABLE mailing_list ADD COLUMN ${c}`).run();
+    // People already on the NuRenaissance Media list when the welcome e-mail shipped count as welcomed (0): nobody gets a late welcome.
+    if (col === 'welcome_sent') await db.prepare('UPDATE mailing_list SET welcome_sent = 0 WHERE services = 1').run();
+  }
   ready.add(db);
 }
 
@@ -148,8 +156,10 @@ export async function confirm(db, env, q, now = Date.now()) {
       joined_at = CASE WHEN mailing_list.active = 1 THEN mailing_list.joined_at ELSE excluded.joined_at END,
       active = 1, updated_at = excluded.updated_at, left_at = NULL`).bind(email, n, ...on, now, now).run();
   const handed = await handOff(db, env, email, now);
+  const manage = await prefsUrl(env, email);
+  const welcomed = await sendWelcome(db, env, email, manage, now);   // once per address, only with the NuRenaissance Media tick
   const row = await db.prepare('SELECT * FROM mailing_list WHERE email = ?').bind(email).first();
-  return { ok: true, email, lists: rowLists(row), manage: await prefsUrl(env, email), handed };
+  return { ok: true, email, lists: rowLists(row), manage, handed, welcomed };
 }
 
 // ---- hand-offs to NuDirectory and Soul Vault ----------------------------------------------------------------------------------------
@@ -235,6 +245,7 @@ export async function setPrefs(db, env, q, now = Date.now()) {
   else await db.prepare("UPDATE mailing_list SET name = '', services = 0, luoh = 0, directory = 0, directory_sent = NULL, active = 0, left_at = ?, updated_at = ? WHERE email = ?").bind(now, now, email).run();
   if (offDir) await offDirectory(env, email).catch(() => false);
   const handed = services || directory || soul ? await handOff(db, env, email, now) : {};
+  if (services) await sendWelcome(db, env, email, await prefsUrl(env, email), now);   // ticking NuRenaissance Media later also gets the (one) welcome
   const after = await db.prepare('SELECT * FROM mailing_list WHERE email = ?').bind(email).first();
   return { ok: true, email, lists: after && Number(after.active) === 1 ? rowLists(after) : [], soulLocked: !!(after && after.soul_sent), handed };
 }

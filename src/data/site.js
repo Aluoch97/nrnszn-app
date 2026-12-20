@@ -2,6 +2,10 @@
 // Used on Home (structured data) and Services (text + description). Change it here at the April 2027 move.
 export const place = { city: 'Nashville', region: 'TN' };
 
+// What NuRenaissance is, in one plain paragraph: the line under the Home headline AND the welcome e-mail a new NuRenaissance Media
+// subscriber gets (src/edge/mailing-welcome.js), so the two never drift apart.
+export const about = 'NuRenaissance Media is an independent creative studio. We make video, photos and websites for artists and brands, host the Renaissance Certified showcase series, and build free tools for creatives.';
+
 // Main-site navigation.
 // Computers: every `nav` link shows in the top bar.
 // Phones: the `tabs` show as an app-style bar along the bottom (five; Home is the bigger,

@@ -4,6 +4,11 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.113 · Dec 20, 2026
+- When you confirm the NuRenaissance Media e-mails, you now get one welcome e-mail: who we are, our main services with a button to book, and links to the gallery, our apps and upcoming events. It comes once, and it has the same link to change your e-mails or stop.
+- The welcome e-mail and our newsletter have a new dark "Studio Neon" look, and each one ends with three helpful tips from The Artist Bible. Tap a tip to read the chapter it comes from.
+- Behind the scenes, a draft of our monthly newsletter is now written on the 1st of each month from the site's updates, new services and upcoming events. It is only a draft: nothing is sent until we edit it and press send.
+
 ## 3.112 · Dec 19, 2026
 - The Apps page is simpler: the "Add to Home Screen" buttons are gone, and so is the card for this website itself. Tap a card to open the app.
 

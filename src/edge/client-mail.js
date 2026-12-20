@@ -47,7 +47,7 @@ export function branded({ subject, preheader = '', heading, paragraphs = [], row
 }
 
 // Each kind of e-mail keeps its own daily count, so mailing-list confirmations never use up the client e-mails' allowance.
-const LOGS = new Set(['client_mail_log', 'mailing_mail_log']);
+const LOGS = new Set(['client_mail_log', 'mailing_mail_log', 'mailing_welcome_log']);
 async function capOk(env, now, log = 'client_mail_log', cap = CLIENT_MAILS_PER_DAY) {
   if (!LOGS.has(log)) log = 'client_mail_log';
   const db = env.DB && typeof env.DB.prepare === 'function' ? env.DB : env.ACCOUNTS_DB && typeof env.ACCOUNTS_DB.prepare === 'function' ? env.ACCOUNTS_DB : null;

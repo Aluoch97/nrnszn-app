@@ -213,6 +213,10 @@ import Site from '../layouts/Site.astro';
             <summary>Send the NuRenaissance newsletter</summary>
             <p class="hint">Goes to everyone with the NuRenaissance Media tick. NuDirectory sends the Monday Roundup and Soul Vault sends the Soul Tribe newsletter themselves. Every e-mail has the person&rsquo;s own unsubscribe link.</p>
             <p id="nw-status" class="result" role="status" aria-live="polite"></p>
+            <div class="nw-draft" id="nw-draft">
+              <p id="nw-draft-note" class="hint">A draft is written here on the 1st of each month. It is never sent by itself.</p>
+              <ul id="nw-draft-notes" class="nw-notes"></ul>
+            </div>
             <form id="nw-form" class="nw-form" novalidate>
               <label for="nw-subject">Subject</label><input id="nw-subject" type="text" maxlength="120" autocomplete="off" required />
               <label for="nw-heading">Heading <span class="hint">(optional, the subject is used if empty)</span></label><input id="nw-heading" type="text" maxlength="120" autocomplete="off" />
@@ -220,6 +224,7 @@ import Site from '../layouts/Site.astro';
               <label for="nw-link">Button link <span class="hint">(optional, starts with https://)</span></label><input id="nw-link" type="url" maxlength="500" autocomplete="off" />
               <label for="nw-label">Button text <span class="hint">(optional)</span></label><input id="nw-label" type="text" maxlength="40" autocomplete="off" />
               <p id="nw-error" class="error" role="alert"></p>
+              <div class="actions"><button type="button" class="btn" id="nw-save">Save draft</button><button type="button" class="btn" id="nw-fresh">Make a fresh draft</button></div>
               <div class="actions"><button type="button" class="btn" id="nw-test">Send me a test</button><button type="submit" class="btn primary" id="nw-send">Send to the list</button></div>
             </form>
             <ul class="rows" id="nw-issues"></ul>
@@ -844,6 +849,7 @@ import Site from '../layouts/Site.astro';
       const j = await (await api(undefined, '?section=news')).json().catch(() => ({}));
       if (!j.ok) { st.textContent = j.message || 'Could not load.'; return; }
       newsLoaded = true;
+      showDraft(j.draft || null, false);
       st.textContent = `${j.people} ${j.people === 1 ? 'person gets' : 'people get'} it. ${j.today} more can go out today (Resend's free plan, shared with NuDirectory and Soul Vault; at most ${j.perDay} a day here).${j.resend ? '' : ' Sending needs the Resend key (RESEND_API_KEY).'}`;
       ul.textContent = '';
       for (const i of j.issues) {
@@ -860,6 +866,36 @@ import Site from '../layouts/Site.astro';
       }
     } catch { st.textContent = 'Could not reach the site.'; }
   }
+  // The monthly draft (src/edge/mailing-draft.js): filled into the form when the form is empty; never sent by itself.
+  let draftMonth = '';
+  function showDraft(d: any, fill: boolean) {
+    const note = $('nw-draft-note'), ul = $('nw-draft-notes'); ul.textContent = '';
+    if (!d) { draftMonth = ''; note.textContent = 'A draft is written here on the 1st of each month from the site\'s updates, new services and upcoming events. It is never sent by itself.'; return; }
+    const empty = !fld('nw-subject').value.trim() && !(fld('nw-body') as unknown as HTMLTextAreaElement).value.trim();
+    if (fill || empty) {
+      fld('nw-subject').value = d.subject || ''; fld('nw-heading').value = d.heading || ''; (fld('nw-body') as unknown as HTMLTextAreaElement).value = d.body || '';
+      fld('nw-link').value = d.link || ''; fld('nw-label').value = d.linkLabel || '';
+      draftMonth = d.month;
+    }
+    note.textContent = draftMonth === d.month
+      ? `The ${d.label} draft is filled in below (made ${day(d.at)}${d.edited ? ', with your edits' : ''}). Edit it, send yourself a test, then send it. It is never sent by itself.`
+      : `The ${d.label} draft is ready. Clear the form to load it.`;
+    for (const n of d.notes || []) { const li = document.createElement('li'); li.textContent = n; ul.appendChild(li); }
+  }
+  async function draftGo(body: Record<string, unknown>, btn: HTMLButtonElement, done: string) {
+    const err = $('nw-error'); err.textContent = ''; btn.disabled = true;
+    try {
+      const j = await (await api({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json().catch(() => ({}));
+      if (!j.ok) err.textContent = j.message || 'That did not work.';
+      else { showDraft(j.draft || null, true); $('nw-status').textContent = done; }
+    } catch { err.textContent = 'Could not reach the site.'; }
+    btn.disabled = false;
+  }
+  $('nw-save').addEventListener('click', () => draftGo({ action: 'news-draft-save', news: { ...newsInput(), month: draftMonth } }, $('nw-save') as HTMLButtonElement, 'Draft saved. Nothing was sent.'));
+  $('nw-fresh').addEventListener('click', () => {
+    if (!confirm('Write a fresh draft from the site now? It replaces what is in the form (nothing is sent).')) return;
+    draftGo({ action: 'news-draft-build' }, $('nw-fresh') as HTMLButtonElement, 'Fresh draft written from the site. Nothing was sent.');
+  });
   const newsInput = () => ({ subject: fld('nw-subject').value, heading: fld('nw-heading').value, body: (fld('nw-body') as unknown as HTMLTextAreaElement).value, link: fld('nw-link').value, linkLabel: fld('nw-label').value });
   async function newsGo(body: Record<string, unknown>, btn: HTMLButtonElement) {
     const err = $('nw-error'); err.textContent = ''; btn.disabled = true;
@@ -869,7 +905,7 @@ import Site from '../layouts/Site.astro';
       if (!j.ok) err.textContent = j.message || 'That did not work.';
       else if (body.action === 'news-test') $('nw-status').textContent = `Test sent to ${j.sentTo}.`;
       else {
-        if (body.news) (document.getElementById('nw-form') as HTMLFormElement).reset();
+        if (body.news) { (document.getElementById('nw-form') as HTMLFormElement).reset(); draftMonth = ''; }
         await loadNews();
         $('nw-status').textContent = `Sent to ${j.sent}.${j.left ? ` ${j.left} still to go: today's limit was reached, so tap "Send the rest" tomorrow.` : ' Everyone on the list has it.'}`;
       }
@@ -883,7 +919,7 @@ import Site from '../layouts/Site.astro';
     const n = newsInput();
     if (!n.subject.trim() || !n.body.trim()) { $('nw-error').textContent = 'Write a subject and a message first.'; return; }
     if (!confirm(`Send "${n.subject.trim()}" to everyone on the NuRenaissance Media list now?`)) return;
-    newsGo({ action: 'news-send', news: n }, $('nw-send') as HTMLButtonElement);
+    newsGo({ action: 'news-send', news: n, draftMonth }, $('nw-send') as HTMLButtonElement);
   });
   $('sb-tab-certified').addEventListener('click', () => { subsTab = 'certified'; drawSubs(); });
   $('sb-tab-directory').addEventListener('click', () => { subsTab = 'directory'; drawSubs(); });
@@ -1287,6 +1323,10 @@ import Site from '../layouts/Site.astro';
   .admin textarea { min-height: 96px; resize: vertical; }
   .admin details.news { margin: var(--space-3) 0; padding: var(--space-3); border: 1px solid #3a3050; border-radius: var(--radius-sm); background: #17121f; }
   .admin details.news[hidden] { display: none; }
+  .admin .nw-draft { margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); border-left: 3px solid #e8bb52; background: #1d1726; border-radius: 6px; }
+  .admin .nw-draft p { margin: 0; }
+  .admin .nw-notes { margin: 6px 0 0; padding-left: 1.2em; font-size: 14px; color: #c9bfdc; }
+  .admin .nw-notes:empty { display: none; }
   .admin details.news > summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
   .admin .nw-form { display: grid; gap: var(--space-2); min-width: 0; }
   .admin input[type='file'] { color: #e6e0f2; font-size: 16px; }
