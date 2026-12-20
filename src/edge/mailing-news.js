@@ -7,7 +7,7 @@
 // portions ("Send the rest" the next day picks up where it stopped; nobody gets the same issue twice, table mailing_news_sends).
 // Every e-mail carries the person's own manage link (prefsUrl) as a visible link and as List-Unsubscribe.
 import { neonEmail, blocksFrom } from './email-neon.js';
-import { pickTips } from '../data/bible-tips.js';
+import { pickTips, TIPS_PER_EMAIL } from '../data/bible-tips.js';
 import { NOTIFY_EMAIL } from './survey.js';
 import { ensureMailing, prefsUrl, mailingOn } from './mailing.js';
 
@@ -36,14 +36,14 @@ export function cleanIssue(o) {
   return { subject, heading, body, link, linkLabel: link ? linkLabel || 'Take a look' : '' };
 }
 
-// The same issue always shows the same 3 Artist Bible tips (picked from its subject and text), so Nick's test copy matches what the
+// The same issue always shows the same 2 Artist Bible tips (picked from its subject and text), so Nick's test copy matches what the
 // list gets, and the next issue gets others.
 function seeded(text) {
   let h = 2166136261;
   for (const ch of String(text)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
   return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-export const issueTips = (issue) => pickTips(3, seeded(`${issue.subject}\n${issue.body}`));
+export const issueTips = (issue) => pickTips(TIPS_PER_EMAIL, seeded(`${issue.subject}\n${issue.body}`));
 
 /** The e-mail for one person (their own manage link), in the Studio Neon look (email-neon.js). */
 export async function newsEmail(env, issue, to) {
