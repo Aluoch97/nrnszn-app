@@ -1,0 +1,37 @@
+name: Weekly app backup
+
+# Every Sunday, asks the site to copy NuDirectory, CERTIFIED and nrnszn.com (every database table and every uploaded photo and video)
+# into its private Cloudflare bucket (src/edge/weekly-backup.js). The site does it in small pieces, so this job calls it again until it
+# says it is done. This replaces the "NuRenaissance Backups" Apps Script (step 5 of moving off Apps Script). See docs/weekly-backups.md.
+# Uses the same GitHub secret as the nightly sheet backup, BACKUP_CRON_TOKEN. If something fails, the run turns red and GitHub e-mails you.
+# Run it by hand any time from the Actions tab ("Run workflow").
+on:
+  schedule:
+    - cron: '17 9 * * 0' # Sundays about 3 AM Nashville in winter, 4 AM in summer (GitHub uses UTC)
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Back up the three apps
+        env:
+          BACKUP_CRON_TOKEN: ${{ secrets.BACKUP_CRON_TOKEN }}
+        run: |
+          if [ -z "$BACKUP_CRON_TOKEN" ]; then echo "BACKUP_CRON_TOKEN is not set yet, so no backup runs. Nothing to do."; exit 0; fi
+          url="https://www.nrnszn.com/api/backup-weekly?start=1"
+          for i in $(seq 1 400); do
+            code=$(curl -sS -o response.json -w '%{http_code}' -X POST -H "authorization: Bearer $BACKUP_CRON_TOKEN" "$url" || echo 000)
+            if [ "$code" = "503" ]; then cat response.json; echo; echo "The site says the weekly backup is not set up yet. See docs/weekly-backups.md."; exit 0; fi
+            if [ "$code" != "200" ]; then echo "Call $i answered $code; trying again in 20 seconds."; cat response.json 2>/dev/null; echo; sleep 20; continue; fi
+            url="https://www.nrnszn.com/api/backup-weekly"
+            more=$(jq -r '.more' response.json)
+            if [ "$more" != "true" ]; then
+              jq -r '.report[]?' response.json
+              if [ "$(jq -r '.ok' response.json)" = "true" ]; then echo "Weekly backup done."; exit 0; fi
+              echo "Problems:"; jq -r '.failed[]?' response.json; exit 1
+            fi
+            echo "Call $i: $(jq -c '{step, copied}' response.json)"
+          done
+          echo "Stopped after 400 calls; the next run carries on with the files that are left."; exit 1

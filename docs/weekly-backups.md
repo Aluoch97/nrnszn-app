@@ -1,5 +1,31 @@
 # Weekly backups of NuDirectory, CERTIFIED and nrnszn.com
 
+## Now: on Cloudflare (step 5 of moving off Apps Script, Dec 20, 2026)
+
+Every Sunday around 3 AM Nashville time, the GitHub job **Weekly app backup** (`.github/workflows/weekly-backup.yml`) asks the site to copy
+everything the three apps keep on Cloudflare into the site's **private** Cloudflare bucket (the R2 binding `BACKUPS`, the same bucket as
+the nightly sheet copies), under `weekly/`:
+
+| What | Where in the bucket |
+|---|---|
+| every table of each app's database, one file a week (the newest 12 kept) | `weekly/<app>/data/<app>-<date>.json` |
+| every uploaded photo and video (only new or changed ones are copied; a file deleted from an app stays) | `weekly/<app>/files/<key>` |
+| how the last run went (counts only) | `weekly/backup-log.json` |
+
+- **Nothing new to set up:** it uses the bucket and the secrets the site already has (`BACKUPS`, `BACKUP_CRON_TOKEN`, and the read-only `BACKUP_KEY`
+  the three apps already accept). The site does it in small pieces (databases first, then 15 files per call) and the job calls it until it is done.
+- **If something fails**, the job turns red and GitHub e-mails you; /admin > Backups shows the last run.
+- Videos of any size are copied (they stream straight into the bucket; the Apps Script had to skip ones over 45 MB).
+- The bucket holds subscriber, fan and client e-mail addresses and payment notes. **Never make it public.**
+- Run one any time: GitHub > **Aluoch97/nrnszn-app** > **Actions** > **Weekly app backup** > **Run workflow**.
+- To download a copy: Cloudflare > **R2** > the backups bucket > `weekly/` > the app > `data/`. The files work with `scripts/backup-tool.mjs` below
+  (`.json` and `.json.gz` both work).
+- Code: `src/edge/weekly-backup.js`, `/api/backup-weekly` (`functions/api/backup-weekly.js`), tests `tests/weekly-backup.unit.mjs`.
+
+Once a Cloudflare run has finished green, the old Apps Script below can be switched off (its Sunday timer deleted). Its Drive folder stays as an older copy.
+
+## Before: the Apps Script into Google Drive (being retired)
+
 Once a week a small Google Apps Script in your Google account copies everything the three apps keep on Cloudflare into a
 **private** Google Drive folder, **NuRenaissance Backups**:
 

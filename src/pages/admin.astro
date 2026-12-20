@@ -301,7 +301,7 @@ import Site from '../layouts/Site.astro';
         <ul class="rows" data-group="feeds"></ul>
       </details>
       <details class="folder" data-folder="keep">
-        <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg></span><span class="ft"><b>Backups</b><span>Nightly copy of your Google Sheets</span></span><span class="badge" id="b-keep">…</span></summary>
+        <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg></span><span class="ft"><b>Backups</b><span>Nightly sheet copies and the weekly app backup</span></span><span class="badge" id="b-keep">…</span></summary>
         <ul class="rows" data-group="keep"></ul>
         <div class="actions">
           <button type="button" class="btn" id="backup-now">Back up now</button>
@@ -373,6 +373,14 @@ import Site from '../layouts/Site.astro';
       if (!j.last || !j.last.at) return { tone: 'todo', text: 'Connected, but no backup has run yet', note: 'Tap "Back up now" below' };
       const days = (Date.now() - new Date(j.last.at).getTime()) / 86400000;
       return days > 1.6 ? { tone: 'old', text: `Last backup is ${Math.floor(days)} days old`, note: `${when(j.last.at)}. It should run every night` } : { tone: 'ok', text: `Last backup: ${when(j.last.at)}`, note: `${plural(j.last.kept || 1, 'nightly copy', 'nightly copies')} kept` };
+    } },
+    { group: 'keep', name: 'Weekly app backup', url: '/api/backup-weekly', read: (j) => {
+      if (!j || !j.mode) return { tone: 'bad', text: 'Unexpected answer' };
+      if (j.mode === 'not-set-up') return { tone: 'todo', text: 'Not set up yet', note: 'Needs the storage bucket, BACKUP_CRON_TOKEN and BACKUP_KEY (docs/weekly-backups.md)' };
+      if (!j.last || !j.last.at) return { tone: 'todo', text: 'Connected, but no weekly backup has run yet', note: 'Runs on Sundays, or from GitHub > Actions > Weekly app backup > Run workflow' };
+      const days = (Date.now() - new Date(j.last.at).getTime()) / 86400000;
+      if (!j.last.ok) return { tone: 'bad', text: `Last weekly backup (${when(j.last.at)}) had ${plural(j.last.problems || 1, 'problem', 'problems')}`, note: 'GitHub > Actions > Weekly app backup shows which' };
+      return days > 8 ? { tone: 'old', text: `Last weekly backup is ${Math.floor(days)} days old`, note: `${when(j.last.at)}. It should run every Sunday` } : { tone: 'ok', text: `Last weekly backup: ${when(j.last.at)}`, note: 'NuDirectory, CERTIFIED and nrnszn.com, in the private bucket' };
     } },
   ];
   const LABEL: Record<Tone, string> = { ok: 'OK', old: 'Fallback', todo: 'To do', bad: 'Problem' };

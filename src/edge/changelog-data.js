@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.116 · Dec 20, 2026",
+  "intro": [],
+  "items": [
+   "Behind the scenes, the weekly backup of NuDirectory, Certified and this site now runs on Cloudflare instead of a Google script: every Sunday it saves each app's data and every uploaded photo and video, including big videos the old script had to skip, into our private storage. /admin > Backups shows how the last one went. Nothing changes for visitors."
+  ]
+ },
+ {
   "title": "3.115 · Dec 20, 2026",
   "intro": [],
   "items": [

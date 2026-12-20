@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.116 · Dec 20, 2026
+- Behind the scenes, the weekly backup of NuDirectory, Certified and this site now runs on Cloudflare instead of a Google script: every Sunday it saves each app's data and every uploaded photo and video, including big videos the old script had to skip, into our private storage. /admin > Backups shows how the last one went. Nothing changes for visitors.
+
 ## 3.115 · Dec 20, 2026
 - Behind the scenes, the Cinema page's list of films and shows can now live in the site itself. In /admin there is a new Cinema folder: copy the catalog from the NuCinema sheet once, then add, edit, hide, reorder or delete films, shows and episodes there, and import a show's episodes from its YouTube playlist. Every morning the site checks our YouTube channel and adds new uploads as "Needs sorting". Until the catalog is copied, nothing changes for visitors.
 
