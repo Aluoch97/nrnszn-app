@@ -60,9 +60,9 @@ test('welcome: what it says comes from the site (Home line, starting prices), wi
   assert.match(w.text, /Change your e-mails or unsubscribe: https:\/\/www\.nrnszn\.com\/mailing-list\?a=prefs/);
   assert.doesNotMatch(w.html, /\$\d+[^<]*(off|discount)/i, 'no offers made up');
   assert.match(W.welcomeEmail({}).html, /<h1[^>]*>Welcome to the NuCommunity<\/h1>/, 'works without a name');
-  // three Artist Bible tips, each linking to the chapter it comes from
+  // two Artist Bible tips (Nick: "Do 2 artist bible tips"), each linking to the chapter it comes from
   const tipLinks = [...w.html.matchAll(/href="(https:\/\/bible\.nrnszn\.com\/guides\/[a-z-]+)"/g)].map((m) => m[1]);
-  assert.equal(tipLinks.length, 3);
+  assert.equal(tipLinks.length, 2);
   for (const u of tipLinks) assert.ok(bibleTips.some((t) => t.page === u && w.html.includes(t.tip.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'))), u);
   assert.match(w.text, /From The Artist Bible:\n- .+\n  Read .+: https:\/\/bible\.nrnszn\.com\/guides\//);
 });
@@ -134,6 +134,7 @@ test('Artist Bible tips: real chapter links, three different ones, random but ne
   for (let i = 0; i < 200; i++) {
     const p = pickTips(3);
     assert.equal(p.length, 3); assert.equal(new Set(p.map((t) => t.page)).size, 3, 'three chapters');
+    assert.equal(new Set(pickTips(2).map((t) => t.page)).size, 2);
   }
   let n = 0; const fixed = () => (n++ % 7) / 7;
   assert.deepEqual(pickTips(3, fixed).map((t) => t.tip).length, 3);
@@ -148,9 +149,13 @@ test('newsletter in the Studio Neon look: sections from "Title:" + "- " lines, t
   assert.match(a.html, /\/\/ NEW ON NRNSZN\.COM IN DECEMBER/); assert.doesNotMatch(a.html, /<script>|<b>/);
   const tips = (h) => [...h.matchAll(/bible\.nrnszn\.com\/guides\/[a-z-]+/g)].map((m) => m[0]).join();
   assert.equal(tips(a.html), tips(b.html), 'test copy and real send show the same tips');
-  assert.equal(N.issueTips(issue).length, 3);
-  const v = await N.newsEmail(env, { ...issue, body: 'New on nrnszn.com:\n- New video: Set https://www.youtube.com/watch?v=abc&t=1.\n- Bad "https://x.co/<b>"' }, '');
-  assert.match(v.html, /<a href="https:\/\/www\.youtube\.com\/watch\?v=abc&amp;t=1"[^>]*>youtube\.com\/watch\?v=abc&amp;t=1<\/a>\./, 'typed links become links');
+  assert.equal(N.issueTips(issue).length, 2);
+  const v = await N.newsEmail(env, { ...issue, body: 'New on nrnszn.com:\n- Certified 3.0 is out https://play.nrnszn.com/?a=1&b=2.\n- Bad "https://x.co/<b>"\n- New video: Winter <set> https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5' }, '');
+  assert.match(v.html, /<a href="https:\/\/play\.nrnszn\.com\/\?a=1&amp;b=2"[^>]*>play\.nrnszn\.com\/\?a=1&amp;b=2<\/a>\./, 'typed links become links');
+  // a YouTube line shows the video's thumbnail; picture and title open the video (Nick: "show the YouTube Thumbnail")
+  assert.match(v.html, /<a href="https:\/\/www\.youtube\.com\/watch\?v=dQw4w9WgXcQ"[^>]*><img src="https:\/\/i\.ytimg\.com\/vi\/dQw4w9WgXcQ\/hqdefault\.jpg"/);
+  assert.match(v.html, /New video: Winter &lt;set&gt;<\/span><br><span[^>]*>Watch on YouTube/);
+  assert.match(v.text, /- New video: Winter <set> https:\/\/www\.youtube\.com\/watch\?v=dQw4w9WgXcQ&t=5/, 'the plain-text copy keeps the link');
   assert.doesNotMatch(v.html, /<b>/);
   assert.ok(a.html.includes(a.manage.replace(/&/g, '&amp;')), 'their manage link');
 });

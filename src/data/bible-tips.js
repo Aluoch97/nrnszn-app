@@ -28,6 +28,9 @@ export const bibleTips = [
   { tip: 'Pressure is a signal. “Sign today” and “offer ends tonight” are sales tactics.', page: G + 'red-flag-glossary', from: 'Red Flags' },
 ];
 
+// How many tips each e-mail shows (Dec 20, 2026, Nick: "Do 2 artist bible tips").
+export const TIPS_PER_EMAIL = 2;
+
 /** `n` different tips, picked at random (`rand` can be swapped in tests), never two from the same chapter when there are enough chapters. */
 export function pickTips(n = 3, rand = Math.random) {
   const pool = bibleTips.slice(), out = [], used = new Set();

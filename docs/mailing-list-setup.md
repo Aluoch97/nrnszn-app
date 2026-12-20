@@ -26,15 +26,15 @@ unsubscribe link in a Soul Tribe e-mail. The old luoh tick was removed (Dec 19, 
 ## The welcome e-mail and the monthly draft (Dec 20, 2026)
 
 Both the welcome and every newsletter use the **Studio Neon** look (`src/edge/email-neon.js`, Nick's pick from five options) and end
-with 3 tips from The Artist Bible (`src/data/bible-tips.js`: each tip is copied word for word from the chapter it links to, at
+with 2 tips from The Artist Bible (`src/data/bible-tips.js`: each tip is copied word for word from the chapter it links to, at
 `https://bible.nrnszn.com/guides/<chapter>`; change or remove a tip there if the chapter is rewritten). The welcome picks its tips at
-random; a newsletter issue always shows the same 3 (picked from its subject and text), so the test copy matches the real send. In the
+random; a newsletter issue always shows the same 2 (picked from its subject and text), so the test copy matches the real send. In the
 newsletter message, a paragraph whose first line ends with ":" and whose other lines start with "- " shows as a section with a label.
 
 - **Welcome e-mail** (`src/edge/mailing-welcome.js`): when someone confirms with the NuRenaissance Media tick (or ticks it later on their
   manage link), they get ONE welcome: the Home line about NuRenaissance (`about` in `src/data/site.js`), Video production, Photography and
   Web design & apps with their prices from `startingPrices` (`src/data/servicePrices.js`), a **Book a service** button (/services), links
-  to the gallery, apps and events, 3 random Artist Bible tips and their manage link. It goes like the client e-mails (Cloudflare Email Sending if set up, else
+  to the gallery, apps and events, 2 random Artist Bible tips and their manage link. It goes like the client e-mails (Cloudflare Email Sending if set up, else
   Resend), at most 40 a day (`mailing_welcome_log`). `mailing_list.welcome_sent` makes it once per address, ever; people who were on the
   list before Dec 20, 2026 are marked as welcomed and never get a late one. Nothing to set up.
 - **Monthly draft** (`src/edge/mailing-draft.js`, table `mailing_drafts`): from the 1st of each month (Central), the first page view (or

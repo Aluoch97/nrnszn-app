@@ -6,6 +6,7 @@ To release: add a new `## x.y · date` block at the top of this file in the same
 
 ## 3.114 · Dec 20, 2026
 - Behind the scenes, the "New on nrnszn.com" part of our monthly newsletter draft now shows our newest YouTube video and only big app updates (when an app goes to 2.0 or 3.0), not every small change. Links typed in a newsletter can be tapped.
+- The welcome e-mail and the newsletter now end with two Artist Bible tips instead of three, and a YouTube video in the newsletter shows its thumbnail, which opens the video.
 
 ## 3.113 · Dec 20, 2026
 - When you confirm the NuRenaissance Media e-mails, you now get one welcome e-mail: who we are, our main services with a button to book, and links to the gallery, our apps and upcoming events. It comes once, and it has the same link to change your e-mails or stop.

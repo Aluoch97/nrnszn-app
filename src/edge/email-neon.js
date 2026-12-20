@@ -20,7 +20,21 @@ export const linkify = (escaped, color = C.violet) => escaped.replace(/https:\/\
   return `<a href="${m[1]}" style="color:${color};text-decoration:underline;word-break:break-all;">${m[1].replace(/^https:\/\/(www\.)?/, '')}</a>${m[2]}`;
 });
 const para = (t) => `<p style="margin:0 0 14px;font-family:${SANS};font-size:16px;line-height:1.6;color:${C.body};">${linkify(esc(t)).replace(/\n/g, '<br>')}</p>`;
-const item = (t) => `<p style="margin:0 0 8px;font-family:${SANS};font-size:15px;line-height:1.55;color:${C.body};"><span style="font-family:${MONO};color:${C.pink};">&gt;</span> ${linkify(esc(t))}</p>`;
+// A list line with a YouTube video link becomes a card with the video's thumbnail (Dec 20, 2026, Nick: "show the YouTube Thumbnail").
+// hqdefault always exists for a public video (4:3 with black bars on wide videos, so the card is black too); the picture and the title
+// both open the video.
+export const YT_LINK = /https:\/\/(?:www\.|m\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{11})[^\s<>"]*/;
+export const thumbUrl = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+export function videoCard(t) {
+  const m = YT_LINK.exec(t); if (!m) return '';
+  const id = m[1], watch = `https://www.youtube.com/watch?v=${id}`;
+  const label = t.replace(m[0], '').replace(/\s+/g, ' ').replace(/[\s:,-]+$/, '').trim() || 'Watch the video';
+  return `${T('margin:4px 0 12px;')}<tr><td bgcolor="#000000" style="background:#000000;border:1px solid ${C.line};border-radius:12px;overflow:hidden;">`
+    + `<a href="${esc(watch)}" style="display:block;text-decoration:none;"><img src="${thumbUrl(id)}" width="546" alt="${esc(label)}" style="display:block;width:100%;height:auto;border:0;border-radius:12px 12px 0 0;"></a>`
+    + `<a href="${esc(watch)}" style="display:block;padding:12px 14px;text-decoration:none;background:${C.panel};border-radius:0 0 12px 12px;"><span style="font-family:${SANS};font-size:16px;font-weight:bold;line-height:1.4;color:${C.ink};">&#9654;&nbsp; ${esc(label)}</span><br><span style="font-family:${MONO};font-size:12px;color:${C.violet};">Watch on YouTube &#8599;</span></a>`
+    + `</td></tr></table>`;
+}
+const item = (t) => videoCard(t) || `<p style="margin:0 0 8px;font-family:${SANS};font-size:15px;line-height:1.55;color:${C.body};"><span style="font-family:${MONO};color:${C.pink};">&gt;</span> ${linkify(esc(t))}</p>`;
 
 /** Splits plain text into blocks: a block whose first line ends with ":" and whose other lines start with "- " is a section (label + items). */
 export function blocksFrom(text) {

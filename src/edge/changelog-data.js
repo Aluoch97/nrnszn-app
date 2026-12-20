@@ -4,7 +4,8 @@ export const RELEASES = [
   "title": "3.114 · Dec 20, 2026",
   "intro": [],
   "items": [
-   "Behind the scenes, the \"New on nrnszn.com\" part of our monthly newsletter draft now shows our newest YouTube video and only big app updates (when an app goes to 2.0 or 3.0), not every small change. Links typed in a newsletter can be tapped."
+   "Behind the scenes, the \"New on nrnszn.com\" part of our monthly newsletter draft now shows our newest YouTube video and only big app updates (when an app goes to 2.0 or 3.0), not every small change. Links typed in a newsletter can be tapped.",
+   "The welcome e-mail and the newsletter now end with two Artist Bible tips instead of three, and a YouTube video in the newsletter shows its thumbnail, which opens the video."
   ]
  },
  {
