@@ -58,6 +58,7 @@ async function fakeApi(page: Page, opts: { mode?: Mode; backupLast?: boolean } =
     if (path === '/api/service-click') return route.fulfill(json({ status: 'ok', mode: 'sheet' }));
     if (path === '/api/mailing') return route.fulfill(json({ ok: true, on: true, lists: [] }));
     if (path === '/api/service-lead') return route.fulfill(json({ status: 'ok', mode: 'apps-script' }));
+    if (path === '/api/backup-weekly') return route.fulfill(json({ status: 'ok', mode: 'r2', last: { at: new Date().toISOString(), ok: true, report: [], problems: 0 } }));
     if (path === '/api/backup') return route.fulfill(json(opts.backupLast ? { status: 'ok', mode: 'r2', last: { at: new Date().toISOString(), kept: 3 } } : { status: 'ok', mode: 'not-set-up' }));
     return route.fulfill({ status: 404, body: '' });
   });
@@ -103,9 +104,9 @@ test('the settings: thirteen folders in four groups, honest counts, the setup ch
   const state = await fakeApi(page);
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
   await page.goto('/admin/');
-  await expect(page.locator('#banner')).toContainText('3 of 13 need attention', { timeout: 10000 });
+  await expect(page.locator('#banner')).toContainText('3 of 14 need attention', { timeout: 10000 });
   await expect(page.locator('#banner')).toContainText('Services, Service requests, Nightly sheet backup');
-  await expect.poll(async () => page.locator('#n-ok, #n-old, #n-todo').allTextContents()).toEqual(['10', '2', '1']);   // new, old fallback, to do
+  await expect.poll(async () => page.locator('#n-ok, #n-old, #n-todo').allTextContents()).toEqual(['11', '2', '1']);   // new, old fallback, to do
   expect(await page.locator('details.folder').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.folder))).toEqual(['events', 'cinema', 'videos', 'push', 'clients', 'submissions', 'analytics', 'send', 'feeds', 'keep', 'setup', 'account', 'whatsnew']);   // in the order of their groups
   // laid out like Soul Vault's Settings: coloured groups, one hero folder, an icon tile on every folder
   expect(await page.locator('.grp > h2').allTextContents()).toEqual(['Create & send', 'Visitors & activity', 'Health & data', 'Account']);
