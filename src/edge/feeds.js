@@ -12,6 +12,7 @@ import { SERVICES_API_URL } from '../data/services.js';
 import { cleanKey, loadLatestVideos } from './latest.js';
 import { loadGallery, GALLERY_ROOT_FOLDER_ID } from './gallery.js';
 import { loadCinema, CINEMA_SHEET_ID } from './cinema.js';
+import { dbCatalog } from './cinema-db.js';
 import { loadServices, SERVICES_SHEET_ID } from './services.js';
 
 export const FRESH_SECS = 300; // 5 minutes
@@ -66,9 +67,17 @@ export const FEEDS = {
   cinema: {
     url: () => CINEMA_URL,
     ok: cinemaOk,
-    // Read from the NuCinema Sheet at the edge when the Cloudflare secret GOOGLE_SERVICE_ACCOUNT_JSON is set (src/edge/cinema.js);
-    // until then, or if Google fails, the old Apps Script backend.
+    // 1) The site's own database once the catalog has been copied in /admin > Cinema (src/edge/cinema-db.js).
+    // 2) Otherwise the NuCinema Sheet at the edge when the Cloudflare secret GOOGLE_SERVICE_ACCOUNT_JSON is set (src/edge/cinema.js).
+    // 3) Otherwise, or if Google fails, the old Apps Script backend.
     load: async (env) => {
+      if (env.DB && typeof env.DB.prepare === 'function') {
+        try {
+          const d = await dbCatalog(env.DB);
+          if (d && cinemaOk(d)) return JSON.stringify({ ...d, source: 'database' });
+          if (d) console.error('cinema in the database has no films to show, using the Sheet');
+        } catch (e) { console.error('cinema via the database failed, using the Sheet', e); }
+      }
       const secret = String(env.GOOGLE_SERVICE_ACCOUNT_JSON || '').trim();
       if (secret) {
         try {
