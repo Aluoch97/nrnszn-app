@@ -197,6 +197,8 @@ test('pick-a-time and estimate forms: required labels, everything missing in one
   test.skip(info.project.name !== 'phone-390', 'one size');
   await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
   await page.route('**/api/service-lead', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' }));
+  // The estimate goes to the site first (Dec 20, 2026); here the site cannot send it.
+  await page.route('**/api/service-estimate', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: false, error: 'We could not send the estimate.' }) }));
   let mode: 'fail' | 'ok' = 'fail';
   await page.route('**/script.google.com/**', (r) => {
     const u = r.request().url();

@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.117 · Dec 20, 2026",
+  "intro": [],
+  "items": [
+   "The \"Email me the estimate\" button on the Services page now sends from our own address, projects@nrnszn.com, instead of a Google script. Same email as before: what you picked, the estimated total and a button to book a call."
+  ]
+ },
+ {
   "title": "3.116 · Dec 20, 2026",
   "intro": [],
   "items": [
