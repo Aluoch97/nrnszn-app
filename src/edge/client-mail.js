@@ -17,14 +17,11 @@ const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</
 const one = (s, n = 200) => String(s == null ? '' : s).replace(/[\r\n]+/g, ' ').trim().slice(0, n);
 export const usd = (n) => '$' + (Math.round(Number(n) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 
-/** A branded email (same look as the sign-in email). paragraphs: plain text; rows: [label, value] pairs; button: {label, url};
- *  links: [{label, url}] shown as one line of text links under the button (https only). */
-export function branded({ subject, preheader = '', heading, paragraphs = [], rows = [], button = null, links = [], footnote = '' }) {
+/** A branded email (same look as the sign-in email). paragraphs: plain text; rows: [label, value] pairs; button: {label, url}. */
+export function branded({ subject, preheader = '', heading, paragraphs = [], rows = [], button = null, footnote = '' }) {
   const p = (t) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.55;color:#3d3450;">${esc(t).replace(/\n/g, '<br>')}</p>`;
   const table = rows.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 18px;border-collapse:collapse;">${rows.map(([k, v]) => `<tr><td style="padding:9px 0;border-top:1px solid #eee8f5;font-size:14px;color:#6f6585;vertical-align:top;width:38%;">${esc(k)}</td><td style="padding:9px 0;border-top:1px solid #eee8f5;font-size:15px;color:#1d1528;vertical-align:top;">${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>` : '';
   const btn = button && /^https:\/\//.test(button.url) ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px auto 4px;"><tr><td align="center" bgcolor="#c8175f" style="border-radius:999px;"><a href="${esc(button.url)}" style="display:inline-block;padding:14px 32px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:999px;">${esc(button.label)}</a></td></tr></table>` : '';
-  const okLinks = (links || []).filter((l) => l && /^https:\/\//.test(l.url) && l.label);
-  const linkLine = okLinks.length ? `<p style="margin:16px 0 4px;text-align:center;font-size:15px;line-height:1.9;color:#6f6585;">${okLinks.map((l) => `<a href="${esc(l.url)}" style="color:#c8175f;font-weight:bold;text-decoration:underline;">${esc(l.label)}</a>`).join(' &nbsp;·&nbsp; ')}</p>` : '';
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${esc(subject)}</title></head>
 <body style="margin:0;padding:0;background:#f3f0f8;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f3f0f8;">${esc(preheader)}</div>
@@ -36,7 +33,7 @@ export function branded({ subject, preheader = '', heading, paragraphs = [], row
     </td></tr>
     <tr><td style="padding:30px 30px 18px;font-family:Arial,Helvetica,sans-serif;color:#1d1528;">
       <h1 style="margin:0 0 14px;font-size:23px;line-height:1.25;color:#1d1528;">${esc(heading)}</h1>
-      ${paragraphs.map(p).join('')}${table}${btn}${linkLine}
+      ${paragraphs.map(p).join('')}${table}${btn}
     </td></tr>
     ${footnote ? `<tr><td style="padding:16px 30px;background:#faf8fd;border-top:1px solid #eee8f5;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#6f6585;">${esc(footnote)}</td></tr>` : ''}
   </table>
@@ -45,7 +42,7 @@ export function branded({ subject, preheader = '', heading, paragraphs = [], row
   </td></tr></table>
 </td></tr></table></body></html>`;
   const text = [heading, '', ...paragraphs.flatMap((t) => [t, '']), ...rows.map(([k, v]) => `${k}: ${v}`), ...(rows.length ? [''] : []),
-    ...(button ? [`${button.label}: ${button.url}`, ''] : []), ...(okLinks.length ? [...okLinks.map((l) => `${l.label}: ${l.url}`), ''] : []), ...(footnote ? [footnote, ''] : []), 'NuRenaissance Media', 'nrnszn.com'].join('\n');
+    ...(button ? [`${button.label}: ${button.url}`, ''] : []), ...(footnote ? [footnote, ''] : []), 'NuRenaissance Media', 'nrnszn.com'].join('\n');
   return { subject: one(subject, 150), html, text };
 }
 

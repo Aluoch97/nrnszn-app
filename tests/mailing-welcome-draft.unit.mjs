@@ -11,6 +11,8 @@ import * as N from '../src/edge/mailing-news.js';
 import { saveEvent } from '../src/edge/events.js';
 import { startingPrices } from '../src/data/servicePrices.js';
 import { about } from '../src/data/site.js';
+import { bibleTips, pickTips } from '../src/data/bible-tips.js';
+import { blocksFrom } from '../src/edge/email-neon.js';
 import { adminGet, adminPost, makeToken } from '../src/edge/admin.js';
 
 function mailer() {
@@ -35,7 +37,7 @@ const NOW = Date.UTC(2026, 11, 20, 18);
 // ---- the welcome e-mail -------------------------------------------------------------------------------------------------------------
 test('welcome: what it says comes from the site (Home line, starting prices), with a Book button, links and the manage link', () => {
   const w = W.welcomeEmail({ name: 'Ada Lovelace', manage: 'https://www.nrnszn.com/mailing-list?a=prefs&e=a%40b.co&t=xyz' });
-  assert.match(w.html, /Welcome to the NuCommunity, Ada/);
+  assert.match(w.html, /<h1[^>]*>Welcome, Ada<\/h1>/); assert.match(w.html, /WELCOME TO THE NUCOMMUNITY/);
   assert.ok(w.text.includes(about), 'the same sentence as under the Home headline');
   for (const n of W.MAIN_SERVICES) {
     const s = startingPrices.find((p) => p.name === n);
@@ -47,7 +49,12 @@ test('welcome: what it says comes from the site (Home line, starting prices), wi
   assert.ok(w.html.includes('href="https://www.nrnszn.com/mailing-list?a=prefs&amp;e=a%40b.co&amp;t=xyz"'), 'manage link in the footnote');
   assert.match(w.text, /Change your e-mails or unsubscribe: https:\/\/www\.nrnszn\.com\/mailing-list\?a=prefs/);
   assert.doesNotMatch(w.html, /\$\d+[^<]*(off|discount)/i, 'no offers made up');
-  assert.match(W.welcomeEmail({}).html, /Welcome to the NuCommunity</, 'works without a name');
+  assert.match(W.welcomeEmail({}).html, /<h1[^>]*>Welcome to the NuCommunity<\/h1>/, 'works without a name');
+  // three Artist Bible tips, each linking to the chapter it comes from
+  const tipLinks = [...w.html.matchAll(/href="(https:\/\/bible\.nrnszn\.com\/guides\/[a-z-]+)"/g)].map((m) => m[1]);
+  assert.equal(tipLinks.length, 3);
+  for (const u of tipLinks) assert.ok(bibleTips.some((t) => t.page === u && w.html.includes(t.tip.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'))), u);
+  assert.match(w.text, /From The Artist Bible:\n- .+\n  Read .+: https:\/\/bible\.nrnszn\.com\/guides\//);
 });
 
 test('welcome: sent once when the NuRenaissance Media tick is confirmed, never again (second confirm, leave and rejoin)', async () => {
@@ -104,6 +111,35 @@ test('welcome: people already on the list when it shipped never get a late one',
   assert.equal(welcomes(m).length, 0, 'already a subscriber before the welcome existed');
   await confirmWith(env, 'dir@b.co', ['services'], '', NOW);
   assert.equal(welcomes(m).length, 1, 'newly ticking NuRenaissance Media does get it');
+});
+
+test('Artist Bible tips: real chapter links, three different ones, random but never the same chapter twice', () => {
+  const chapters = new Set(['show-up-and-cook-up', 'creation-rights', 'copyright-registration', 'distribution-metadata', 'royalties-collection',
+    'sync-licensing', 'marketing-rollout', 'artist-opsec', 'red-flag-glossary']);
+  for (const t of bibleTips) {
+    assert.match(t.page, /^https:\/\/bible\.nrnszn\.com\/guides\/[a-z-]+$/);
+    assert.ok(chapters.has(t.page.split('/').pop()), t.page);
+    assert.ok(t.tip.length > 20 && t.from, t.tip);
+  }
+  for (let i = 0; i < 200; i++) {
+    const p = pickTips(3);
+    assert.equal(p.length, 3); assert.equal(new Set(p.map((t) => t.page)).size, 3, 'three chapters');
+  }
+  let n = 0; const fixed = () => (n++ % 7) / 7;
+  assert.deepEqual(pickTips(3, fixed).map((t) => t.tip).length, 3);
+});
+
+test('newsletter in the Studio Neon look: sections from "Title:" + "- " lines, the same tips for the test and the send, links escaped', async () => {
+  assert.deepEqual(blocksFrom('Hello there.\n\nComing up:\n- Sat, Jan 9: Open mic\n- Jan 16: Show\n\nJust: a line'), [
+    { text: 'Hello there.' }, { title: 'Coming up', items: ['Sat, Jan 9: Open mic', 'Jan 16: Show'] }, { text: 'Just: a line' }]);
+  const { env } = setup();
+  const issue = { subject: 'Hi <b>', heading: 'Hello', body: 'Intro\n\nNew on nrnszn.com in December:\n- One <script>\n- Two', link: 'https://www.nrnszn.com/events', linkLabel: 'Go' };
+  const a = await N.newsEmail(env, issue, 'a@b.co'), b = await N.newsEmail(env, issue, '');
+  assert.match(a.html, /\/\/ NEW ON NRNSZN\.COM IN DECEMBER/); assert.doesNotMatch(a.html, /<script>|<b>/);
+  const tips = (h) => [...h.matchAll(/bible\.nrnszn\.com\/guides\/[a-z-]+/g)].map((m) => m[0]).join();
+  assert.equal(tips(a.html), tips(b.html), 'test copy and real send show the same tips');
+  assert.equal(N.issueTips(issue).length, 3);
+  assert.ok(a.html.includes(a.manage.replace(/&/g, '&amp;')), 'their manage link');
 });
 
 // ---- the monthly draft -------------------------------------------------------------------------------------------------------------

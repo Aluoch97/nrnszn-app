@@ -5,6 +5,7 @@ export const RELEASES = [
   "intro": [],
   "items": [
    "When you confirm the NuRenaissance Media e-mails, you now get one welcome e-mail: who we are, our main services with a button to book, and links to the gallery, our apps and upcoming events. It comes once, and it has the same link to change your e-mails or stop.",
+   "The welcome e-mail and our newsletter have a new dark \"Studio Neon\" look, and each one ends with three helpful tips from The Artist Bible. Tap a tip to read the chapter it comes from.",
    "Behind the scenes, a draft of our monthly newsletter is now written on the 1st of each month from the site's updates, new services and upcoming events. It is only a draft: nothing is sent until we edit it and press send."
   ]
  },

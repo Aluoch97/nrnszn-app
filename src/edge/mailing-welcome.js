@@ -9,7 +9,10 @@
 // "Once" is the column mailing_list.welcome_sent: claimed BEFORE sending (so two confirms at once never send two), released if the
 // send fails. People who were already on the list when this shipped are marked as welcomed (0) so nobody gets a late welcome.
 // Wording comes from the site itself: `about` (the Home line, src/data/site.js) and `startingPrices` (src/data/servicePrices.js).
-import { branded, sendMail } from './client-mail.js';
+// Look: Studio Neon (email-neon.js, Nick's pick on Dec 20, 2026), with 3 random Artist Bible tips (src/data/bible-tips.js).
+import { sendMail } from './client-mail.js';
+import { neonEmail } from './email-neon.js';
+import { pickTips } from '../data/bible-tips.js';
 import { about } from '../data/site.js';
 import { startingPrices } from '../data/servicePrices.js';
 
@@ -19,32 +22,28 @@ const SITE = 'https://www.nrnszn.com';
 export const MAIN_SERVICES = ['Video production', 'Photography', 'Web design & apps'];
 export const WELCOME_FOOT = 'You get this because you joined the NuCommunity at nrnszn.com and ticked NuRenaissance Media. Our newsletter only comes when we have news.';
 
-/** The welcome e-mail for one person. `manage` = their own manage link (prefsUrl). */
-export function welcomeEmail({ name = '', manage = `${SITE}/mailing-list` } = {}) {
+/** The welcome e-mail for one person, in the Studio Neon look (email-neon.js) with 3 random Artist Bible tips.
+ *  `manage` = their own manage link (prefsUrl). `rand` can be swapped in tests. */
+export function welcomeEmail({ name = '', manage = `${SITE}/mailing-list`, rand = Math.random } = {}) {
   const first = String(name || '').trim().split(/\s+/)[0].slice(0, 40);
-  const rows = MAIN_SERVICES.map((n) => startingPrices.find((s) => s.name === n)).filter(Boolean).map((s) => [s.name, s.price]);
-  const msg = branded({
+  const services = MAIN_SERVICES.map((n) => startingPrices.find((s) => s.name === n)).filter(Boolean).map((s) => [s.name, s.price]);
+  return neonEmail({
     subject: 'Welcome to NuRenaissance Media',
     preheader: 'Thanks for joining the NuCommunity. Here is who we are and what we make.',
-    heading: first ? `Welcome to the NuCommunity, ${first}` : 'Welcome to the NuCommunity',
-    paragraphs: [
-      'Thanks for confirming. You are on the NuRenaissance Media list.',
-      about,
-      'Here is what we can make for you:',
-    ],
-    rows,
+    kicker: 'Welcome to the NuCommunity',
+    heading: first ? `Welcome, ${first}` : 'Welcome to the NuCommunity',
+    blocks: [{ text: 'Thanks for confirming. You are on the NuRenaissance Media list.' }, { text: about }],
+    services,
     button: { label: 'Book a service', url: `${SITE}/services` },
     links: [
       { label: 'See our work', url: `${SITE}/gallery` },
       { label: 'Try our free apps', url: `${SITE}/apps` },
       { label: 'Upcoming events', url: `${SITE}/events` },
     ],
-    footnote: WELCOME_FOOT,
+    tips: pickTips(3, rand),
+    foot: WELCOME_FOOT,
+    manage,
   });
-  const a = `<a href="${String(manage).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" style="color:#6f6585;">Change your e-mails or unsubscribe</a>`;
-  msg.html = msg.html.replace(`${WELCOME_FOOT.replace(/'/g, '&#39;')}</td>`, `${WELCOME_FOOT.replace(/'/g, '&#39;')} ${a}</td>`);
-  msg.text += `\nChange your e-mails or unsubscribe: ${manage}\n`;
-  return msg;
 }
 
 /** Sends the welcome to `email` if it is active, has the NuRenaissance Media tick and never had one. Never throws. true = sent now. */
