@@ -9,6 +9,9 @@
 //   POST /api/admin {action:'backup'} + token             "Back up now": runs the sheet backup (src/edge/backup.js) once.
 //   GET  /api/admin?section=events | analytics&days=7|30|90  + token   the events list / the website numbers (need the D1 database binding DB).
 //   POST /api/admin {action:'event-save', event} | {action:'event-delete', id}  + token   add, edit or delete an event.
+//   GET  /api/admin?section=cinema  + token                the NuCinema catalog in the site database (src/edge/cinema-db.js), last upload check, keys present.
+//   POST /api/admin {action:'cinema-import', replace?} | {action:'cinema-save', row} | {action:'cinema-delete', id} | {action:'cinema-move', id, dir}
+//                   | {action:'cinema-check'} | {action:'cinema-episodes', show, playlist}  + token   copy from the Sheet, edit, YouTube upload check, import a show's episodes.
 //   GET  /api/admin?section=push  + token                   how many phones have notifications on, how many were sent today.
 //   POST /api/admin {action:'push-auto', auto:{events,videos,services,gallery,cinema}}  + token   switch the automatic notifications on or off (src/edge/autopush.js).
 //   POST /api/admin {action:'push-send', push:{title, body, url}}  + token   send one phone notification to everyone (at most 3 a day).
@@ -28,6 +31,7 @@ import { summary } from './analytics.js';
 import { pushStatus, pushSend } from './push.js';
 import { getAutoSettings, setAutoSettings, maybeAuto } from './autopush.js';
 import { allSubmissions } from './submissions.js';
+import { cinemaStatus, importFromSheet, saveRow, deleteRow, moveRow, checkNewUploads, importShowEpisodes, dropFeedCache } from './cinema-db.js';
 import { retryHandOffs } from './mailing.js';
 import { newsStatus, newsTest, newsSend } from './mailing-news.js';
 import { ensureMonthlyDraft, currentDraft, saveDraft, rebuildDraft, markDraftSent } from './mailing-draft.js';
@@ -148,6 +152,10 @@ export async function adminGet({ request, env }) {
     if (!hasDb(env)) return reply({ ok: false, result: 'no-db', message: 'The site database is not connected yet (see docs/admin-setup.md).' }, 503);
     try { return reply({ ok: true, ...(await pushStatus(env.DB, env)), auto: await getAutoSettings(env.DB) }); } catch (e) { console.error('admin push', e); return reply({ ok: false, message: 'The database did not answer. Try again in a minute.' }, 502); }
   }
+  if (section === 'cinema') {
+    if (!hasDb(env)) return reply({ ok: false, result: 'no-db', message: 'The site database is not connected yet (see docs/admin-setup.md).' }, 503);
+    try { return reply({ ok: true, ...(await cinemaStatus(env.DB, env)) }); } catch (e) { console.error('admin cinema', e); return reply({ ok: false, message: 'The database did not answer. Try again in a minute.' }, 502); }
+  }
   if (section === 'whatsnew') return reply({ ok: true, releases: RELEASES });   // version history: admin only (Dec 7, 2026)
   if (section === 'submissions') {
     try { return reply(await allSubmissions(env)); } catch (e) { console.error('admin submissions', e); return reply({ ok: false, message: 'Could not load the submissions. Try again in a minute.' }, 502); }
@@ -243,6 +251,20 @@ export async function adminPost({ request, env, waitUntil }) {
       if (body.id == null && body.draftMonth) await markDraftSent(env.DB, body.draftMonth, sent.id).catch((e) => console.error('draft sent', e));
       return reply({ ok: true, ...sent });
     } catch (e) { return reply({ ok: false, message: String((e && e.message) || e).slice(0, 240) }, 400); }   // plain-language messages from mailing-news.js
+  }
+  if (body && ['cinema-import', 'cinema-save', 'cinema-delete', 'cinema-move', 'cinema-check', 'cinema-episodes'].includes(body.action)) {
+    if (!hasDb(env)) return reply({ ok: false, result: 'no-db', message: 'The site database is not connected yet (see docs/admin-setup.md).' }, 503);
+    try {
+      const db = env.DB, a = body.action, origin = new URL(request.url).origin;
+      const out = a === 'cinema-import' ? await importFromSheet(db, env, { replace: body.replace === true })
+        : a === 'cinema-save' ? await saveRow(db, body.row)
+        : a === 'cinema-delete' ? await deleteRow(db, body.id)
+        : a === 'cinema-move' ? await moveRow(db, body.id, body.dir)
+        : a === 'cinema-check' ? await checkNewUploads(db, env)
+        : await importShowEpisodes(db, env, body.show, body.playlist);
+      if (out.ok) await dropFeedCache(origin);
+      return reply(out, out.ok ? 200 : 400);
+    } catch (e) { console.error('admin cinema', e); return reply({ ok: false, message: 'That did not work. Try again in a minute.' }, 502); }
   }
   if (body && body.action === 'push-auto') {
     if (!hasDb(env)) return reply({ ok: false, result: 'no-db', message: 'The site database is not connected yet (see docs/admin-setup.md).' }, 503);

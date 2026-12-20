@@ -77,6 +77,54 @@ import Site from '../layouts/Site.astro';
           </form>
         </div>
       </details>
+      <details class="folder" data-folder="cinema">
+        <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M7 3v18M17 3v18M2 8h5M2 16h5M17 8h5M17 16h5M2 12h20"/></svg></span><span class="ft"><b>Cinema</b><span>The films and shows on the Cinema page</span></span><span class="badge" id="b-cinema">…</span></summary>
+        <div id="ci-box">
+          <p id="ci-msg" class="result" role="status" aria-live="polite">Loading…</p>
+          <div id="ci-off" hidden>
+            <p>The Cinema page still reads the NuCinema sheet. Copy the catalog here once: from then on you edit it here, YouTube is checked for new uploads every morning, and the sheet stays as a backup.</p>
+            <div class="actions"><button type="button" class="btn primary" id="ci-import">Copy the catalog from the sheet</button></div>
+          </div>
+          <div id="ci-on" hidden>
+            <p class="hint" id="ci-check-line"></p>
+            <div class="actions"><button type="button" class="btn primary" id="ci-add">Add an entry</button><button type="button" class="btn" id="ci-check">Check YouTube for new uploads</button><button type="button" class="btn" id="ci-eps-open">Import a show&rsquo;s episodes</button></div>
+            <form id="ci-eps" class="evform" hidden>
+              <h3>Import a show&rsquo;s episodes</h3>
+              <label for="ci-eps-show">Show</label><select id="ci-eps-show"></select>
+              <label for="ci-eps-list">YouTube playlist link or ID</label><input id="ci-eps-list" type="text" maxlength="300" autocomplete="off" required />
+              <div class="actions"><button type="submit" class="btn primary" id="ci-eps-go">Import episodes</button><button type="button" class="btn" id="ci-eps-cancel">Cancel</button></div>
+              <p id="ci-eps-error" class="error" role="alert"></p>
+            </form>
+            <div class="ci-tools">
+              <div><label for="ci-filter">Show</label><select id="ci-filter"><option value="all">Everything</option><option value="new">Needs sorting</option><option value="films">Films and videos</option><option value="shows">Shows</option><option value="episodes">Episodes</option><option value="hidden">Hidden</option></select></div>
+              <div><label for="ci-search">Search by title</label><input id="ci-search" type="text" maxlength="80" autocomplete="off" /></div>
+            </div>
+            <p class="hint" id="ci-count"></p>
+            <ul class="rows" id="ci-list"></ul>
+            <form id="ci-form" class="evform" hidden>
+              <h3 id="ci-form-title">New entry</h3>
+              <label for="ci-title">Title</label><input id="ci-title" type="text" maxlength="200" autocomplete="off" required />
+              <label for="ci-type">Kind</label><select id="ci-type"><option value="video">Film or video</option><option value="playlist">Show (a poster that opens a list of episodes)</option><option value="episode">Episode of a show</option></select>
+              <label for="ci-show" id="ci-show-label">Show it belongs to</label><select id="ci-show"></select>
+              <label for="ci-sub" id="ci-sub-label">Row on the Cinema page <span class="hint">(for example Documentaries or Music Videos)</span></label><input id="ci-sub" type="text" maxlength="80" autocomplete="off" />
+              <label for="ci-url">YouTube link <span class="hint">(starts with https://)</span></label><input id="ci-url" type="url" maxlength="500" autocomplete="off" />
+              <label for="ci-thumb">Poster picture link <span class="hint">(optional, starts with https://)</span></label><input id="ci-thumb" type="url" maxlength="800" autocomplete="off" />
+              <label for="ci-synopsis">Synopsis <span class="hint">(optional)</span></label><textarea id="ci-synopsis" rows="4" maxlength="3000"></textarea>
+              <label for="ci-imdb">IMDb link <span class="hint">(optional)</span></label><input id="ci-imdb" type="url" maxlength="500" autocomplete="off" />
+              <label for="ci-badge">Badge <span class="hint">(optional, a short word on the poster)</span></label><input id="ci-badge" type="text" maxlength="60" autocomplete="off" />
+              <label for="ci-status">On the site</label><select id="ci-status"><option value="Approved">Shows on the Cinema page</option><option value="New">New: needs sorting (hidden)</option><option value="Hidden">Hidden</option></select>
+              <label class="check"><input id="ci-feature" type="checkbox" /> The big featured title at the top of the page</label>
+              <div class="actions"><button type="submit" class="btn primary" id="ci-save">Save</button><button type="button" class="btn" id="ci-cancel">Cancel</button><button type="button" class="btn danger" id="ci-delete" hidden>Delete this entry</button></div>
+              <p id="ci-error" class="error" role="alert"></p>
+            </form>
+            <details class="news" id="ci-again">
+              <summary>Copy from the sheet again</summary>
+              <p>This replaces everything here with what is in the NuCinema sheet now. Edits made here since the first copy are lost.</p>
+              <div class="actions"><button type="button" class="btn danger" id="ci-reimport">Replace with the sheet</button></div>
+            </details>
+          </div>
+        </div>
+      </details>
       <details class="folder" data-folder="videos">
         <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="m22 8-5 4 5 4V8z"/></svg></span><span class="ft"><b>Page videos</b><span>The moving picture at the top of each page</span></span><span class="badge" id="b-videos">…</span></summary>
         <div id="hv-box">
@@ -308,7 +356,7 @@ import Site from '../layouts/Site.astro';
   };
   const ROWS: { group: string; name: string; url: string; read: (j: any) => Result }[] = [
     { group: 'feeds', name: 'Gallery', url: '/api/feed/gallery', read: (j) => (j && j.source === 'drive' ? { tone: 'ok', text: 'New: read straight from Google Drive', note: plural(count(j.categories), 'category', 'categories') } : j && count(j.categories) ? { tone: 'old', text: 'Old fallback: the previous Google script answered' } : { tone: 'bad', text: 'No gallery came back' }) },
-    { group: 'feeds', name: 'Cinema', url: '/api/feed/cinema', read: (j) => (j && j.source === 'sheet' ? { tone: 'ok', text: 'New: read straight from the NuCinema sheet', note: plural(count(j.films), 'film', 'films') } : j && count(j.films) ? { tone: 'old', text: 'Old fallback: the previous Google script answered' } : { tone: 'bad', text: 'No films came back' }) },
+    { group: 'feeds', name: 'Cinema', url: '/api/feed/cinema', read: (j) => (j && j.source === 'database' ? { tone: 'ok', text: 'New: read from the site\u2019s own database (edit it in Cinema)', note: plural(count(j.films), 'film row', 'film rows') } : j && j.source === 'sheet' ? { tone: 'ok', text: 'New: read straight from the NuCinema sheet', note: plural(count(j.films), 'film', 'films') } : j && count(j.films) ? { tone: 'old', text: 'Old fallback: the previous Google script answered' } : { tone: 'bad', text: 'No films came back' }) },
     { group: 'feeds', name: 'Services', url: '/api/feed/services', read: (j) => (j && j.source === 'sheet' ? { tone: 'ok', text: 'New: read straight from the NuServices sheet', note: plural(count(j.services), 'service', 'services') } : j && count(j.services) ? { tone: 'old', text: 'Old fallback: the previous Google script answered' } : { tone: 'bad', text: 'No services came back' }) },
     { group: 'feeds', name: 'Latest videos', url: '/api/feed/latest', read: (j) => (j && j.ok ? { tone: 'ok', text: 'Answering', note: j.music && j.music.publishedAt ? `Newest music video: ${when(j.music.publishedAt)}` : undefined } : { tone: 'bad', text: 'No videos came back' }) },
     { group: 'send', name: 'Accounts', url: '/api/account/me', read: (j) => (j && j.on ? { tone: 'ok', text: 'On: people can sign in at /account', note: [j.google ? 'Google' : '', j.email ? 'email link' : ''].filter(Boolean).join(' and ') || 'No sign-in way is set up yet' } : { tone: 'todo', text: 'Not switched on yet', note: 'See docs/accounts-setup.md' }) },
@@ -397,7 +445,7 @@ import Site from '../layouts/Site.astro';
   async function openDash(data: any) {
     show('dash');
     drawSetup(data.setup || []);
-    runChecks(); loadEvents(); loadAnalytics(); loadPush(); loadClients(); loadSubs(); loadVideos(); loadWhatsNew();
+    runChecks(); loadEvents(); loadCinema(); loadAnalytics(); loadPush(); loadClients(); loadSubs(); loadVideos(); loadWhatsNew();
     { const h = location.hash.slice(1); const d = h ? document.querySelector<HTMLDetailsElement>(`details.folder[data-folder="${CSS.escape(h)}"]`) : null; if (d) { d.open = true; requestAnimationFrame(() => d.scrollIntoView({ block: 'start' })); } }
     fetch('/version.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { $('ver-line').textContent = j && j.version ? `Version: ${j.release || String(j.version).replace(/^nrn-/, '')} (build ${String(j.version).replace(/^nrn-/, '')})` : 'Version: unknown'; }).catch(() => { $('ver-line').textContent = 'Version: unknown'; });
   }
@@ -572,6 +620,154 @@ import Site from '../layouts/Site.astro';
     if (!editing) return;
     if (!confirm(`Delete "${editing.title}"? This cannot be undone.`)) return;
     sendEvent({ action: 'event-delete', id: editing.id }, $('ev-delete') as HTMLButtonElement);
+  });
+
+  // ---- cinema (src/edge/cinema-db.js) -----------------------------------------------------------------------------------------------
+  type Ci = { id: string; pos: number; videoId: string; title: string; type: string; url: string; row: string; sub: string; synopsis: string; imdb: string; thumbnail: string; feature: boolean; status: string; badge: string; show: string };
+  let cinema: Ci[] = [], ciEditing: Ci | null = null;
+  const CI_KIND: Record<string, string> = { video: 'Film or video', playlist: 'Show', episode: 'Episode' };
+  const CI_STATUS: Record<string, string> = { approved: 'Shown', new: 'Needs sorting', hidden: 'Hidden' };
+  const ciShows = () => cinema.filter((c) => c.type.toLowerCase() === 'playlist').map((c) => c.title);
+  const ytId = (link: string) => { try { const u = new URL(link); if (u.hostname === 'youtu.be') return u.pathname.slice(1, 21); if (/(^|\.)youtube\.com$/.test(u.hostname)) return u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|embed|live)\/([A-Za-z0-9_-]{6,20})/) || [])[1] || ''; } catch { /* not a link */ } return ''; };
+  async function ciPost(body: object, btn: HTMLButtonElement | null, errId = 'ci-error') {
+    const err = $(errId); if (btn) btn.disabled = true; err.textContent = '';
+    try {
+      const res = await api({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      if (res.status === 401) { signedOut('Please sign in again.'); return null; }
+      const j = await res.json().catch(() => ({}));
+      if (!j.ok) err.textContent = j.error || j.message || 'That did not work. Try again.';
+      return j;
+    } catch { err.textContent = 'Could not reach the site. Try again.'; return null; }
+    finally { if (btn) btn.disabled = false; }
+  }
+  function fillShows(sel: HTMLSelectElement, pick = '') {
+    sel.textContent = '';
+    for (const t of ciShows()) { const o = document.createElement('option'); o.value = t; o.textContent = t; sel.appendChild(o); }
+    if (pick && !ciShows().includes(pick)) { const o = document.createElement('option'); o.value = pick; o.textContent = pick; sel.appendChild(o); }
+    sel.value = pick || (ciShows()[0] || '');
+  }
+  function drawCinema() {
+    const ul = $('ci-list'); ul.textContent = '';
+    const f = fld<HTMLSelectElement>('ci-filter').value, q = fld('ci-search').value.trim().toLowerCase();
+    const st = (c: Ci) => c.status.toLowerCase();
+    const keep = cinema.filter((c) => {
+      const t = c.type.toLowerCase();
+      if (f === 'new' && st(c) !== 'new') return false;
+      if (f === 'hidden' && st(c) === 'approved') return false;
+      if (f === 'films' && t !== 'video') return false;
+      if (f === 'shows' && t !== 'playlist') return false;
+      if (f === 'episodes' && t !== 'episode') return false;
+      return !q || c.title.toLowerCase().includes(q) || c.show.toLowerCase().includes(q);
+    });
+    const canMove = f === 'all' && !q;
+    const shown = keep.slice(0, 150);
+    $('ci-count').textContent = `${keep.length === cinema.length ? `${cinema.length} entries` : `${keep.length} of ${cinema.length} entries`}${shown.length < keep.length ? ` (the first ${shown.length} shown; search to find the rest)` : ''}. The order here is the order on the Cinema page.`;
+    for (const c of shown) {
+      const li = document.createElement('li'); li.className = 'row'; li.dataset.tone = st(c) === 'approved' ? 'ok' : st(c) === 'new' ? 'wait' : 'todo';
+      li.innerHTML = '<span class="name"></span><span class="tag"></span><span class="note"></span><span class="rowact"><button type="button" class="btn small" data-edit></button></span>';
+      (li.querySelector('.name') as HTMLElement).textContent = (c.feature ? '★ ' : '') + c.title;
+      (li.querySelector('.tag') as HTMLElement).textContent = CI_STATUS[st(c)] || c.status || 'Hidden';
+      const where = c.type.toLowerCase() === 'episode' ? `of ${c.show}` : c.type.toLowerCase() === 'playlist' ? (c.sub || 'Shows') : (c.sub || 'Misc');
+      (li.querySelector('.note') as HTMLElement).textContent = `${CI_KIND[c.type.toLowerCase()] || c.type || 'Entry'} · ${where}`;
+      const act = li.querySelector('.rowact') as HTMLElement, b = act.querySelector('[data-edit]') as HTMLButtonElement;
+      b.textContent = 'Edit'; b.setAttribute('aria-label', `Edit ${c.title}`); b.addEventListener('click', () => ciOpen(c));
+      if (canMove) for (const [dir, label, sym] of [[-1, 'up', '↑'], [1, 'down', '↓']] as [number, string, string][]) {
+        const m = document.createElement('button'); m.type = 'button'; m.className = 'btn small'; m.textContent = sym; m.setAttribute('aria-label', `Move ${c.title} ${label}`);
+        m.addEventListener('click', async () => { const j = await ciPost({ action: 'cinema-move', id: c.id, dir }, m, 'ci-msg'); if (j && j.ok) await loadCinema(); });
+        act.appendChild(m);
+      }
+      ul.appendChild(li);
+    }
+    const sorting = cinema.filter((c) => st(c) === 'new').length, badge = $('b-cinema');
+    badge.textContent = sorting ? String(sorting) : '✓'; badge.dataset.tone = sorting ? 'warn' : 'ok';
+  }
+  async function loadCinema(note = '') {
+    try {
+      const res = await api(undefined, '?section=cinema');
+      if (res.status === 401) { signedOut('Please sign in again.'); return; }
+      const j = await res.json().catch(() => ({}));
+      if (!j.ok) { $('ci-msg').textContent = j.result === 'no-db' ? 'The site database is not connected yet, so the catalog cannot be kept here. See the Setup checklist below.' : (j.message || 'Could not load the catalog.'); $('b-cinema').textContent = '!'; $('b-cinema').dataset.tone = 'warn'; return; }
+      cinema = j.rows || [];
+      $('ci-off').hidden = !!j.on; $('ci-on').hidden = !j.on;
+      if (!j.on) {
+        $('ci-msg').textContent = note || (j.sheetKey ? '' : 'The site cannot read the NuCinema sheet yet (the Google read key is missing), so the copy will not work until it is added.');
+        $('b-cinema').textContent = 'Off'; $('b-cinema').dataset.tone = 'warn'; return;
+      }
+      $('ci-msg').textContent = note;
+      const lc = j.lastCheck;
+      $('ci-check-line').textContent = !j.youtube ? 'YouTube is not connected (the YOUTUBE_API_KEY secret is missing), so new uploads are not added.'
+        : lc ? `YouTube checked ${when(new Date(lc.at).toISOString())}: ${lc.error ? 'it did not finish (' + lc.error + ')' : plural(lc.added, 'new upload', 'new uploads') + ' added'}. It checks every morning after 6 AM.`
+        : 'YouTube is checked for new uploads every morning after 6 AM. New ones land here as "Needs sorting".';
+      drawCinema();
+    } catch { $('ci-msg').textContent = 'Could not reach the site. Reload this page to try again.'; }
+  }
+  function ciKind() {
+    const t = fld<HTMLSelectElement>('ci-type').value;
+    for (const id of ['ci-show', 'ci-show-label']) $(id).hidden = t !== 'episode';
+    for (const id of ['ci-sub', 'ci-sub-label']) $(id).hidden = t === 'episode';
+  }
+  function ciOpen(c: Ci | null) {
+    ciEditing = c; $('ci-form').hidden = false; $('ci-eps').hidden = true; $('ci-add').hidden = true;
+    $('ci-form-title').textContent = c ? 'Edit entry' : 'New entry';
+    fld('ci-title').value = c ? c.title : ''; fld<HTMLSelectElement>('ci-type').value = c && CI_KIND[c.type.toLowerCase()] ? c.type.toLowerCase() : 'video';
+    fillShows(fld<HTMLSelectElement>('ci-show'), c ? c.show : '');
+    fld('ci-sub').value = c ? c.sub : ''; fld('ci-url').value = c ? c.url : ''; fld('ci-thumb').value = c ? c.thumbnail : '';
+    fld<HTMLTextAreaElement>('ci-synopsis').value = c ? c.synopsis : ''; fld('ci-imdb').value = c ? c.imdb : ''; fld('ci-badge').value = c ? c.badge : '';
+    const s = c ? (Object.keys(CI_STATUS).find((k) => k === c.status.toLowerCase()) || 'hidden') : 'approved';
+    fld<HTMLSelectElement>('ci-status').value = s === 'approved' ? 'Approved' : s === 'new' ? 'New' : 'Hidden';
+    fld('ci-feature').checked = !!(c && c.feature);
+    $('ci-delete').hidden = !c; $('ci-error').textContent = ''; ciKind();
+    $('ci-form').scrollIntoView({ block: 'start' }); fld('ci-title').focus();
+  }
+  function ciClose() { $('ci-form').hidden = true; $('ci-add').hidden = false; ciEditing = null; }
+  fld<HTMLSelectElement>('ci-type').addEventListener('change', ciKind);
+  fld<HTMLSelectElement>('ci-filter').addEventListener('change', drawCinema);
+  fld('ci-search').addEventListener('input', drawCinema);
+  $('ci-add').addEventListener('click', () => ciOpen(null));
+  $('ci-cancel').addEventListener('click', ciClose);
+  $('ci-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const type = fld<HTMLSelectElement>('ci-type').value, url = fld('ci-url').value.trim();
+    const keepRow = ciEditing && ciEditing.type.toLowerCase() === 'video' && type === 'video' ? ciEditing.row : '';
+    const row: any = { title: fld('ci-title').value, type, url, thumbnail: fld('ci-thumb').value, synopsis: fld<HTMLTextAreaElement>('ci-synopsis').value, imdb: fld('ci-imdb').value, badge: fld('ci-badge').value,
+      status: fld<HTMLSelectElement>('ci-status').value, feature: fld('ci-feature').checked,
+      sub: type === 'episode' ? '' : fld('ci-sub').value, show: type === 'episode' ? fld<HTMLSelectElement>('ci-show').value : '',
+      row: type === 'video' ? (keepRow && keepRow !== 'Shows' ? keepRow : 'Films') : 'Shows',
+      videoId: ytId(url) || (ciEditing && ciEditing.url === url ? ciEditing.videoId : '') };
+    if (ciEditing) row.id = ciEditing.id;
+    const j = await ciPost({ action: 'cinema-save', row }, $('ci-save') as HTMLButtonElement);
+    if (j && j.ok) { ciClose(); await loadCinema('Saved. It shows on the Cinema page within a few minutes.'); }
+  });
+  $('ci-delete').addEventListener('click', async () => {
+    if (!ciEditing || !confirm(`Delete "${ciEditing.title}" from the catalog? This cannot be undone here (the sheet keeps its old copy).`)) return;
+    const j = await ciPost({ action: 'cinema-delete', id: ciEditing.id }, $('ci-delete') as HTMLButtonElement);
+    if (j && j.ok) { ciClose(); await loadCinema('Deleted.'); }
+  });
+  $('ci-import').addEventListener('click', async () => {
+    const btn = $('ci-import') as HTMLButtonElement; $('ci-msg').textContent = 'Copying…';
+    const j = await ciPost({ action: 'cinema-import' }, btn, 'ci-msg');
+    if (j && j.ok) await loadCinema(`Copied ${plural(j.copied, 'entry', 'entries')} from the sheet. The Cinema page now reads them from here.`);
+  });
+  $('ci-reimport').addEventListener('click', async () => {
+    if (!confirm('Replace everything here with the NuCinema sheet? Edits made here since the first copy are lost.')) return;
+    const j = await ciPost({ action: 'cinema-import', replace: true }, $('ci-reimport') as HTMLButtonElement, 'ci-msg');
+    if (j && j.ok) { ($('ci-again') as HTMLDetailsElement).open = false; await loadCinema(`Replaced with ${plural(j.copied, 'entry', 'entries')} from the sheet.`); }
+  });
+  $('ci-check').addEventListener('click', async () => {
+    $('ci-msg').textContent = 'Checking YouTube…';
+    const j = await ciPost({ action: 'cinema-check' }, $('ci-check') as HTMLButtonElement, 'ci-msg');
+    if (j && j.ok) await loadCinema(j.added ? `${plural(j.added, 'new upload', 'new uploads')} added as "Needs sorting".` : 'No new uploads.');
+  });
+  $('ci-eps-open').addEventListener('click', () => {
+    if (!ciShows().length) { $('ci-msg').textContent = 'Add the show first (Add an entry, kind Show), then import its episodes.'; return; }
+    fillShows(fld<HTMLSelectElement>('ci-eps-show')); fld('ci-eps-list').value = ''; $('ci-eps-error').textContent = ''; $('ci-eps').hidden = false; $('ci-form').hidden = true; $('ci-add').hidden = false; fld('ci-eps-list').focus();
+  });
+  $('ci-eps-cancel').addEventListener('click', () => { $('ci-eps').hidden = true; });
+  $('ci-eps').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const show = fld<HTMLSelectElement>('ci-eps-show').value;
+    const j = await ciPost({ action: 'cinema-episodes', show, playlist: fld('ci-eps-list').value }, $('ci-eps-go') as HTMLButtonElement, 'ci-eps-error');
+    if (j && j.ok) { $('ci-eps').hidden = true; await loadCinema(`${plural(j.added, 'episode', 'episodes')} added to ${show}${j.found > j.added ? ` (${j.found - j.added} were already here)` : ''}.`); }
   });
 
   // ---- website analytics ----------------------------------------------------------------------------------------------------------
@@ -1225,7 +1421,6 @@ import Site from '../layouts/Site.astro';
 </script>
 
 <style is:global>
-  .admin [hidden] { display: none !important; }
   .admin { max-width: 760px; margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-6); color: #e6e0f2; font-size: 16px; line-height: 1.55; }
   .admin h1 { font-family: var(--font-display); font-size: clamp(30px, 7vw, 40px); line-height: 1.15; margin: 0 0 var(--space-3); color: #fff; }
   .admin h2 { font-family: var(--font-display); font-size: 22px; margin: var(--space-4) 0 var(--space-2); color: var(--gold-300); }
@@ -1318,6 +1513,9 @@ import Site from '../layouts/Site.astro';
   .admin .sbtabs .btn[aria-pressed='true'] { background: #c8175f; border-color: #c8175f; }
   .admin .evform { display: grid; gap: var(--space-2); margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid #2e2640; }
   .admin .evform h3 { margin-top: 0; }
+  .admin .ci-tools { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); margin: var(--space-3) 0 var(--space-2); }
+  .admin .ci-tools > div { display: grid; gap: var(--space-1); min-width: 0; }
+  .admin [hidden] { display: none !important; }
   .admin .hint { font-weight: 400; color: #b9b0cf; font-size: 14px; }
   .admin input[type='text'], .admin input[type='url'], .admin input[type='date'], .admin textarea, .admin select { min-height: 48px; padding: 8px var(--space-3); font: inherit; font-size: 16px; color: #fff; background: #211b30; border: 1px solid #5a4c78; border-radius: var(--radius-sm); width: 100%; box-sizing: border-box; }
   .admin textarea { min-height: 96px; resize: vertical; }

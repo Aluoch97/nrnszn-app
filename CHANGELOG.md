@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.115 · Dec 20, 2026
+- Behind the scenes, the Cinema page's list of films and shows can now live in the site itself. In /admin there is a new Cinema folder: copy the catalog from the NuCinema sheet once, then add, edit, hide, reorder or delete films, shows and episodes there, and import a show's episodes from its YouTube playlist. Every morning the site checks our YouTube channel and adds new uploads as "Needs sorting". Until the catalog is copied, nothing changes for visitors.
+
 ## 3.114 · Dec 20, 2026
 - Behind the scenes, the "New on nrnszn.com" part of our monthly newsletter draft now shows our newest YouTube video and only big app updates (when an app goes to 2.0 or 3.0), not every small change. Links typed in a newsletter can be tapped.
 - The welcome e-mail and the newsletter now end with two Artist Bible tips instead of three, and a YouTube video in the newsletter shows its thumbnail, which opens the video.

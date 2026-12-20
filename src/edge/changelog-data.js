@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.115 · Dec 20, 2026",
+  "intro": [],
+  "items": [
+   "Behind the scenes, the Cinema page's list of films and shows can now live in the site itself. In /admin there is a new Cinema folder: copy the catalog from the NuCinema sheet once, then add, edit, hide, reorder or delete films, shows and episodes there, and import a show's episodes from its YouTube playlist. Every morning the site checks our YouTube channel and adds new uploads as \"Needs sorting\". Until the catalog is copied, nothing changes for visitors."
+  ]
+ },
+ {
   "title": "3.114 · Dec 20, 2026",
   "intro": [],
   "items": [
