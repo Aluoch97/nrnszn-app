@@ -198,6 +198,8 @@ test('pick-a-time and estimate forms: required labels, everything missing in one
   await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
   await page.route('**/api/service-lead', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true}' }));
   // The estimate goes to the site first (Dec 20, 2026); here the site cannot send it.
+  // The booking panel asks the site first (Dec 20, 2026); here the site is not there, so the page falls back to the old script.
+  await page.route('**/api/service-booking**', (r) => r.fulfill({ status: 404, contentType: 'text/plain', body: 'not here' }));
   await page.route('**/api/service-estimate', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: false, error: 'We could not send the estimate.' }) }));
   let mode: 'fail' | 'ok' = 'fail';
   await page.route('**/script.google.com/**', (r) => {
