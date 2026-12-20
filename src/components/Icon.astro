@@ -1,5 +1,5 @@
 ---
-import { siInstagram, siTiktok, siYoutube, siFacebook, siBandcamp, siImdb, siThreads } from 'simple-icons';
+import { siInstagram, siTiktok, siYoutube, siFacebook, siBandcamp, siImdb, siThreads, siSpotify, siApplemusic, siSoundcloud } from 'simple-icons';
 
 interface Props { name: string; size?: number; }
 const { name, size = 22 } = Astro.props;
@@ -10,6 +10,9 @@ const brands: Record<string, string> = {
   tiktok: siTiktok.path,
   youtube: siYoutube.path,
   facebook: siFacebook.path,
+  spotify: siSpotify.path,
+  applemusic: siApplemusic.path,
+  soundcloud: siSoundcloud.path,
   bandcamp: siBandcamp.path,
   imdb: siImdb.path,
 };
