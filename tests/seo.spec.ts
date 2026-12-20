@@ -31,3 +31,12 @@ test('every page in the sitemap names itself as its canonical address (Search Co
     expect(/<link rel="canonical" href="([^"]+)"/.exec(html)?.[1], loc).toBe(loc);
   }
 });
+
+test('shared links show the new bio line on every page (Dec 20, 2026)', async ({ page }) => {
+  const line = 'Creative studio and media-tech company for artists and brands. Video, photo, web & apps.';
+  for (const path of ['/', '/services/', '/about/']) {
+    await page.goto(path);
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', line);
+    await expect(page.locator('meta[name="twitter:description"]')).toHaveAttribute('content', line);
+  }
+});

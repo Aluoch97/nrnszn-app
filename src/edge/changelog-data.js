@@ -1,6 +1,28 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.122 · Dec 20, 2026",
+  "intro": [],
+  "items": [
+   "Added Spotify, Apple Music and SoundCloud icons at the bottom of every page, next to Bandcamp, so you can stream NuRenaissance music from the site."
+  ]
+ },
+ {
+  "title": "3.121 · Dec 20, 2026",
+  "intro": [],
+  "items": [
+   "When someone shares a link to nrnszn.com (iMessage, Instagram, Facebook and others), the preview now reads \"Creative studio and media-tech company for artists and brands. Video, photo, web & apps.\" instead of the old \"independent media company\" line."
+  ]
+ },
+ {
+  "title": "3.120 · Dec 20, 2026",
+  "intro": [],
+  "items": [
+   "The Facebook icon at the bottom of every page now opens our NuRenaissance Page (facebook.com/nrnszn.media). The old link opened a Facebook sign-in page.",
+   "Added a Threads icon (@nrnszn) next to Instagram at the bottom of every page."
+  ]
+ },
+ {
   "title": "3.119 · Dec 20, 2026",
   "intro": [],
   "items": [

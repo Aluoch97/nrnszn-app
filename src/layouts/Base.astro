@@ -14,7 +14,8 @@ interface Props {
 }
 const { title, description, image = '/img/share.jpg', canonicalPath, noindex = false } = Astro.props;
 // Shared links (iMessage, Instagram, etc.) show the wide NuRenaissance card (1200x630) with the same line on every page.
-const shareText = 'NuRenaissance is an independent media company empowering creatives & celebrating bold individuality.';
+// Nick's bio line (Dec 20, 2026), the same words as his Instagram bio, without the emojis and the sign-off.
+const shareText = 'Creative studio and media-tech company for artists and brands. Video, photo, web & apps.';
 const canonical = new URL(canonicalPath ?? Astro.url.pathname, Astro.site);
 const ogImage = new URL(image, Astro.site);
 ---

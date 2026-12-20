@@ -7,6 +7,9 @@ To release: add a new `## x.y · date` block at the top of this file in the same
 ## 3.122 · Dec 20, 2026
 - Added Spotify, Apple Music and SoundCloud icons at the bottom of every page, next to Bandcamp, so you can stream NuRenaissance music from the site.
 
+## 3.121 · Dec 20, 2026
+- When someone shares a link to nrnszn.com (iMessage, Instagram, Facebook and others), the preview now reads "Creative studio and media-tech company for artists and brands. Video, photo, web & apps." instead of the old "independent media company" line.
+
 ## 3.120 · Dec 20, 2026
 - The Facebook icon at the bottom of every page now opens our NuRenaissance Page (facebook.com/nrnszn.media). The old link opened a Facebook sign-in page.
 - Added a Threads icon (@nrnszn) next to Instagram at the bottom of every page.
