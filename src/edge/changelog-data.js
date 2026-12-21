@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.124 · Dec 21, 2026",
+  "intro": [],
+  "items": [
+   "The terms of use now explain two things they were missing: booking a call (a free chat, no commitment, and how call summaries are used) and the mailing list and phone notifications (your choice, confirm by e-mail, leave any time, and that ticking NuDirectory or Nicólas Soul passes your address to that list)."
+  ]
+ },
+ {
   "title": "3.123 · Dec 21, 2026",
   "intro": [],
   "items": [
