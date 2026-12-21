@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.123 · Dec 21, 2026",
+  "intro": [],
+  "items": [
+   "Behind the scenes, the team guide \"Set up a client website\" now follows the new way: every client's site is a folder in one team repository, it runs in the client's own Cloudflare account, the deploy makes the site's database, storage and daily backups by itself, the first editor password is chosen in the editor with our setup phrase, and clients can change their own password and turn on a contact form."
+  ]
+ },
+ {
   "title": "3.122 · Dec 20, 2026",
   "intro": [],
   "items": [
