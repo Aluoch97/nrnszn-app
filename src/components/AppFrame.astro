@@ -7,12 +7,14 @@ import Base from '../layouts/Base.astro';
 import Icon from './Icon.astro';
 
 // passQuery: hand this page's ?query on to the app (e.g. /play?certified opens its Certified screen).
-interface Props { title: string; description: string; name: string; src: string; passQuery?: boolean; }
-const { title, description, name, src, passQuery = false } = Astro.props;
+// noindex: keep the frame page out of search results when the app's own address is the one to index (NuDirectory).
+interface Props { title: string; description: string; name: string; src: string; passQuery?: boolean; noindex?: boolean; }
+const { title, description, name, src, passQuery = false, noindex = false } = Astro.props;
 ---
 <Base
   title={title}
   description={description}
+  noindex={noindex}
 >
   <div class="dir">
     <header class="dir-bar">
