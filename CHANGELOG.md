@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.126 · Dec 23, 2026
+- Safer sign-in. The /admin password now counts wrong tries in the site's database, so the 15-minute lock holds everywhere instead of resetting whenever Cloudflare restarts, and many wrong tries from different places in one hour pause the password sign-in for an hour (signing in with your account still works). Email sign-in links are now limited to 6 an hour from one connection, so nobody can use up the day's sign-in emails for everyone else. Only short-lived scrambled codes are kept, never the IP address.
+
 ## 3.125 · Dec 23, 2026
 - The privacy policy now describes the backups as they really run: a nightly copy of the form sheets (newest 30 kept), a weekly copy of the app databases (newest 12 kept), and uploaded photos and videos, which stay in the backup after they are removed from an app until we delete them. It also says that Cloudflare, our host, handles the technical data every visit sends, and that we keep only short-lived scrambled codes, never the IP address.
 - Phone notifications: the scrambled code made from a phone's connection, used only to stop floods of sign-ups, is now wiped once it is an hour old instead of staying with the phone's row. The privacy policy says so.

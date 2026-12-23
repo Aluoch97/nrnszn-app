@@ -27,6 +27,7 @@ export const COOKIE = 'nrn_session';
 export const DAYS = 180;
 export const LINK_MINUTES = 30;
 export const LINKS_PER_DAY = 40;
+export const LINKS_PER_IP_HOUR = 6;   // security pass, Dec 23, 2026: one address can no longer use up the whole day's LINKS_PER_DAY for everyone
 export const TICKET_MS = 2 * 60 * 1000;
 
 // Sites that may read who is signed in (CORS) and that a sign-in may return to. Exact https origins only.
@@ -240,12 +241,22 @@ export function signInEmail(link, origin = 'https://www.nrnszn.com') {
 /** E-mail sign-in links work through Cloudflare Email Sending when set up, else through Resend. */
 export const emailSignInReady = (env) => cloudflareMailReady(env) || !!env.RESEND_API_KEY;
 
-export async function sendLink(db, env, { email, returnTo, origin }, now = Date.now()) {
+export async function sendLink(db, env, { email, returnTo, origin, ip }, now = Date.now()) {
   if (!emailSignInReady(env)) return { ok: false, status: 503, message: 'Email sign-in is not set up yet. Use Google for now.' };
   const to = cleanEmail(email);
   if (!to) return { ok: false, status: 400, message: 'That does not look like an email address.' };
   const mine = await db.prepare('SELECT COUNT(*) AS n FROM login_links WHERE email = ? AND created_at > ?').bind(to, now - 10 * 60_000).first();
   if (Number(mine && mine.n) >= 3) return { ok: false, status: 429, message: 'We sent a few links already. Check your inbox (and spam), or try again in a few minutes.' };
+  if (ip !== undefined) {   // a scrambled code of the sender's address, kept a day, only to count sign-in emails per address
+    const k = (await sha256(`link-ip|${ip || 'unknown'}`)).slice(0, 24);
+    await db.prepare('CREATE TABLE IF NOT EXISTS link_tries (k TEXT NOT NULL, at INTEGER NOT NULL)').run();
+    const fromHere = await db.prepare('SELECT COUNT(*) AS n FROM link_tries WHERE k = ? AND at > ?').bind(k, now - 3600_000).first();
+    if (Number(fromHere && fromHere.n) >= LINKS_PER_IP_HOUR) return { ok: false, status: 429, message: 'Too many sign-in emails from here. Try again in an hour, or use Google.' };
+    await db.batch([
+      db.prepare('INSERT INTO link_tries (k, at) VALUES (?, ?)').bind(k, now),
+      db.prepare('DELETE FROM link_tries WHERE at < ?').bind(now - 86400_000),
+    ]);
+  }
   const all = await db.prepare('SELECT COUNT(*) AS n FROM login_links WHERE created_at > ?').bind(now - 86400_000).first();
   if (Number(all && all.n) >= LINKS_PER_DAY) return { ok: false, status: 429, message: 'Email sign-in is busy today. Please use Google, or try again tomorrow.' };
   const token = randomToken(), hash = await sha256(token);
@@ -646,7 +657,7 @@ export async function accountRequest({ request, env, params }) {
       return reply({ ok: true, user: publicAccount(u), next: safeReturn(body.return) }, 200, { 'set-cookie': await sessionCookie(env, u.id, host) });
     }
     if (what === 'email') {
-      const out = await sendLink(db, env, { email: body.email, returnTo: body.return, origin: url.origin });
+      const out = await sendLink(db, env, { email: body.email, returnTo: body.return, origin: url.origin, ip: request.headers.get('cf-connecting-ip') || '' });
       return reply(out, out.ok ? 200 : out.status);
     }
     if (what === 'logout') return reply({ ok: true }, 200, { 'set-cookie': [clearCookie(host), ...(cookieDomain(host) ? [`${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`] : [])] });

@@ -69,16 +69,51 @@ export async function verifyToken(env, token, now = Date.now()) {
   try { const p = JSON.parse(new TextDecoder().decode(fromB64u(payload))); return p && p.v === 1 && Number(p.exp) > now; } catch { return false; }
 }
 
-// Wrong-password counter per address (kept in memory: it resets when Cloudflare restarts the worker, so it slows guessing down rather than stopping it).
+// Wrong-password counter per address. With the site database (binding DB) it is kept there, so it holds across every Cloudflare data centre
+// and restart (security pass, Dec 23, 2026: the old in-memory count reset whenever Cloudflare started a new copy of the worker, so it only
+// slowed guessing down). On top of the per-address limit, GLOBAL_MAX wrong passwords an hour from everyone together pause the password
+// sign-in for an hour, so guessing from many addresses at once gets nowhere; Nick can still get in with his account (account-login below).
+// Only a scrambled code of the address is kept, and rows are deleted after a day. Without the database it falls back to the memory count.
+export const GLOBAL_MAX = 30, GLOBAL_MS = 60 * 60 * 1000;
 const tries = new Map();
 export const forgetTries = () => tries.clear();
 const who = (request) => request.headers.get('cf-connecting-ip') || 'unknown';
-function locked(ip, now) { const t = tries.get(ip); return !!t && t.until > now; }
-function wrong(ip, now) {
+const TRIES_DDL = 'CREATE TABLE IF NOT EXISTS admin_tries (k TEXT NOT NULL, at INTEGER NOT NULL)';
+const ipCode = async (ip) => 'ip:' + [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(`admin-try|${ip}`)))].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
+function memLocked(ip, now) { const t = tries.get(ip); return !!t && t.until > now; }
+function memWrong(ip, now) {
   const t = tries.get(ip) || { n: 0, until: 0 };
   if (t.until && t.until <= now) { t.n = 0; t.until = 0; }
   t.n += 1; if (t.n >= MAX_TRIES) t.until = now + LOCK_MS;
   tries.set(ip, t); if (tries.size > 5000) tries.clear();
+}
+/** 'ip' (this address is locked), 'all' (too many wrong passwords from everyone this hour) or '' (go ahead). */
+async function locked(env, ip, now) {
+  if (!hasDb(env)) return memLocked(ip, now) ? 'ip' : '';
+  try {
+    await env.DB.prepare(TRIES_DDL).run();
+    const k = await ipCode(ip);
+    const mine = await env.DB.prepare('SELECT COUNT(*) AS n FROM admin_tries WHERE k = ? AND at > ?').bind(k, now - LOCK_MS).first();
+    if (Number(mine && mine.n) >= MAX_TRIES) return 'ip';
+    const all = await env.DB.prepare('SELECT COUNT(*) AS n FROM admin_tries WHERE at > ?').bind(now - GLOBAL_MS).first();
+    return Number(all && all.n) >= GLOBAL_MAX ? 'all' : '';
+  } catch (e) { console.error('admin tries', e); return memLocked(ip, now) ? 'ip' : ''; }
+}
+async function wrong(env, ip, now) {
+  memWrong(ip, now);
+  if (!hasDb(env)) return;
+  try {
+    await env.DB.prepare(TRIES_DDL).run();
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO admin_tries (k, at) VALUES (?, ?)').bind(await ipCode(ip), now),
+      env.DB.prepare('DELETE FROM admin_tries WHERE at < ?').bind(now - 86400000),
+    ]);
+  } catch (e) { console.error('admin tries', e); }
+}
+async function rightPassword(env, ip) {
+  tries.delete(ip);
+  if (!hasDb(env)) return;
+  try { await env.DB.prepare('DELETE FROM admin_tries WHERE k = ?').bind(await ipCode(ip)).run(); } catch (e) { console.error('admin tries', e); }
 }
 
 /** Which secrets and bindings exist. Yes/no only. */
@@ -201,9 +236,11 @@ export async function adminPost({ request, env, waitUntil }) {
   let body; try { body = await request.json(); } catch { return reply({ ok: false, message: 'Bad request.' }, 400); }
   const now = Date.now(), ip = who(request);
   if (body && body.action === 'login') {
-    if (locked(ip, now)) return reply({ ok: false, message: 'Too many wrong tries. Please wait 15 minutes.' }, 429);
-    if (typeof body.password !== 'string' || !sameToken(body.password, env.ADMIN_PASSWORD)) { wrong(ip, now); return reply({ ok: false, message: 'That password is not right.' }, 401); }
-    tries.delete(ip);
+    const lock = await locked(env, ip, now);
+    if (lock === 'ip') return reply({ ok: false, message: 'Too many wrong tries. Please wait 15 minutes.' }, 429);
+    if (lock === 'all') return reply({ ok: false, message: 'Password sign-in is paused for an hour after many wrong tries. Use "Sign in with my account" instead.' }, 429);
+    if (typeof body.password !== 'string' || !sameToken(body.password, env.ADMIN_PASSWORD)) { await wrong(env, ip, now); return reply({ ok: false, message: 'That password is not right.' }, 401); }
+    await rightPassword(env, ip);
     return reply({ ok: true, token: await makeToken(env, now), days: SESSION_MS / 86400000 });
   }
   if (body && body.action === 'account-login') {

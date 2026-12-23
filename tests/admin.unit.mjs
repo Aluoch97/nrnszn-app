@@ -1,7 +1,7 @@
 // The owner sign-in behind /admin (src/edge/admin.js): password, signed session, lockout, owner-only facts. No network.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { adminGet, adminPost, adminReady, makeToken, verifyToken, setupChecklist, forgetTries, SESSION_MS, MAX_TRIES } from '../src/edge/admin.js';
+import { adminGet, adminPost, adminReady, makeToken, verifyToken, setupChecklist, forgetTries, SESSION_MS, MAX_TRIES, GLOBAL_MAX } from '../src/edge/admin.js';
 
 const PASSWORD = 'correct horse battery staple';
 const env = (over = {}) => ({ ADMIN_PASSWORD: PASSWORD, ...over });
@@ -41,6 +41,20 @@ test('five wrong tries lock that address for 15 minutes, even for the right pass
   assert.equal((await login(PASSWORD, { ip: '7.7.7.7' })).status, 200, 'a right password before the limit works and resets the count');
   for (let i = 0; i < MAX_TRIES - 1; i++) await login('nope', { ip: '7.7.7.7' });
   assert.equal((await login(PASSWORD, { ip: '7.7.7.7' })).status, 200, 'the count really was reset');
+});
+
+test('with the site database the wrong-password count is kept there: it survives a restart, and many addresses together pause password sign-in', async () => {
+  const e = env({ DB: fakeD1() });
+  for (let i = 0; i < MAX_TRIES; i++) assert.equal((await login('nope', { ip: '9.9.9.9', e })).status, 401);
+  forgetTries();   // a new copy of the worker: the memory count is gone, the database one is not
+  assert.equal((await login(PASSWORD, { ip: '9.9.9.9', e })).status, 429, 'still locked after a restart');
+  assert.equal((await login(PASSWORD, { ip: '8.8.8.8', e })).status, 200, 'another address is fine');
+  const rows = JSON.stringify((await e.DB.prepare('SELECT * FROM admin_tries').all()).results);
+  assert.ok(!rows.includes('9.9.9.9'), 'only a scrambled code of the address is kept');
+  const e2 = env({ DB: fakeD1() });
+  for (let i = 0; i < GLOBAL_MAX; i++) await login('nope', { ip: `20.0.${Math.floor(i / 4)}.${i % 4}`, e: e2 });
+  const paused = await login(PASSWORD, { ip: '30.3.3.3', e: e2 });
+  assert.equal(paused.status, 429); assert.match((await paused.json()).message, /account/);
 });
 
 test('a session token cannot be forged, edited, reused after the password changes, or used after it expires', async () => {

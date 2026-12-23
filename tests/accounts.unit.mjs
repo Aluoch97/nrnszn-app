@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { fakeD1 } from './_d1.mjs';
 import {
   accountRequest, sessionCookie, sessionUserId, cookieDomain, safeReturn, saveProject, addPayment, allProjects, projectsFor, accountsDb,
-  LINKS_PER_DAY, COOKIE, makeTicket,
+  LINKS_PER_DAY, LINKS_PER_IP_HOUR, COOKIE, makeTicket,
 } from '../src/edge/accounts.js';
 import { adminGet, adminPost, makeToken, setupChecklist } from '../src/edge/admin.js';
 import { SAVED_MAX } from '../src/edge/accounts.js';
@@ -33,8 +33,8 @@ function setup(over = {}) {
     __fetch: async (url, init) => { mails.push(JSON.parse(init.body)); return new Response('{}', { status: 200 }); },
     ...over,
   };
-  const call = (path, { method = 'GET', body, cookie, origin, host = 'www.nrnszn.com' } = {}) => {
-    const headers = {}; if (cookie) headers.cookie = cookie; if (origin) headers.origin = origin; if (body !== undefined) headers['content-type'] = 'application/json';
+  const call = (path, { method = 'GET', body, cookie, origin, host = 'www.nrnszn.com', ip } = {}) => {
+    const headers = {}; if (ip) headers['cf-connecting-ip'] = ip; if (cookie) headers.cookie = cookie; if (origin) headers.origin = origin; if (body !== undefined) headers['content-type'] = 'application/json';
     return accountRequest({ request: new Request(`https://${host}/api/account/${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env, params: { path: path.split('?')[0].split('/') } });
   };
   return { env, call, mails };
@@ -118,6 +118,17 @@ test('email link limits: 3 per address per 10 minutes, and a daily total so the 
   assert.equal(r.status, 429); assert.match((await r.json()).message, /Google/);
   assert.equal(mails.length, 3);
   assert.equal((await call('email', { method: 'POST', body: { email: 'not an email' } })).status, 400);
+});
+
+test('email link limits: one address can send only a few an hour, so it cannot use up the day for everyone', async () => {
+  const { call, mails, env } = setup();
+  for (let i = 0; i < LINKS_PER_IP_HOUR; i++) assert.equal((await call('email', { method: 'POST', body: { email: `p${i}@fan.co` }, ip: '5.5.5.5' })).status, 200);
+  const r = await call('email', { method: 'POST', body: { email: 'one-more@fan.co' }, ip: '5.5.5.5' });
+  assert.equal(r.status, 429); assert.match((await r.json()).message, /from here/);
+  assert.equal((await call('email', { method: 'POST', body: { email: 'other@fan.co' }, ip: '6.6.6.6' })).status, 200, 'another address still works');
+  assert.equal(mails.length, LINKS_PER_IP_HOUR + 1);
+  const kept = JSON.stringify((await env.ACCOUNTS_DB.prepare('SELECT * FROM link_tries').all()).results);
+  assert.ok(!kept.includes('5.5.5.5'), 'only a scrambled code of the address is kept');
 });
 
 test('where a sign-in may return: this site and the NuRenaissance sites only', () => {
