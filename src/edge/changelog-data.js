@@ -1,6 +1,14 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.125 · Dec 23, 2026",
+  "intro": [],
+  "items": [
+   "The privacy policy now describes the backups as they really run: a nightly copy of the form sheets (newest 30 kept), a weekly copy of the app databases (newest 12 kept), and uploaded photos and videos, which stay in the backup after they are removed from an app until we delete them. It also says that Cloudflare, our host, handles the technical data every visit sends, and that we keep only short-lived scrambled codes, never the IP address.",
+   "Phone notifications: the scrambled code made from a phone's connection, used only to stop floods of sign-ups, is now wiped once it is an hour old instead of staying with the phone's row. The privacy policy says so."
+  ]
+ },
+ {
   "title": "3.124 · Dec 21, 2026",
   "intro": [],
   "items": [

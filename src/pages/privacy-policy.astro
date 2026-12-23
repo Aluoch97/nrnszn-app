@@ -9,7 +9,7 @@ import Site from '../layouts/Site.astro';
     <h1>Privacy Policy</h1>
     <p class="meta">
       Effective Date: August 19, 2026<br />
-      Last Updated: December 20, 2026<br />
+      Last Updated: December 23, 2026<br />
       Operator: NuRenaissance Media ("we," "us," "our")<br />
       Website: <a href="https://www.nrnszn.com/">https://www.nrnszn.com/</a>
     </p>
@@ -27,9 +27,12 @@ import Site from '../layouts/Site.astro';
       If you book a call with us, we keep your name, email address, the time you chose and what you want to talk about. We
       add the call to our Google Calendar, which makes the Google Meet link and sends you the invite, and we email you a
       confirmation. After a call we may use Fathom, a meeting-notes service, to produce a summary of it; we use that summary
-      only to write your recap and quote, which we check before we send it to you. Each week, a copy of the data from our
-      apps and the files uploaded to them is saved to private storage on Cloudflare that only we can open; older copies are
-      replaced by newer ones.
+      only to write your recap and quote, which we check before we send it to you. Backups: every night, a copy of the
+      Google Sheets behind our forms (surveys and their subscriber lists, payment notes, services and films) is saved to
+      private storage on Cloudflare that only we can open, and the newest 30 nightly copies are kept. Each week, a copy of
+      the databases behind this Site and our apps is saved there too, and the newest 12 weekly copies are kept. Photos and
+      videos uploaded to our apps are copied there once and stay in that backup even after they are removed from the app,
+      until we delete them.
     </p>
 
     <h2>2. Information We Collect</h2>
@@ -40,9 +43,11 @@ import Site from '../layouts/Site.astro';
         phone number, and message content).
       </li>
       <li>
-        <strong>Automatically Collected Information:</strong> When you visit the Site, technical information
-        such as your IP address, browser type, device type, pages visited, and referring website is collected
-        automatically to support basic website functionality and security.
+        <strong>Automatically Collected Information:</strong> When you visit the Site, your device sends
+        technical information such as your IP address, browser type, device type, pages visited, and referring website
+        with every request. Cloudflare, our host, handles it to deliver the Site and keep it secure. We do not store your
+        IP address ourselves; to stop abuse of forms, sign-ups and sign-ins we keep scrambled codes made from it for a
+        short time.
       </li>
       <li>
         <strong>Visit Counts (Analytics):</strong> To see how many people use the Site and which pages they open,
@@ -58,7 +63,8 @@ import Site from '../layouts/Site.astro';
         <strong>Phone Notifications (optional):</strong> If you sign in and turn them on from your account page,
         your phone gives us a private notification address (made by Google, Apple or Mozilla, not your name or
         email) and two keys used to encrypt messages to your phone. We keep only those, plus the time, so we can send
-        you news and announcements (a few a month at most). Turn them off in the same place or in your phone's
+        you news and announcements (a few a month at most). For the first hour we also keep a scrambled code made from your internet address, to stop floods of
+        sign-ups; once it is an hour old it is wiped, the next time the notification list is used. Turn them off in the same place or in your phone's
         settings and we delete them; an address that stops working is deleted automatically. Messages travel
         through your phone's own push service, which only sees encrypted bytes.
       </li>

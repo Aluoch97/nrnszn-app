@@ -61,6 +61,11 @@ const DDL = ['CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p
   'CREATE INDEX IF NOT EXISTS ix_push_subs_ip ON push_subs (ip_hash, at)',
   'CREATE TABLE IF NOT EXISTS push_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, title TEXT, body TEXT, url TEXT, sent INTEGER, failed INTEGER, removed INTEGER)'];
 export const ensurePush = db => db.batch(DDL.map(s => db.prepare(s)));
+// The scrambled connection code is only needed for an hour (the 10 sign-ups per hour limit). After that it is wiped, so a stored
+// phone keeps only its notification address, its two keys and the time (Dec 23, 2026: the privacy policy says so). Runs on every
+// sign-up, sign-out, status read and send.
+export const PUSH_CODE_MS = 3600e3;
+export const forgetOldCodes = (db, now = Date.now()) => db.prepare('UPDATE push_subs SET ip_hash = NULL WHERE ip_hash IS NOT NULL AND at < ?').bind(now - PUSH_CODE_MS).run();
 const sha = async s => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)))).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
 const configured = env => !!(env && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
 const vapidOf = env => ({ subject: env.VAPID_SUBJECT || 'https://www.nrnszn.com', publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY });
@@ -75,6 +80,7 @@ export async function pushSubscribe(db, env, p, ip) {
   const ep = String(p.endpoint || '').trim(), k = String(p.p256dh || ''), a = String(p.auth || '');
   if (ep.length < 18 || ep.length > 600 || !/^https:\/\/\S+$/.test(ep) || !/^[A-Za-z0-9_-]{80,100}$/.test(k) || !/^[A-Za-z0-9_-]{20,30}$/.test(a)) throw new Error('That does not look like a phone notification address.');
   const h = await sha('push|' + (ip || 'unknown')), now = Date.now();
+  await forgetOldCodes(db, now);
   if (Number((await db.prepare('SELECT COUNT(*) AS n FROM push_subs WHERE ip_hash = ? AND at > ?').bind(h, now - 3600e3).first()).n) >= 10) throw new Error('Too many sign-ups from here. Try again later.');
   if (Number((await db.prepare('SELECT COUNT(*) AS n FROM push_subs').first()).n) >= MAX_SUBS && !(await db.prepare('SELECT 1 AS x FROM push_subs WHERE endpoint = ?').bind(ep).first())) throw new Error('Notifications are full right now.');
   await db.prepare('INSERT INTO push_subs (endpoint, p256dh, auth, at, ip_hash) VALUES (?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth').bind(ep, k, a, now, h).run();
@@ -82,6 +88,7 @@ export async function pushSubscribe(db, env, p, ip) {
 }
 export async function pushUnsubscribe(db, endpoint) {
   await ensurePush(db);
+  await forgetOldCodes(db);
   await db.prepare('DELETE FROM push_subs WHERE endpoint = ?').bind(String(endpoint || '').trim()).run();
   return { ok: true };
 }
@@ -89,13 +96,14 @@ async function sentToday(db, now) { return Number((await db.prepare('SELECT COUN
 /** Owner: how many phones, how many sent today, and the limit. */
 export async function pushStatus(db, env, now = Date.now()) {
   await ensurePush(db);
+  await forgetOldCodes(db, now);
   return { on: configured(env), subscribers: Number((await db.prepare('SELECT COUNT(*) AS n FROM push_subs').first()).n) || 0, sentToday: await sentToday(db, now), cap: PUSH_DAILY_CAP,
     last: (await db.prepare('SELECT at, title, body, sent FROM push_log ORDER BY id DESC LIMIT 5').all()).results };
 }
 /** Owner: send one notification to everyone. A same-site path only for where a tap goes. Throws a plain message for bad input or the daily limit. */
 export async function pushSend(db, env, p, { fetchFn = fetch, now = Date.now() } = {}) {
   if (!configured(env)) throw new Error('Notifications are not switched on yet (the two keys are missing).');
-  await ensurePush(db); p = p || {};
+  await ensurePush(db); await forgetOldCodes(db, now); p = p || {};
   const title = clean(p.title, 60), body = clean(p.body, 140); let url = String(p.url || '/').trim();
   if (!title) throw new Error('Write a title first.');
   if (!/^\/[A-Za-z0-9\-._~\/?=&%#]*$/.test(url) || url.startsWith('//')) url = '/';
