@@ -1,0 +1,13 @@
+---
+// NuDirectory lives on its own site (directory.nrnszn.com); the Apps page shows it here, full screen with a back bar.
+// Dec 23, 2026 (SEO audit, Nick: "Start the fix"): this page moved from /directory, which now 301s to directory.nrnszn.com
+// (public/_redirects), so search engines only know NuDirectory's own address. This frame page is noindex and not in the sitemap.
+import AppFrame from '../../components/AppFrame.astro';
+---
+<AppFrame
+  title="NuDirectory | NuRenaissance"
+  description="NuDirectory, the Nashville directory from NuRenaissance Media."
+  name="NuDirectory"
+  src="https://directory.nrnszn.com"
+  noindex
+/>

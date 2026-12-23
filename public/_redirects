@@ -2,6 +2,10 @@
 /privacy  /privacy-policy  301
 /whyshiki  https://www.instagram.com/whyshiki/  302
 /services-apply  /services  301
+# NuDirectory has ONE address for search engines: directory.nrnszn.com (Dec 23, 2026, SEO audit, Nick: "Start the fix").
+# The old in-site frame page moved to /apps/nudirectory (noindex); the Apps page opens it there as before.
+/directory  https://directory.nrnszn.com/  301
+/directory/  https://directory.nrnszn.com/  301
 # Certified content lives in the Certified Lounge app now (shown at /play)
 /certified  /play?certified  301
 /certified-era-one  /play?certified  301
@@ -54,3 +58,5 @@
 /issues  https://play.nrnszn.com/  301
 /whats-new  /admin#whatsnew  301
 /whats-new/  /admin#whatsnew  301
+# NuDirectory sub-addresses go to the same path on its own site (Dec 23, 2026)
+/directory/*  https://directory.nrnszn.com/:splat  301

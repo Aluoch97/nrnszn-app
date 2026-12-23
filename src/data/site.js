@@ -17,7 +17,7 @@ export const nav = [
   { label: 'Services', href: '/services', icon: 'services', also: ['/website-guide'] },
   { label: 'Media', href: '/media', icon: 'media', also: ['/gallery', '/cinema'] },
   { label: 'Events', href: '/events', icon: 'events' },
-  { label: 'Apps', href: '/apps', icon: 'apps', also: ['/directory', '/play'] },
+  { label: 'Apps', href: '/apps', icon: 'apps', also: ['/apps/nudirectory', '/play'] },
 ];
 
 export const tabs = ['/', '/media', '/events', '/apps', '/services'];
@@ -30,7 +30,7 @@ export const tabs = ['/', '/media', '/events', '/apps', '/services'];
 export const apps = [
   { name: 'Certified', accent: '#ff6aa6', href: '/play', inApp: true, img: '/img/apps/certified-icon.webp',
     text: 'Renaissance Certified in one app: play along at the show, the show guide, and the eras, recaps and videos.' },
-  { name: 'NuDirectory', accent: '#e8bb52', href: '/directory', inApp: true, img: '/img/apps/nudirectory-icon.webp',
+  { name: 'NuDirectory', accent: '#e8bb52', href: '/apps/nudirectory', inApp: true, img: '/img/apps/nudirectory-icon.webp',
     text: 'The Nashville scene board: shows, studios, session players, promo contacts and more, all in one place.' },
   { name: 'luoh', accent: '#ff8a4c', href: 'https://luoh.nrnszn.com', img: '/img/apps/luoh-icon.webp',
     text: 'Multi-camera videos in a few taps: drop in every camera angle, luoh lines them up by sound, picks the shots and saves your video, right in your browser.' },

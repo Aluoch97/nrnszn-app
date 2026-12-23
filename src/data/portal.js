@@ -22,7 +22,7 @@ export const playlistUrl = (id) => `https://www.youtube.com/playlist?list=${id}`
 // App pages.
 export const hubLinks = [
   { label: 'Services', href: '/services', icon: 'services' },
-  { label: 'Directory', href: '/directory', icon: 'directory' },
+  { label: 'Directory', href: '/apps/nudirectory', icon: 'directory' },
   { label: 'Certified', href: '/play', icon: 'certified' },
 ];
 
