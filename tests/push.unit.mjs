@@ -81,6 +81,15 @@ test('subscribing: valid ones saved once per address; bad ones, no keys and no d
   for (let i = 0; i < 10; i++) assert.equal((await sub(e, 'f' + i, '198.51.100.9')).ok, true);
   assert.match((await sub(e, 'f10', '198.51.100.9')).message, /Too many/); assert.equal((await sub(e, 'f10', '198.51.100.10')).ok, true);
 });
+test('the scrambled connection code is wiped once it is an hour old (privacy policy: only the address, keys and time are kept)', async () => {
+  const e = await world(); await sub(e, 'old'); await sub(e, 'new');
+  const db = e.DB, codes = async () => (await db.prepare('SELECT endpoint, ip_hash FROM push_subs ORDER BY endpoint').all()).results.map((r) => r.ip_hash);
+  assert.ok((await codes()).every(Boolean));
+  await db.prepare("UPDATE push_subs SET at = ? WHERE endpoint LIKE '%old-%'").bind(Date.now() - P.PUSH_CODE_MS - 1000).run();
+  await P.pushStatus(db, e);
+  const [n, o] = await codes(); assert.ok(n); assert.equal(o, null);
+  assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM push_subs').first()).n, 2);
+});
 test('unsubscribing deletes the phone', async () => {
   const e = await world(); await sub(e, 'one');
   const r = await pushPost({ request: new Request('https://www.nrnszn.com/api/push', { method: 'POST', body: JSON.stringify({ action: 'unsubscribe', endpoint: 'https://push.test/one-abcdefghijkl' }) }), env: e });
