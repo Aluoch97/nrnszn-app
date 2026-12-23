@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.126 · Dec 23, 2026",
+  "intro": [],
+  "items": [
+   "Safer sign-in. The /admin password now counts wrong tries in the site's database, so the 15-minute lock holds everywhere instead of resetting whenever Cloudflare restarts, and many wrong tries from different places in one hour pause the password sign-in for an hour (signing in with your account still works). Email sign-in links are now limited to 6 an hour from one connection, so nobody can use up the day's sign-in emails for everyone else. Only short-lived scrambled codes are kept, never the IP address."
+  ]
+ },
+ {
   "title": "3.125 · Dec 23, 2026",
   "intro": [],
   "items": [
