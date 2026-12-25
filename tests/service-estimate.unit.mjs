@@ -62,3 +62,8 @@ test('a send that may have gone out (an error, not a refusal) is not passed on, 
   assert.equal((await r.json()).success, false);
   assert.equal(sent.length, 1);
 });
+
+test('the estimate names the $250 deposit only when the January music video was picked', () => {
+  assert.match(estimateEmail({ summary: 'Video production (January music video, Up to 5 min, $500)', total: 500 }).html, /takes a \$250 deposit instead/);
+  assert.doesNotMatch(estimateEmail({ summary: SUMMARY, total: 600 }).html, /\$250/);
+});

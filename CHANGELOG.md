@@ -7,6 +7,9 @@ To release: add a new `## x.y · date` block at the top of this file in the same
 ## 3.130 · Dec 25, 2026
 - Admin, Account: a new Kazi folder with an Open Kazi button that opens Kazi, the YouTube upload app, in a new tab. It only shows once you're signed in to /admin, and it only works on your Mac while Kazi is running there.
 
+## 3.129 · Dec 25, 2026
+- Services: the January music video offer. From Jan 1 to Jan 31, 2027 (Central time), a music video with a 2-hour shoot and an edit up to 5 minutes is $500 instead of $900. A purple card above the services says so, the Music video button shows "$500 in January", and the price drops by $400 with its own line in the breakdown. A $250 deposit books that music video (it is part of the $500); every other service keeps the $50 deposit. The Good to know answers, the terms (if you cancel before work starts, that $250 is kept, the same rule as the $50) and the estimate, booking and quote e-mails say so; the e-mails add the line only when the January music video was picked. Longer edits, extra hours and add-ons keep their usual prices. Before Jan 1 and after Jan 31 nothing changes.
+
 ## 3.128 · Dec 25, 2026
 - Admin, Submissions: the Mailing list, Survey subscribers and NuDirectory subscribers tabs each have Download CSV and Download PDF. The file follows the search box (and, on the Mailing list, the list you pick). People who left are left out unless you tick "Include people who left", and then every row says so. A line above the buttons says how many people the file will have.
 - The PDF is a printable table with page numbers. Both files are made on your phone or computer from the list already on the page: nothing new is sent anywhere and nobody gets an e-mail. They hold real e-mail addresses, so keep them private.
