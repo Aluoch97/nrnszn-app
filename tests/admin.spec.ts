@@ -234,7 +234,7 @@ test('the Kazi folder opens Kazi on the Mac in a new tab, and only shows once si
   await page.goto('/admin/');
   await expect(page.locator('#dash')).toBeHidden();   // signed out: the folder is not shown
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
-  await page.goto('/admin/#kazi');
+  await page.goto('/admin/?k=1#kazi');   // a new address, so the page loads again (a hash-only change would not)
   await expect(page.locator('details[data-folder="kazi"]')).toHaveAttribute('open', '');
   const a = page.locator('#open-kazi');
   await expect(a).toHaveText('Open Kazi');
