@@ -45,6 +45,14 @@ const SCRIPT_URL = SERVICES_API_URL;
         <div id="nrn-page-services" class="nrn-page">
           <a class="nrn-ask" href={askHref}>Ask a question</a>
 
+          <!-- Dec 25, 2026 (Nick: "Add the January offer"): music videos are $500 through Jan 31, 2027 (MUSIC_SALE below). Shown only
+               in that window (Central time), and on branch previews so Nick can check it early. -->
+          <div id="nrn-sale" class="nrn-sale" hidden>
+            <p class="nrn-sale-kicker">January only</p>
+            <h2 class="nrn-sale-title">Music videos are $500</h2>
+            <p>Through Jan 31, a music video with a 2-hour shoot and an edit up to 5 minutes is $500 instead of $900. Pick Video production, then Music video, to see it in your price.</p>
+          </div>
+
           <h2 class="nrn-step-label">01 · Choose services</h2>
           <div class="nrn-help-text">Tap a service to add it and see your price. You can pick more than one. Unsure which one fits? Pick the closest and leave the extras as they are: the 30-minute call in step 04 is where we work out the details, and your written quote comes after it.</div>
           <div id="nrn-grid">
@@ -368,6 +376,24 @@ const SCRIPT_URL = SERVICES_API_URL;
     return bundles * PHOTO_EXTRA_PHOTO_BUNDLE_PRICE + remainder * PHOTO_EXTRA_PHOTO_SINGLE;
   }
 
+  // January 2027 music video sale (Dec 25, 2026, Nick: "Add the January offer"; the New Year's email promises "All January,
+  // music videos are $500"). The standard music video is the 2-hour shoot ($500) + an edit up to 5 min ($400) = $900; in the
+  // window that package is $500, so the price drops by $400. Longer edits, extra hours and add-ons keep their usual prices.
+  // Dates are Central time. Branch previews (<branch>.nrnszn-app.pages.dev) always show it so it can be checked before Jan 1.
+  var MUSIC_SALE = { from: '2027-01-01', to: '2027-01-31', price: 500, until: 'Jan 31' };
+  function centralToday() {
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+    catch (e) { return new Date().toISOString().slice(0, 10); }
+  }
+  function musicSaleOn() {
+    var h = location.hostname;
+    if (/\.nrnszn-app\.pages\.dev$/.test(h) && h !== 'nrnszn-app.pages.dev') return true;
+    var d = centralToday();
+    return d >= MUSIC_SALE.from && d <= MUSIC_SALE.to;
+  }
+  function musicSaleOff() { var p = VIDEO_PLANS.music; return Math.max(0, p.base + p.edits[0].price - MUSIC_SALE.price); }
+  (function () { var b = document.getElementById('nrn-sale'); if (b && musicSaleOn()) b.hidden = false; })();
+
   var VIDEO_TYPES = [
     { value: 'music', label: '🎵 Music video' },
     { value: 'podcast', label: '🎙️ Podcast' },
@@ -564,6 +590,10 @@ const SCRIPT_URL = SERVICES_API_URL;
       var shootCost = videoShootCost(plan, cfg.hours, vBreakdown);
       var vTotal = shootCost + editTier.price;
       vBreakdown.push('✂️ Edit, ' + editTier.name + ': $' + editTier.price);
+      if (cfg.videoType === 'music' && musicSaleOn() && musicSaleOff() > 0) {
+        vTotal -= musicSaleOff();
+        vBreakdown.push('🎉 January music video price, through ' + MUSIC_SALE.until + ': −$' + musicSaleOff());
+      }
       if (cfg.extraLocations > 0) {
         var vLocFee = cfg.extraLocations * VIDEO_LOCATION_FEE;
         vTotal += vLocFee;
@@ -733,7 +763,8 @@ const SCRIPT_URL = SERVICES_API_URL;
         VIDEO_TYPES.map(function (v) {
           var isActive = cfg.videoType === v.value;
           return '<button type="button" class="nrn-tier' + (isActive ? ' active' : '') +
-            '" data-service="' + s.id + '" data-field="videoType" data-value="' + v.value + '" aria-pressed="' + isActive + '">' + v.label + '</button>';
+            '" data-service="' + s.id + '" data-field="videoType" data-value="' + v.value + '" aria-pressed="' + isActive + '">' + v.label +
+            (v.value === 'music' && musicSaleOn() ? '<span class="nrn-tier-sub">$' + MUSIC_SALE.price + ' in January</span>' : '') + '</button>';
         }).join('') + '</span></span>';
 
       if (cfg.videoType === 'interview') {
@@ -1568,6 +1599,11 @@ const SCRIPT_URL = SERVICES_API_URL;
   #nrn-grid { display: flex; flex-direction: column; gap: 14px; }
   .nrn-static { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .nrn-static li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; border: 1px solid currentColor; border-radius: 12px; padding: 12px 14px; font-size: 15px; }
+  .nrn-sale { margin: 0 0 18px; padding: 16px 18px; border-radius: 14px; background: #742aac; color: #fff; border: 2px solid #e8bb52; }
+  .nrn-sale[hidden] { display: none; }
+  .nrn-sale p { margin: 0; font-size: 15px; line-height: 1.5; color: #f3eafb; }
+  .nrn-sale .nrn-sale-kicker { font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #f5cf75; margin-bottom: 4px; }
+  .nrn-sale .nrn-sale-title { margin: 0 0 6px; font-size: 22px; line-height: 1.2; color: #fff; }
   .nrn-ask { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: -12px 0 12px; font-size: 14px; font-weight: 600; color: inherit; text-decoration: underline; }
   .nrn-load-error { color: #b42318; line-height: 1.5; padding: 10px 0; }
   .nrn-card {
