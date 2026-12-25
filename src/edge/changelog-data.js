@@ -1,6 +1,28 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.129 · Dec 25, 2026",
+  "intro": [],
+  "items": [
+   "Services: the January music video offer. From Jan 1 to Jan 31, 2027 (Central time), a music video with a 2-hour shoot and an edit up to 5 minutes is $500 instead of $900. A purple card above the services says so, the Music video button shows \"$500 in January\", and the price drops by $400 with its own line in the breakdown. A $250 deposit books that music video (it is part of the $500); every other service keeps the $50 deposit. The Good to know answers, the terms (if you cancel before work starts, that $250 is kept, the same rule as the $50) and the estimate, booking and quote e-mails say so; the e-mails add the line only when the January music video was picked. Longer edits, extra hours and add-ons keep their usual prices. Before Jan 1 and after Jan 31 nothing changes."
+  ]
+ },
+ {
+  "title": "3.128 · Dec 25, 2026",
+  "intro": [],
+  "items": [
+   "Admin, Submissions: the Mailing list, Survey subscribers and NuDirectory subscribers tabs each have Download CSV and Download PDF. The file follows the search box (and, on the Mailing list, the list you pick). People who left are left out unless you tick \"Include people who left\", and then every row says so. A line above the buttons says how many people the file will have.",
+   "The PDF is a printable table with page numbers. Both files are made on your phone or computer from the list already on the page: nothing new is sent anywhere and nobody gets an e-mail. They hold real e-mail addresses, so keep them private."
+  ]
+ },
+ {
+  "title": "3.127 · Dec 23, 2026",
+  "intro": [],
+  "items": [
+   "NuDirectory now has one address in Google: nrnszn.com/directory sends you straight to directory.nrnszn.com (a permanent redirect, so search engines move it over too). The Apps page still opens NuDirectory inside this site with the back bar, now at /apps/nudirectory, which is kept out of search results."
+  ]
+ },
+ {
   "title": "3.126 · Dec 23, 2026",
   "intro": [],
   "items": [

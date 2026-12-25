@@ -34,6 +34,7 @@ test('web design: custom + editor ($350 then $150) or Wix ($300 then $125), opti
 
 test('each kind of video has its own price; the $50 deposit is part of the total, never added on top', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone-390', 'one size');
+  await page.clock.setFixedTime(new Date('2026-12-20T18:00:00Z'));   // outside the January music video sale
   await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
   await page.route('**/script.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
   await page.goto('/services/');
@@ -253,3 +254,38 @@ test('pick-a-time and estimate forms: required labels, everything missing in one
   await page.click('#nrn-book-submit');
   await expect(page.locator('#nrn-deposit')).toContainText('$50 deposit');
 });
+
+// Dec 25, 2026 (Nick: "Add the January offer"): music videos are $500 from Jan 1 to Jan 31, 2027 (Central time), $900 otherwise.
+for (const [when, on] of [['2027-01-01T06:30:00Z', true], ['2027-01-31T23:00:00Z', true], ['2026-12-31T23:00:00Z', false], ['2027-02-01T06:30:00Z', false]] as const) {
+  test(`January music video sale at ${when}: ${on ? 'shown, $500' : 'hidden, $900'}`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'phone-390', 'one size');
+    await page.clock.setFixedTime(new Date(when));
+    await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
+    await page.route('**/script.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(FEED) }));
+    await page.goto('/services/');
+    const banner = page.locator('#nrn-sale');
+    if (on) await expect(banner).toBeVisible(); else await expect(banner).toBeHidden();
+    const card = page.locator('.nrn-card[data-id="video"]');
+    await card.click();
+    const music = card.locator('[data-field="videoType"][data-value="music"]');
+    await music.click();
+    const total = card.locator('.nrn-config-total');
+    if (on) {
+      await expect(music).toContainText('$500 in January');
+      await expect(total).toHaveText('Total: $500');
+      await expect(card).toContainText('January music video price, through Jan 31');
+      await expect(card).toContainText('$250 deposit to book (part of this total)');   // Nick: "Use a $250 deposit" for this offer
+      await expect(card.locator('.nrn-deposit-note')).toContainText('$250 deposit to book');
+      await expect(page.locator('.sv-faq')).toContainText('takes a $250 deposit instead');
+      await card.locator('[data-field="tierIndex"][data-value="1"]').click();   // over 5 min: the longer edit keeps its usual extra $200
+      await expect(total).toHaveText('Total: $700');
+      await card.locator('[data-field="videoType"][data-value="promo"]').click();   // other kinds are not on sale
+      await expect(total).toHaveText('Total: $700');
+      await expect(card).toContainText('$50 deposit to book (part of this total)');   // other kinds keep the $50 deposit
+    } else {
+      await expect(music).not.toContainText('in January');
+      await expect(total).toHaveText('Total: $900');
+      await expect(card).toContainText('$50 deposit to book (part of this total)');
+    }
+  });
+}
