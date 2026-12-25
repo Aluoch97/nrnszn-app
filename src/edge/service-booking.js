@@ -77,10 +77,14 @@ export async function availability(env, dateStr, now = Date.now()) {
 }
 
 // ---- the "You're booked" e-mail (same words as buildBookingConfirmationEmail in Code.gs) ---------------------------------------------
+// Dec 25, 2026 (Nick): the January 2027 $500 music video takes a $250 deposit. The Services page labels it "January music video",
+// so the e-mails add one line only when it was picked; everything else keeps the old words.
+export const JANUARY_DEPOSIT_LINE = 'The January 2027 music video offer ($500) takes a $250 deposit instead, which counts toward its $500.';
+export const hasJanuaryOffer = (s) => /January music video/.test(String(s || ''));
 export function bookingEmail(name, summary, label, meetLink) {
   const lines = [`Hi ${name},`, '', "You're booked! Here's what we'll cover on the call:", '', summary || "(selection not captured — we'll go over it live)", '', 'Time: ' + label];
   if (meetLink) lines.push('Google Meet: ' + meetLink);
-  lines.push('', 'Prices on the site are estimates; your written quote after the call has the final price. A $50 deposit books your date and counts toward the total (non-refundable once work is booked).',
+  lines.push('', 'Prices on the site are estimates; your written quote after the call has the final price. A $50 deposit books your date and counts toward the total (non-refundable once work is booked).' + (hasJanuaryOffer(summary) ? ' ' + JANUARY_DEPOSIT_LINE : ''),
     '', 'Need to move or cancel the call? Just reply to this e-mail, or change it from the calendar invite. There is no charge.', '', 'Best,', 'NuRenaissance Team');
   const text = lines.join('\n');
   const items = splitSummaryItems(summary);
@@ -90,7 +94,7 @@ export function bookingEmail(name, summary, label, meetLink) {
     `<div style="text-align:center;background:#f7f3ff;border-radius:6px;padding:20px;margin-bottom:8px;"><div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#6b5b8a;">Time</div><div style="font-size:22px;font-weight:bold;color:#4a2f7a;margin-top:6px;">${esc(label)}</div></div>`,
     meetLink && /^https:\/\//.test(meetLink) ? `<div style="text-align:center;margin:24px 0;"><a href="${esc(meetLink)}" style="display:inline-block;background:#ffd54a;color:#2b1600;font-weight:bold;font-size:15px;padding:14px 36px;border-radius:6px;text-decoration:none;">Join Google Meet</a></div>` : '',
     small('Need to move or cancel the call? Just reply to this e-mail, or change it from the calendar invite. There is no charge.'),
-    small('Prices on the site are estimates; your written quote after the call has the final price. A $50 deposit books your date and counts toward the total (non-refundable once work is booked).'),
+    small('Prices on the site are estimates; your written quote after the call has the final price. A $50 deposit books your date and counts toward the total (non-refundable once work is booked).' + (hasJanuaryOffer(summary) ? ' ' + JANUARY_DEPOSIT_LINE : '')),
     para('Best,\nNuRenaissance Team'),
   ].join('')) };
 }
@@ -145,7 +149,7 @@ export function quoteText(name, summary, total, label) {
   const hasPhotography = s.includes('Photography'), hasLivestream = s.includes('Livestream'), hasWeb = s.includes('Web design');
   const hasAdmin = s.includes('Admin services') || s.includes('Artist management'), hasGraphicDesign = s.includes('Graphic design');
   const pay = [];
-  if (hasVideo || hasInterview || hasRaiseTheBar || hasPhotography || hasLivestream || hasWeb) pay.push('A $50 deposit books your date, due right after this consultation. It counts toward this total and is non-refundable.');
+  if (hasVideo || hasInterview || hasRaiseTheBar || hasPhotography || hasLivestream || hasWeb) pay.push('A $50 deposit books your date, due right after this consultation. It counts toward this total and is non-refundable.' + (hasJanuaryOffer(s) ? ' ' + JANUARY_DEPOSIT_LINE : ''));
   if (hasVideo) pay.push('', 'For the video production portion: the shoot fee is due after the last production date, and the edit fee is due 5 business days after the final draft is completed.');
   if (hasRaiseTheBar) pay.push('', 'For the Raise the Bar performance: $50 books your slot and counts toward the $150 total (plus $50 if you added the vertical cut). The rest is due at the shoot.');
   if (hasPhotography || hasLivestream || hasInterview) pay.push('', 'For the ' + [hasPhotography ? 'photography' : null, hasLivestream ? 'livestream' : null, hasInterview ? 'interview' : null].filter(Boolean).join(', ') + ' portion: the balance is due before the session/event.');

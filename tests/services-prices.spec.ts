@@ -276,6 +276,7 @@ for (const [when, on] of [['2027-01-01T06:30:00Z', true], ['2027-01-31T23:00:00Z
       await expect(card).toContainText('January music video price, through Jan 31');
       await expect(card).toContainText('$250 deposit to book (part of this total)');   // Nick: "Use a $250 deposit" for this offer
       await expect(card.locator('.nrn-deposit-note')).toContainText('$250 deposit to book');
+      await expect(page.locator('.sv-faq')).toContainText('takes a $250 deposit instead');
       await card.locator('[data-field="tierIndex"][data-value="1"]').click();   // over 5 min: the longer edit keeps its usual extra $200
       await expect(total).toHaveText('Total: $700');
       await card.locator('[data-field="videoType"][data-value="promo"]').click();   // other kinds are not on sale

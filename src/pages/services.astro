@@ -111,7 +111,7 @@ const SCRIPT_URL = SERVICES_API_URL;
       <ol class="sv-steps">
         <li><b>Tell us what you need.</b> Pick services above and see the price as you go, or send us a question. You get a confirmation right away, and we reply within 3 business days.</li>
         <li><b>A 30-minute call.</b> Book it yourself in step 04. We go over your idea, dates and budget.</li>
-        <li><b>Your written quote.</b> The final price, what is included and the payment schedule. A $50 deposit books your date and counts toward the total.</li>
+        <li><b>Your written quote.</b> The final price, what is included and the payment schedule. A $50 deposit books your date and counts toward the total (the January music video takes $250).</li>
         <li><b>We make it, and you can follow along.</b> We email you when work starts, when it is ready for your review (two rounds of changes are included) and when it is done. Sign in at nrnszn.com/account to see the status, dates and balance any time.</li>
       </ol>
     </section>
@@ -120,7 +120,7 @@ const SCRIPT_URL = SERVICES_API_URL;
       <h2 id="know-h" class="sv-title">Good to know</h2>
       <div class="sv-faq">
         <details><summary>How does the deposit work?</summary>
-          <p>A $50 deposit books your date. It counts toward your total (it is not an extra fee) and is non-refundable once work is booked. Graphic design is paid in full upfront instead.</p></details>
+          <p>A $50 deposit books your date. It counts toward your total (it is not an extra fee) and is non-refundable once work is booked. Graphic design is paid in full upfront instead. The January 2027 music video offer ($500) takes a $250 deposit instead, which counts toward its $500.</p></details>
         <details><summary>When do I pay the rest?</summary>
           <p>Video: the shoot fee after the last shoot day, and the edit fee 5 business days after the final draft. Photography, livestream and interviews: before the session. Demo recording: at the session (no deposit). Mixing and mastering are not included; whether mixing costs extra depends on the engineer, and we confirm it before your session. Websites: at launch; web apps: as set in your quote. Admin packages: as stated in each package.</p></details>
         <details><summary>How many changes are included?</summary>
@@ -132,7 +132,7 @@ const SCRIPT_URL = SERVICES_API_URL;
         <details><summary>Can I move or cancel my call?</summary>
           <p>Yes, at no charge. Reply to your confirmation email, or change or decline it from the calendar invite.</p></details>
         <details><summary>What if I need to move or cancel a booked shoot?</summary>
-          <p>You can move a shoot once at no charge with at least 48 hours' notice; weather and emergencies are always moved free. If you cancel before work starts, we keep the $50 deposit and you owe nothing else. If you cancel after work has started, you pay for the work completed (the deposit counts toward it) and receive those files. If we cancel, you get everything back. Your written quote can set different terms for a project, and then the quote wins. Full wording is in our <a href="/terms">terms</a>.</p></details>
+          <p>You can move a shoot once at no charge with at least 48 hours' notice; weather and emergencies are always moved free. If you cancel before work starts, we keep the deposit ($50, or $250 for the January music video) and you owe nothing else. If you cancel after work has started, you pay for the work completed (the deposit counts toward it) and receive those files. If we cancel, you get everything back. Your written quote can set different terms for a project, and then the quote wins. Full wording is in our <a href="/terms">terms</a>.</p></details>
         <details><summary>Would you rather talk to a person?</summary>
           <p>You do not have to use the picker. <a class="nrn-inline-link" href={askHref}>Ask a question</a> with what you need and we reply within 3 business days.</p></details>
         <details><summary>How fast will I get it?</summary>
@@ -616,7 +616,7 @@ const SCRIPT_URL = SERVICES_API_URL;
         deposit: deposit,
         depositCredited: depositCredited,
         breakdown: vBreakdown,
-        label: editTier.name
+        label: (cfg.videoType === 'music' && musicSaleOn() ? 'January music video, ' : '') + editTier.name
       };
     }
     if (s.pricingModel === 'per_page' && cfg.siteKind === 'app') {

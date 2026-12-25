@@ -129,14 +129,14 @@ export function estimateEmail(p) {
     paragraphs: ['Here\u2019s the estimate for what you picked on nrnszn.com:'],
     rows: [...(items.length ? items.map((it, i) => [i ? '' : 'Services', it]) : [['Services', '(no services selected)']]), ['Estimated total', usd(Number.isFinite(total) ? total : 0)]],
     button: { label: 'Book a 30-minute call', url: `${SITE}/services?book=1` },
-    footnote: 'This is an estimate from our published prices. Your written quote after a short call has the final price, dates and what is included. A $50 deposit books your date and counts toward the total. Questions? Just reply to this email.',
+    footnote: 'This is an estimate from our published prices. Your written quote after a short call has the final price, dates and what is included. A $50 deposit books your date and counts toward the total.' + (/January music video/.test(summary) ? ' The January 2027 music video offer ($500) takes a $250 deposit instead, which counts toward its $500.' : '') + ' Questions? Just reply to this email.',
   });
 }
 
 // ---- 4. a project's status changed ---------------------------------------------------------------------------------------------
 const STATUS_TEXT = {
   requested: ['We got your request', 'Thanks for reaching out. We will reply within 3 business days with next steps.'],
-  quote: ['Your quote is ready', 'Your quote is ready. The total and what is included are below; reply to this email with any questions. A $50 deposit books your date.'],
+  quote: ['Your quote is ready', 'Your quote is ready. The total and what is included are below; reply to this email with any questions. A deposit books your date; your quote says how much.'],
   booked: ['You are booked', 'You are booked. Your date is held, and we will be in touch before we start.'],
   'in-progress': ['Work has started', 'Work on your project has started.'],
   review: ['Ready for your review', 'Your project is ready for you to review. Take a look and send us your notes; two rounds of changes are included.'],

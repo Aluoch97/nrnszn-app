@@ -214,3 +214,14 @@ test('Fathom: the client (not Nick) gets a recap draft; with a secret, only sign
   assert.equal(ok.status, 200); assert.equal((await ok.json()).draftedTo, 'client@band.com');
   assert.equal(await signatureOk(secret, new Headers({ 'webhook-id': 'm1', 'webhook-timestamp': String(Number(ts) - 3600), 'webhook-signature': `v1,${sig}` }), body), false, 'old calls are refused');
 });
+
+test('the January music video offer adds its $250 deposit line to the booking and quote e-mails, and only then', () => {
+  const jan = 'Video production (January music video, Up to 5 min, $500)';
+  const line = 'The January 2027 music video offer ($500) takes a $250 deposit instead, which counts toward its $500.';
+  const b = bookingEmail('Jo', jan, 'Monday at 10', 'https://meet.google.com/abc');
+  assert.ok(b.text.includes(line)); assert.ok(b.html.includes('takes a $250 deposit instead'));
+  assert.ok(quoteText('Jo', jan, 500, 'Monday, January 4 at 10:00 AM CST').includes(line));
+  const other = 'Video production (Music video, $900)';
+  assert.ok(!bookingEmail('Jo', other, 'Monday at 10', '').text.includes('$250'));
+  assert.ok(!quoteText('Jo', other, 900, 'Monday at 10').includes('$250'));
+});
