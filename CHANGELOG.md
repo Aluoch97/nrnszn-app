@@ -4,6 +4,10 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.128 · Dec 25, 2026
+- Admin, Submissions: the Mailing list, Survey subscribers and NuDirectory subscribers tabs each have Download CSV and Download PDF. The file follows the search box (and, on the Mailing list, the list you pick). People who left are left out unless you tick "Include people who left", and then every row says so. A line above the buttons says how many people the file will have.
+- The PDF is a printable table with page numbers. Both files are made on your phone or computer from the list already on the page: nothing new is sent anywhere and nobody gets an e-mail. They hold real e-mail addresses, so keep them private.
+
 ## 3.127 · Dec 23, 2026
 - NuDirectory now has one address in Google: nrnszn.com/directory sends you straight to directory.nrnszn.com (a permanent redirect, so search engines move it over too). The Apps page still opens NuDirectory inside this site with the back bar, now at /apps/nudirectory, which is kept out of search results.
 

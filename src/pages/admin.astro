@@ -260,10 +260,13 @@ import Site from '../layouts/Site.astro';
           <input id="sb-search" type="text" maxlength="80" autocomplete="off" placeholder="Name, email, city…" />
           <p id="sb-msg" class="result" role="status" aria-live="polite"></p>
           <div class="actions" id="sb-csv" hidden>
-            <label for="sb-csv-list" class="inline">Download</label>
-            <select id="sb-csv-list"><option value="">everyone subscribed</option><option value="services">NuRenaissance Media</option><option value="directory">NuDirectory</option><option value="soul">Nicólas Soul</option></select>
+            <span id="sb-csv-pick"><label for="sb-csv-list" class="inline">Download</label>
+            <select id="sb-csv-list"><option value="">everyone subscribed</option><option value="services">NuRenaissance Media</option><option value="directory">NuDirectory</option><option value="soul">Nicólas Soul</option></select></span>
+            <label class="inline sb-left" for="sb-csv-left"><input type="checkbox" id="sb-csv-left" /> Include people who left (marked)</label>
             <button type="button" class="btn small" id="sb-csv-go">Download CSV</button>
+            <button type="button" class="btn small" id="sb-pdf-go">Download PDF</button>
             <button type="button" class="btn small" id="sb-sync" hidden>Send the waiting ones again</button>
+            <p id="sb-csv-count" class="hint sb-count"></p>
           </div>
           <details class="news" id="nw-box" hidden>
             <summary>Send the NuRenaissance newsletter</summary>
@@ -343,6 +346,7 @@ import Site from '../layouts/Site.astro';
 
 <script>
   import { applyFrame } from '../lib/heroVideo';
+  import { csvText, listPdf, downloadFile, today, madeOn } from '../lib/listExport.js';
   type Tone = 'ok' | 'old' | 'todo' | 'bad';
   type Result = { tone: Tone; text: string; note?: string };
   const KEY = 'nrn_admin', OPEN = 'nrn_admin_open';
@@ -1004,7 +1008,9 @@ import Site from '../layouts/Site.astro';
     const ul = $('sb-list'), msg = $('sb-msg'), q = fld('sb-search').value.trim().toLowerCase(); ul.textContent = '';
     for (const t of ['mailing', 'surveys', 'certified', 'directory']) $('sb-tab-' + t).setAttribute('aria-pressed', String(subsTab === t));
     const mailOk = subsTab === 'mailing' && subsData && subsData.mailing && subsData.mailing.ok;
-    $('sb-csv').hidden = !mailOk; $('nw-box').hidden = !mailOk;
+    const listOk = subsTab !== 'certified' && !!(subsData && subsData[subsTab] && subsData[subsTab].ok);
+    $('sb-csv').hidden = !listOk; $('nw-box').hidden = !mailOk; $('sb-csv-pick').hidden = !mailOk;
+    if (listOk) drawExportCount();
     $('sb-sync').hidden = !(mailOk && subsData.mailing.counts.waiting > 0);
     if (!subsData) { msg.textContent = 'Loading…'; return; }
     const part = subsData[subsTab];
@@ -1096,16 +1102,54 @@ import Site from '../layouts/Site.astro';
   }
   $('sb-tab-mailing').addEventListener('click', () => { subsTab = 'mailing'; drawSubs(); });
   $('sb-tab-surveys').addEventListener('click', () => { subsTab = 'surveys'; drawSubs(); });
-  $('sb-csv-go').addEventListener('click', () => {
-    const part = subsData && subsData.mailing; if (!part || !part.ok) return;
-    const which = (fld('sb-csv-list') as unknown as HTMLSelectElement).value;
-    const cell = (v: string) => { let t = String(v || ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
-    const rows = (part.rows as MailRow[]).filter((r) => r.active && (!which || r.lists.includes(which)));
-    const csv = ['email,name,lists,since', ...rows.map((r) => [r.email, r.name, r.lists.map((l) => ML_LABEL[l] || l).join('; '), r.since.slice(0, 10)].map(cell).join(','))].join('\r\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = `mailing-list-${which || 'everyone'}-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  });
+  // ---- Download CSV / PDF (Dec 25, 2026, Nick: "Add that to every app with a subscriber list"): the Mailing list, Survey subscribers and
+  // NuDirectory subscribers tabs. Made in the browser from the list this page already loaded (src/lib/listExport.js): nothing new is
+  // fetched or stored. It follows the search box (and, on the Mailing list, the list picked); people who left are left out unless the
+  // box is ticked, and then every row says so.
+  function exportSet() {
+    const part = subsData && subsData[subsTab]; if (subsTab === 'certified' || !part || !part.ok) return null;
+    const q = fld('sb-search').value.trim().toLowerCase(), hit = (...t: string[]) => !q || t.join(' ').toLowerCase().includes(q);
+    const withLeft = ($('sb-csv-left') as HTMLInputElement).checked, ymd = (v: string) => String(v || '').slice(0, 10);
+    if (subsTab === 'mailing') {
+      const which = (fld('sb-csv-list') as unknown as HTMLSelectElement).value;
+      const rows = (part.rows as MailRow[]).filter((r) => (withLeft || r.active) && (!which || r.lists.includes(which)) && hit(r.name, r.email, r.lists.map((l) => ML_LABEL[l] || l).join(' ')));
+      const lists = (r: MailRow) => r.lists.map((l) => ML_LABEL[l] || l).join('; ');
+      return { file: `mailing-list-${which || 'everyone'}`, title: 'NuRenaissance mailing list', what: which ? ML_LABEL[which] : 'everyone subscribed', n: rows.length, withLeft,
+        head: ['email', 'name', 'lists', 'since', 'status', 'left'], csv: rows.map((r) => [r.email, r.name, lists(r), ymd(r.since), r.active ? 'Subscribed' : 'Left', ymd(r.left)]),
+        cols: [{ head: 'Email', w: 170 }, { head: 'Name', w: 90 }, { head: 'Lists', w: 130 }, { head: 'Status', w: 60 }, { head: 'Since', w: 50 }],
+        pdf: rows.map((r) => [r.email, r.name, r.active ? lists(r) : 'None', r.active ? 'Subscribed' : 'Left', ymd(r.since)]) };
+    }
+    if (subsTab === 'surveys') {
+      const rows = (part.rows as SurveyRow[]).filter((r) => (withLeft || r.active) && hit(r.name, r.email, r.list));
+      return { file: 'survey-subscribers', title: 'Survey subscribers', what: 'survey subscribers', n: rows.length, withLeft,
+        head: ['email', 'name', 'list', 'since', 'status', 'left'], csv: rows.map((r) => [r.email, r.name, r.list, ymd(r.since), r.active ? 'Subscribed' : 'Unsubscribed', ymd(r.left)]),
+        cols: [{ head: 'Email', w: 170 }, { head: 'Name', w: 100 }, { head: 'List', w: 120 }, { head: 'Status', w: 70 }, { head: 'Since', w: 50 }],
+        pdf: rows.map((r) => [r.email, r.name, r.list, r.active ? 'Subscribed' : 'Unsubscribed', ymd(r.since)]) };
+    }
+    const rows = (part.rows as { email: string; lists: string[]; active: boolean; since: string }[]).filter((r) => (withLeft || r.active) && hit(r.email, r.lists.join(' ')));
+    return { file: 'nudirectory-subscribers', title: 'NuDirectory subscribers', what: 'NuDirectory subscribers', n: rows.length, withLeft,
+      head: ['email', 'lists', 'since', 'status'], csv: rows.map((r) => [r.email, r.lists.join('; '), ymd(r.since), r.active ? 'Subscribed' : 'Unsubscribed']),
+      cols: [{ head: 'Email', w: 200 }, { head: 'Lists', w: 190 }, { head: 'Status', w: 70 }, { head: 'Since', w: 50 }],
+      pdf: rows.map((r) => [r.email, r.lists.join('; '), r.active ? 'Subscribed' : 'Unsubscribed', ymd(r.since)]) };
+  }
+  function drawExportCount() {
+    const x = exportSet(), note = $('sb-csv-count');
+    for (const id of ['sb-csv-go', 'sb-pdf-go']) ($(id) as HTMLButtonElement).disabled = !x || !x.n;
+    if (!x) { note.textContent = ''; return; }
+    note.textContent = x.n ? `Downloads ${x.n} ${x.n === 1 ? 'person' : 'people'} (${x.what}${fld('sb-search').value.trim() ? ', matching the search' : ''}). ${x.withLeft ? 'People who left are in the file, marked. Never e-mail them.' : 'People who left are not in it.'} The file has real e-mail addresses: keep it private.`
+      : 'Nobody matches, so there is nothing to download.';
+  }
+  function exportList(kind: 'csv' | 'pdf') {
+    const x = exportSet(); if (!x || !x.n) return;
+    const name = `${x.file}${x.withLeft ? '-with-left' : ''}-${today()}.${kind}`;
+    if (kind === 'csv') downloadFile(name, 'text/csv;charset=utf-8', csvText(x.head, x.csv));
+    else downloadFile(name, 'application/pdf', listPdf({ title: x.title, cols: x.cols, rows: x.pdf,
+      lines: [`${x.what[0].toUpperCase() + x.what.slice(1)}${x.withLeft ? ' and people who left' : ''} - ${x.n} ${x.n === 1 ? 'person' : 'people'} - made ${madeOn()}`, 'Private: these are real e-mail addresses. Never e-mail anyone marked Left or Unsubscribed.'] }));
+    $('sb-msg').textContent = `Downloaded ${x.n} ${x.n === 1 ? 'person' : 'people'} as ${kind.toUpperCase()}.`;
+  }
+  $('sb-csv-go').addEventListener('click', () => exportList('csv'));
+  $('sb-pdf-go').addEventListener('click', () => exportList('pdf'));
+  for (const id of ['sb-csv-list', 'sb-csv-left']) $(id).addEventListener('change', drawExportCount);
   $('sb-sync').addEventListener('click', async () => {
     const b = $('sb-sync') as HTMLButtonElement; b.disabled = true; $('sb-msg').textContent = 'Passing them on…';
     try {
@@ -1611,6 +1655,9 @@ import Site from '../layouts/Site.astro';
   .admin label.check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; font-weight: 600; }
   .admin label.check input { width: 22px; height: 22px; flex: none; }
   .admin label.inline { margin-right: var(--space-2); }
+  .admin .sb-left { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+  .admin .sb-left input { width: 20px; height: 20px; }
+  .admin .sb-count { flex-basis: 100%; margin: 0; }
   .admin #an-days { width: auto; min-width: 200px; }
   .admin .btn.small { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--space-3); text-decoration: none; margin-right: var(--space-2); }
   .admin .btn.danger { color: #ffd0da; background: #3a1620; border-color: #a33a55; }
