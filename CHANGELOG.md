@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.130 · Dec 25, 2026
+- Admin, Account: a new Kazi folder with an Open Kazi button that opens Kazi, the YouTube upload app, in a new tab. It only shows once you're signed in to /admin, and it only works on your Mac while Kazi is running there.
+
 ## 3.129 · Dec 25, 2026
 - Services: the January music video offer. From Jan 1 to Jan 31, 2027 (Central time), a music video with a 2-hour shoot and an edit up to 5 minutes is $500 instead of $900. A purple card above the services says so, the Music video button shows "$500 in January", and the price drops by $400 with its own line in the breakdown. A $250 deposit books that music video (it is part of the $500); every other service keeps the $50 deposit. The Good to know answers, the terms (if you cancel before work starts, that $250 is kept, the same rule as the $50) and the estimate, booking and quote e-mails say so; the e-mails add the line only when the January music video was picked. Longer edits, extra hours and add-ons keep their usual prices. Before Jan 1 and after Jan 31 nothing changes.
 

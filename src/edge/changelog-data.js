@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.130 · Dec 25, 2026",
+  "intro": [],
+  "items": [
+   "Admin, Account: a new Kazi folder with an Open Kazi button that opens Kazi, the YouTube upload app, in a new tab. It only shows once you're signed in to /admin, and it only works on your Mac while Kazi is running there."
+  ]
+ },
+ {
   "title": "3.129 · Dec 25, 2026",
   "intro": [],
   "items": [
