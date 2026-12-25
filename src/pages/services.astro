@@ -50,7 +50,7 @@ const SCRIPT_URL = SERVICES_API_URL;
           <div id="nrn-sale" class="nrn-sale" hidden>
             <p class="nrn-sale-kicker">January only</p>
             <h2 class="nrn-sale-title">Music videos are $500</h2>
-            <p>Through Jan 31, a music video with a 2-hour shoot and an edit up to 5 minutes is $500 instead of $900. Pick Video production, then Music video, to see it in your price.</p>
+            <p>Through Jan 31, a music video with a 2-hour shoot and an edit up to 5 minutes is $500 instead of $900. A $250 deposit books your date and counts toward the $500. Pick Video production, then Music video, to see it in your price.</p>
           </div>
 
           <h2 class="nrn-step-label">01 · Choose services</h2>
@@ -378,9 +378,9 @@ const SCRIPT_URL = SERVICES_API_URL;
 
   // January 2027 music video sale (Dec 25, 2026, Nick: "Add the January offer"; the New Year's email promises "All January,
   // music videos are $500"). The standard music video is the 2-hour shoot ($500) + an edit up to 5 min ($400) = $900; in the
-  // window that package is $500, so the price drops by $400. Longer edits, extra hours and add-ons keep their usual prices.
+  // window that package is $500, so the price drops by $400, and $250 of it books the date (other services keep $50). Longer edits, extra hours and add-ons keep their usual prices.
   // Dates are Central time. Branch previews (<branch>.nrnszn-app.pages.dev) always show it so it can be checked before Jan 1.
-  var MUSIC_SALE = { from: '2027-01-01', to: '2027-01-31', price: 500, until: 'Jan 31' };
+  var MUSIC_SALE = { from: '2027-01-01', to: '2027-01-31', price: 500, deposit: 250, until: 'Jan 31' };   // Dec 25, 2026, Nick: "Use a $250 deposit" (for this offer only; part of the $500)
   function centralToday() {
     try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
     catch (e) { return new Date().toISOString().slice(0, 10); }
@@ -592,6 +592,7 @@ const SCRIPT_URL = SERVICES_API_URL;
       vBreakdown.push('✂️ Edit, ' + editTier.name + ': $' + editTier.price);
       if (cfg.videoType === 'music' && musicSaleOn() && musicSaleOff() > 0) {
         vTotal -= musicSaleOff();
+        deposit = MUSIC_SALE.deposit;
         vBreakdown.push('🎉 January music video price, through ' + MUSIC_SALE.until + ': −$' + musicSaleOff());
       }
       if (cfg.extraLocations > 0) {

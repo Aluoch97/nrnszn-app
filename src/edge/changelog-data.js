@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.129 · Dec 25, 2026",
+  "intro": [],
+  "items": [
+   "Services: the January music video offer. From Jan 1 to Jan 31, 2027 (Central time), a music video with a 2-hour shoot and an edit up to 5 minutes is $500 instead of $900. A purple card above the services says so, the Music video button shows \"$500 in January\", and the price drops by $400 with its own line in the breakdown. A $250 deposit books that music video (it is part of the $500); every other service keeps the $50 deposit. Longer edits, extra hours and add-ons keep their usual prices. Before Jan 1 and after Jan 31 nothing changes."
+  ]
+ },
+ {
   "title": "3.128 · Dec 25, 2026",
   "intro": [],
   "items": [
