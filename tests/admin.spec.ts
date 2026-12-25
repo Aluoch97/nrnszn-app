@@ -99,7 +99,7 @@ test('a session the server no longer accepts sends you back to the password box'
   expect(await page.evaluate(() => localStorage.getItem('nrn_admin'))).toBeNull();
 });
 
-test('the settings: thirteen folders in four groups, honest counts, the setup checklist, back up now, and sign out', async ({ page }, info) => {
+test('the settings: fourteen folders in four groups, honest counts, the setup checklist, back up now, and sign out', async ({ page }, info) => {
   only(info);
   const state = await fakeApi(page);
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
@@ -107,11 +107,11 @@ test('the settings: thirteen folders in four groups, honest counts, the setup ch
   await expect(page.locator('#banner')).toContainText('3 of 14 need attention', { timeout: 10000 });
   await expect(page.locator('#banner')).toContainText('Services, Service requests, Nightly sheet backup');
   await expect.poll(async () => page.locator('#n-ok, #n-old, #n-todo').allTextContents()).toEqual(['11', '2', '1']);   // new, old fallback, to do
-  expect(await page.locator('details.folder').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.folder))).toEqual(['events', 'cinema', 'videos', 'push', 'clients', 'submissions', 'analytics', 'send', 'feeds', 'keep', 'setup', 'account', 'whatsnew']);   // in the order of their groups
+  expect(await page.locator('details.folder').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.folder))).toEqual(['events', 'cinema', 'videos', 'push', 'clients', 'submissions', 'analytics', 'send', 'feeds', 'keep', 'setup', 'kazi', 'account', 'whatsnew']);   // in the order of their groups
   // laid out like Soul Vault's Settings: coloured groups, one hero folder, an icon tile on every folder
   expect(await page.locator('.grp > h2').allTextContents()).toEqual(['Create & send', 'Visitors & activity', 'Health & data', 'Account']);
   expect(await page.locator('details.folder.hero').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.folder))).toEqual(['events']);
-  expect(await page.locator('details.folder > summary .si svg').count()).toBe(13);
+  expect(await page.locator('details.folder > summary .si svg').count()).toBe(14);
   await expect(page.locator('#b-feeds')).toHaveText('1'); await expect(page.locator('#b-send')).toHaveText('1'); await expect(page.locator('#b-keep')).toHaveText('1');
   // the setup checklist says Set / Missing, never a value
   await page.locator('details[data-folder="setup"] > summary').evaluate((e) => (e as HTMLElement).click());
@@ -226,6 +226,23 @@ test('the Account folder: the version line, then two full-width buttons that lin
   await expect(wn.locator('.wn-now')).toHaveCount(1);
   await expect(wn).toContainText('<img src=x onerror=alert(1)> stays text');   // drawn as text
   await expect(wn.locator('img')).toHaveCount(0);
+});
+
+test('the Kazi folder opens Kazi on the Mac in a new tab, and only shows once signed in', async ({ page }, info) => {
+  only(info);
+  await fakeApi(page);
+  await page.goto('/admin/');
+  await expect(page.locator('#dash')).toBeHidden();   // signed out: the folder is not shown
+  await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
+  await page.goto('/admin/#kazi');
+  await expect(page.locator('details[data-folder="kazi"]')).toHaveAttribute('open', '');
+  const a = page.locator('#open-kazi');
+  await expect(a).toHaveText('Open Kazi');
+  await expect(a).toHaveAttribute('href', 'http://localhost:5173');
+  await expect(a).toHaveAttribute('target', '_blank');
+  await expect(a).toHaveAttribute('rel', /noopener/);
+  expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(page.locator('details[data-folder="kazi"]')).toContainText('only works on your Mac');
 });
 
 test('an old /admin#whatsnew link opens the version history folder', async ({ page }, info) => {

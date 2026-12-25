@@ -1,6 +1,28 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.130 · Dec 25, 2026",
+  "intro": [],
+  "items": [
+   "Admin, Account: a new Kazi folder with an Open Kazi button that opens Kazi, the YouTube upload app, in a new tab. It only shows once you're signed in to /admin, and it only works on your Mac while Kazi is running there."
+  ]
+ },
+ {
+  "title": "3.128 · Dec 25, 2026",
+  "intro": [],
+  "items": [
+   "Admin, Submissions: the Mailing list, Survey subscribers and NuDirectory subscribers tabs each have Download CSV and Download PDF. The file follows the search box (and, on the Mailing list, the list you pick). People who left are left out unless you tick \"Include people who left\", and then every row says so. A line above the buttons says how many people the file will have.",
+   "The PDF is a printable table with page numbers. Both files are made on your phone or computer from the list already on the page: nothing new is sent anywhere and nobody gets an e-mail. They hold real e-mail addresses, so keep them private."
+  ]
+ },
+ {
+  "title": "3.127 · Dec 23, 2026",
+  "intro": [],
+  "items": [
+   "NuDirectory now has one address in Google: nrnszn.com/directory sends you straight to directory.nrnszn.com (a permanent redirect, so search engines move it over too). The Apps page still opens NuDirectory inside this site with the back bar, now at /apps/nudirectory, which is kept out of search results."
+  ]
+ },
+ {
   "title": "3.126 · Dec 23, 2026",
   "intro": [],
   "items": [

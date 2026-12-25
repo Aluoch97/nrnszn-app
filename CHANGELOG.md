@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.130 · Dec 25, 2026
+- Admin, Account: a new Kazi folder with an Open Kazi button that opens Kazi, the YouTube upload app, in a new tab. It only shows once you're signed in to /admin, and it only works on your Mac while Kazi is running there.
+
 ## 3.128 · Dec 25, 2026
 - Admin, Submissions: the Mailing list, Survey subscribers and NuDirectory subscribers tabs each have Download CSV and Download PDF. The file follows the search box (and, on the Mailing list, the list you pick). People who left are left out unless you tick "Include people who left", and then every row says so. A line above the buttons says how many people the file will have.
 - The PDF is a printable table with page numbers. Both files are made on your phone or computer from the list already on the page: nothing new is sent anywhere and nobody gets an e-mail. They hold real e-mail addresses, so keep them private.
