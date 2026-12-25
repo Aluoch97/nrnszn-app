@@ -287,6 +287,54 @@ test('submissions: two read-only lists (survey subscribers, Certified artists), 
   await expect(page.locator('#sb-msg')).toContainText('CERTIFIED_HOST_KEY');
 });
 
+test('submissions: Download CSV and PDF on the Mailing list, Survey and NuDirectory tabs, made in the page; people who left only when ticked', async ({ page }, info) => {
+  only(info);
+  await fakeApi(page);
+  const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  let loads = 0;
+  await page.route('**/api/admin**', async (route) => {
+    const url = new URL(route.request().url());
+    if (route.request().method() === 'GET' && url.searchParams.get('section') === 'submissions') {
+      loads++;
+      return route.fulfill(json({ ok: true,
+        mailing: { ok: true, counts: { active: 2, left: 1, services: 1, directory: 2, soul: 1, waiting: 0 }, lists: [], rows: [
+          { email: 'ml@example.com', name: 'Mo', lists: ['services', 'directory'], active: true, since: '2026-12-19T10:00:00Z', left: '' },
+          { email: '=cmd@example.com', name: 'José', lists: ['directory', 'soul'], active: true, since: '2026-12-18T10:00:00Z', left: '' },
+          { email: 'gone@example.com', name: 'Gone', lists: [], active: false, since: '2026-10-01T10:00:00Z', left: '2026-11-01T10:00:00Z' }] },
+        surveys: { ok: true, counts: { active: 1, left: 1 }, rows: [
+          { list: 'Certified Lounge survey', email: 'jo@example.com', name: 'Jo', since: '2026-11-02 10:00', active: true, status: 'Subscribed', left: '' },
+          { list: 'Service survey', email: 'ann@example.com', name: 'Ann', since: '2026-10-01 09:00', active: false, status: 'Unsubscribed', left: '2026-11-01' }] },
+        certified: { ok: true, counts: { new: 0, starred: 0, archived: 0 }, rows: [] },
+        directory: { ok: true, counts: { active: 1, left: 0 }, rows: [{ email: 'nu@example.com', lists: ['Roundup: shows'], active: true, since: '2026-11-03T10:00:00Z' }] } }));
+    }
+    return route.fallback();
+  });
+  await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
+  await page.goto('/admin/');
+  await page.locator('details[data-folder="submissions"]').evaluate((d) => { (d as HTMLDetailsElement).open = true; });
+  await expect(page.locator('#sb-csv-count')).toContainText('Downloads 2 people (everyone subscribed)', { timeout: 15000 });
+  const read = async (btn: string) => { const [d] = await Promise.all([page.waitForEvent('download'), page.click(btn)]); return { name: d.suggestedFilename(), text: (await import('node:fs')).readFileSync(await d.path(), 'latin1') }; };
+  const csv = await read('#sb-csv-go');
+  expect(csv.name).toMatch(/^mailing-list-everyone-\d{4}-\d\d-\d\d\.csv$/);
+  expect(csv.text).toContain('"email","name","lists","since","status","left"');
+  expect(csv.text).toContain(`"'=cmd@example.com"`);   // a spreadsheet never runs it as a formula
+  expect(csv.text).not.toContain('gone@example.com');
+  await page.check('#sb-csv-left'); await expect(page.locator('#sb-csv-count')).toContainText('Downloads 3 people');
+  const pdf = await read('#sb-pdf-go');
+  expect(pdf.name).toMatch(/^mailing-list-everyone-with-left-.*\.pdf$/);
+  expect(pdf.text.startsWith('%PDF-1.4')).toBe(true); expect(pdf.text).toContain('(gone@example.com)'); expect(pdf.text).toContain('(Left)'); expect(pdf.text).toContain('(Jos\\351)');
+  await page.uncheck('#sb-csv-left');
+  await page.selectOption('#sb-csv-list', 'soul'); await expect(page.locator('#sb-csv-count')).toContainText('Downloads 1 person (Nicólas Soul)');
+  await page.click('#sb-tab-surveys'); await expect(page.locator('#sb-csv-pick')).toBeHidden(); await expect(page.locator('#sb-csv-count')).toContainText('Downloads 1 person (survey subscribers)');
+  expect((await read('#sb-csv-go')).text).not.toContain('ann@example.com');
+  await page.click('#sb-tab-directory'); await expect(page.locator('#sb-csv-count')).toContainText('Downloads 1 person (NuDirectory subscribers)');
+  expect((await read('#sb-pdf-go')).text).toContain('(nu@example.com)');
+  await page.fill('#sb-search', 'nobody'); await expect(page.locator('#sb-csv-go')).toBeDisabled(); await expect(page.locator('#sb-pdf-go')).toBeDisabled();
+  await page.click('#sb-tab-certified'); await expect(page.locator('#sb-csv')).toBeHidden();   // artist submissions are not a subscriber list
+  expect(loads).toBe(1);   // downloading never asked the server for anything
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test('mailing list: people still waiting to be passed on can be retried, and the NuRenaissance newsletter is written, tested and sent', async ({ page }, info) => {
   only(info);
   await fakeApi(page);
