@@ -45,7 +45,7 @@ function seeded(text) {
 }
 export const issueTips = (issue) => pickTips(TIPS_PER_EMAIL, seeded(`${issue.subject}\n${issue.body}`));
 
-/** The e-mail for one person (their own manage link), in the Studio Neon look (email-neon.js). */
+/** The e-mail for one person (their own manage link), in the NuRenaissance look (email-neon.js). */
 export async function newsEmail(env, issue, to) {
   const manage = to ? await prefsUrl(env, to) : 'https://www.nrnszn.com/mailing-list';
   const msg = neonEmail({

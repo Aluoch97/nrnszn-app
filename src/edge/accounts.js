@@ -18,6 +18,7 @@
 // verified email) and a one-time email link (30 minutes, stored hashed, through Resend). Email is capped so the shared Resend
 // free tier (100 a day, also used by NuDirectory and the newsletters) is never used up by sign-ins: 3 links per address per 10 minutes,
 // LINKS_PER_DAY in total per 24 hours (luoh's links count too, they are in the same table).
+import { nrnEmail, para, pill, note, C, SANS } from './email-look.js';
 import { directoryFn } from './directory-url.js';
 import { CF_ACCOUNT_FROM, cloudflareMailReady, sendViaCloudflare } from './cf-mail.js';
 import { branded, sendMail } from './client-mail.js';
@@ -204,37 +205,14 @@ export function signInEmail(link, origin = 'https://www.nrnszn.com') {
   const L = escHtml(link), apps = 'Certified, NuDirectory and luoh';
   const subject = 'Sign in to NuRenaissance';
   const text = `Sign in to NuRenaissance\n\nUse this link to sign in:\n${link}\n\nIt works once, for the next ${LINK_MINUTES} minutes, and signs you in to every NuRenaissance app (${apps}).\n\nDidn't ask for this? Ignore this email: nobody can sign in without the link.\n\nNuRenaissance Media\n${site.replace('https://', '')}`;
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><title>${subject}</title></head>
-<body style="margin:0;padding:0;background:#f3f0f8;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f3f0f8;">Your one-time link to sign in. It works for ${LINK_MINUTES} minutes.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f3f0f8;"><tr><td align="center" style="padding:32px 16px;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e4dcef;">
-    <tr><td align="center" style="background:#140f1f;padding:28px 24px 22px;">
-      <img src="${site}/email/mascot.png" width="72" height="72" alt="" style="display:block;border:0;width:72px;height:72px;">
-      <div style="font-family:Georgia,'Times New Roman',serif;font-size:26px;font-weight:bold;color:#f5c542;letter-spacing:0.3px;padding-top:8px;">NuRenaissance</div>
-      <div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#b9b0cf;padding-top:4px;">Empowering creatives</div>
-    </td></tr>
-    <tr><td style="padding:32px 32px 8px;font-family:Arial,Helvetica,sans-serif;color:#1d1528;">
-      <h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;color:#1d1528;">Sign in to your account</h1>
-      <p style="margin:0 0 24px;font-size:16px;line-height:1.55;color:#3d3450;">Tap the button below to sign in. One sign-in works on every NuRenaissance app: ${apps}.</p>
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;"><tr><td align="center" bgcolor="#c8175f" style="border-radius:999px;">
-        <a href="${L}" style="display:inline-block;padding:15px 36px;font-family:Arial,Helvetica,sans-serif;font-size:17px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:999px;">Sign in to NuRenaissance</a>
-      </td></tr></table>
-      <p style="margin:24px 0 0;font-size:14px;line-height:1.5;color:#5b5170;text-align:center;">This link works <strong>once</strong>, for the next <strong>${LINK_MINUTES} minutes</strong>.</p>
-    </td></tr>
-    <tr><td style="padding:20px 32px 28px;font-family:Arial,Helvetica,sans-serif;">
-      <p style="margin:0 0 6px;font-size:13px;color:#6f6585;">Button not working? Copy this link into your browser:</p>
-      <p style="margin:0;font-size:13px;line-height:1.45;word-break:break-all;"><a href="${L}" style="color:#7a3cc4;">${L}</a></p>
-    </td></tr>
-    <tr><td style="padding:18px 32px;background:#faf8fd;border-top:1px solid #eee8f5;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#6f6585;">
-      Didn't ask for this? You can ignore this email: nobody can sign in without the link, and your account stays as it is.
-    </td></tr>
-  </table>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;"><tr><td align="center" style="padding:18px 16px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#8a8199;">
-    NuRenaissance Media<br><a href="${site}" style="color:#8a8199;">${site.replace('https://', '')}</a> · <a href="${site}/privacy-policy" style="color:#8a8199;">Privacy policy</a>
-  </td></tr></table>
-</td></tr></table>
-</body></html>`;
+  // Drawn in the NuRenaissance look (email-look.js, Dec 26, 2026). No Support us button here: a sign-in e-mail stays about the sign-in.
+  const body = para(`Tap the button below to sign in. One sign-in works on every NuRenaissance app: ${apps}.`)
+    + pill('Sign in to NuRenaissance', link)
+    + `<p style="margin:16px 0 0;font-family:${SANS};font-size:14px;line-height:1.5;color:${C.body};text-align:center;">This link works <strong>once</strong>, for the next <strong>${LINK_MINUTES} minutes</strong>.</p>`
+    + `<p style="margin:22px 0 6px;font-family:${SANS};font-size:13px;color:${C.footText};">Button not working? Copy this link into your browser:</p>`
+    + `<p style="margin:0;font-family:${SANS};font-size:13px;line-height:1.45;word-break:break-all;"><a href="${L}" style="color:${C.purple};">${L}</a></p>`
+    + note('Didn\'t ask for this? You can ignore this e-mail: nobody can sign in without the link, and your account stays as it is.');
+  const { html } = nrnEmail({ subject, preheader: `Your one-time link to sign in. It works for ${LINK_MINUTES} minutes.`, kicker: 'Your account', heading: 'Sign in to your account', body, signoff: false, replyNote: false });
   return { subject, text, html };
 }
 
@@ -675,7 +653,7 @@ export async function accountRequest({ request, env, params }) {
       const mail = branded({
         subject: `${f.clientName || f.email} ${ok ? 'approved' : 'asked for changes on'}: ${f.title}`, preheader: f.reply || '', heading: ok ? 'A file was approved' : 'Changes requested',
         paragraphs: [ok ? `${f.clientName || f.email} approved "${f.title}" on ${f.projectTitle}.` : `${f.clientName || f.email} asked for changes to "${f.title}" on ${f.projectTitle}.`],
-        rows: [['Project', f.projectTitle], ['File', f.title], ...(f.reply ? [[ok ? 'Note' : 'What to change', f.reply]] : [])], button: { label: 'Open Clients & projects', url: `${url.origin}/admin` },
+        rows: [['Project', f.projectTitle], ['File', f.title], ...(f.reply ? [[ok ? 'Note' : 'What to change', f.reply]] : [])], button: { label: 'Open Clients & projects', url: `${url.origin}/admin` }, signoff: false,
       });
       const sent = await sendMail(env, env.LEADS_NOTIFY_EMAIL || env.NOTIFY_EMAIL || NOTIFY_EMAIL, mail);
       return reply({ ok: true, state: out.state, notified: sent.sent, projects: await projectsFor(db, u.email) });

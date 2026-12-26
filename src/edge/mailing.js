@@ -128,6 +128,7 @@ export async function signup(db, env, body, ip, now = Date.now()) {
   const msg = branded({
     subject: 'Confirm your NuRenaissance e-mails',
     preheader: 'One tap and you are on the list.',
+    kicker: 'One more step',
     heading: 'Confirm your subscription',
     paragraphs: ['Tap the button to start getting these e-mails:'],
     rows: picked.map((l) => [l.label, l.what]),
