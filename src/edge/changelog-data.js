@@ -1,6 +1,15 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.134 · Dec 26, 2026",
+  "intro": [],
+  "items": [
+   "Every e-mail the site sends now has the look of our holiday e-mails: a purple header with the logo, a gold label, a big all-caps headline, a wavy edge into a white body, gold buttons and the sign-off \"The NuRenaissance Team\". That covers the newsletter and welcome e-mail (until now in the dark \"Studio Neon\" look), the request, estimate, booking, quote, recap, project update and file e-mails to clients, the mailing-list confirmation and the sign-in link.",
+   "E-mails to clients and subscribers end with \"Want to back independent art?\" and a Support us button to nrnszn.com/support. The sign-in link, the list confirmation and project updates that say a project was paused or cancelled leave it out.",
+   "The welcome e-mail and the newsletter now show our mailing address in the footer."
+  ]
+ },
+ {
   "title": "3.133 · Dec 26, 2026",
   "intro": [],
   "items": [

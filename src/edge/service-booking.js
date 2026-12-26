@@ -13,6 +13,7 @@
 import { accessToken, listEvents, insertEvent, eventState, zonedToUtc } from './google-calendar.js';
 import { sendMail, splitSummaryItems } from './client-mail.js';
 import { NOTIFY_EMAIL } from './survey.js';
+import { nrnEmail, esc, para as paraLook, note, pill, C, SANS, HEAD } from './email-look.js';
 
 export const TIMEZONE = 'America/Chicago';
 export const WORKING_HOURS_START = 10;
@@ -88,15 +89,14 @@ export function bookingEmail(name, summary, label, meetLink) {
     '', 'Need to move or cancel the call? Just reply to this e-mail, or change it from the calendar invite. There is no charge.', '', 'Best,', 'NuRenaissance Team');
   const text = lines.join('\n');
   const items = splitSummaryItems(summary);
-  return { subject: "You're booked with NuRenaissance Media", text, html: shell('Booking Confirmed', [
+  return { subject: "You're booked with NuRenaissance Media", text, html: shell('Booking confirmed', 'You\u2019re booked', [
     para(`Hi ${name},`), para('You\u2019re booked! Here\u2019s what we\u2019ll cover on the call:'),
     itemTable(items.length ? items : ['(selection not captured — we\u2019ll go over it live)']),
-    `<div style="text-align:center;background:#f7f3ff;border-radius:6px;padding:20px;margin-bottom:8px;"><div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#6b5b8a;">Time</div><div style="font-size:22px;font-weight:bold;color:#4a2f7a;margin-top:6px;">${esc(label)}</div></div>`,
-    meetLink && /^https:\/\//.test(meetLink) ? `<div style="text-align:center;margin:24px 0;"><a href="${esc(meetLink)}" style="display:inline-block;background:#ffd54a;color:#2b1600;font-weight:bold;font-size:15px;padding:14px 36px;border-radius:6px;text-decoration:none;">Join Google Meet</a></div>` : '',
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 8px;"><tr><td align="center" bgcolor="${C.tile}" style="background:${C.tile};border-radius:14px;padding:18px;"><div style="font-family:${SANS};font-size:12px;font-weight:700;letter-spacing:.18em;color:${C.footText};">TIME</div><div style="font-family:${HEAD};font-size:24px;line-height:1.2;letter-spacing:.02em;text-transform:uppercase;color:${C.purple};margin-top:6px;">${esc(label)}</div></td></tr></table>`,
+    meetLink && /^https:\/\//.test(meetLink) ? pill('Join Google Meet', meetLink, { margin: '20px auto 10px' }) : '',
     small('Need to move or cancel the call? Just reply to this e-mail, or change it from the calendar invite. There is no charge.'),
     small('Prices on the site are estimates; your written quote after the call has the final price. A $50 deposit books your date and counts toward the total (non-refundable once work is booked).' + (hasJanuaryOffer(summary) ? ' ' + JANUARY_DEPOSIT_LINE : '')),
-    para('Best,\nNuRenaissance Team'),
-  ].join('')) };
+  ].join(''), { support: true, signoff: true, preheader: `Your call: ${label}` }) };
 }
 
 /** POST book. Returns { result } (the answer for the page) or { fallback: true } when the Apps Script should take it. */
@@ -267,7 +267,7 @@ export async function sendDraft(env, id, now = Date.now()) {
   if (!row) return { ok: false, message: 'That draft was already sent or removed.' };
   const claim = await db.prepare('UPDATE service_drafts SET state = \'sending\' WHERE id = ? AND state = \'draft\'').bind(row.id).run();
   if (!claim.meta || !claim.meta.changes) return { ok: false, message: 'That draft is already being sent.' };
-  const r = await sendMail(env, row.to_email, textMail(row.subject, row.kind === 'recap' ? 'Meeting recap' : 'Quote & invoice', row.body), now, { cap: 1000 });
+  const r = await sendMail(env, row.to_email, textMail(row.subject, row.kind === 'recap' ? 'Meeting recap' : 'Quote & invoice', row.body, { support: true }), now, { cap: 1000 });
   if (r.sent) { await db.prepare('UPDATE service_drafts SET state = \'sent\', sent_ms = ? WHERE id = ?').bind(now, row.id).run(); return { ok: true }; }
   if (r.reason === 'error') { await db.prepare('UPDATE service_drafts SET state = \'sent\', sent_ms = ?, note = ? WHERE id = ?').bind(now, 'Sending may not have finished; check with the client before sending again.', row.id).run(); return { ok: false, message: 'The email service did not answer in time. It may have gone out, so it was not sent again. Check with the client.' }; }
   await db.prepare('UPDATE service_drafts SET state = \'draft\' WHERE id = ?').bind(row.id).run();
@@ -281,24 +281,21 @@ export async function dismissDraft(env, id) {
   return { ok: !!(r.meta && r.meta.changes) };
 }
 
-// ---- e-mail look (the old script's purple header, with the logo hosted on the site instead of attached) ---------------------------------
-const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-const para = (t) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#3d2e57;">${esc(t).replace(/\n/g, '<br>')}</p>`;
-const small = (t) => `<p style="margin:24px 0 0;font-size:14px;line-height:1.6;color:#6b5b8a;">${esc(t)}</p>`;
-const itemTable = (items) => `<table style="width:100%;border-collapse:collapse;margin-bottom:24px;">${items.map((i) => `<tr><td style="padding:8px 0;border-bottom:1px solid #eee4fb;color:#3d2e57;font-size:15px;">${esc(i)}</td></tr>`).join('')}</table>`;
-function shell(label, inner) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#ffffff;">`
-    + `<div style="max-width:600px;margin:0 auto;font-family:Helvetica,Arial,sans-serif;background:#ffffff;">`
-    + `<div style="background:#2b1650;padding:28px 32px;text-align:center;"><img src="${SITE}/email/mascot.png" width="60" height="60" style="display:block;margin:0 auto 12px;border:0;" alt="NuRenaissance Media">`
-    + `<div style="color:#ffd54a;font-size:22px;font-weight:bold;letter-spacing:1px;">NuRenaissance Media</div><div style="color:#c9a6ff;font-size:13px;letter-spacing:2px;text-transform:uppercase;margin-top:4px;">${esc(label)}</div></div>`
-    + `<div style="padding:32px;">${inner}</div><div style="background:#f7f3ff;padding:16px 32px;text-align:center;font-size:12px;color:#6b5b8a;">NuRenaissance Media \u00b7 nrnszn.com</div></div></body></html>`;
+// ---- e-mail look: the NuRenaissance look (email-look.js), the holiday e-mail layout since Dec 26, 2026 ---------------------------------
+const para = (t) => paraLook(t);
+const small = (t) => note(t);
+const itemTable = (items) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;margin:0 0 20px;">${items.map((i) => `<tr><td style="padding:10px 0;border-top:1px solid ${C.line};font-family:${SANS};color:${C.ink};font-size:15px;line-height:1.5;">${esc(i)}</td></tr>`).join('')}</table>`;
+function shell(label, heading, inner, { support = false, signoff = false, preheader = '' } = {}) {
+  return nrnEmail({ subject: heading, preheader, kicker: label, heading, body: inner, support, signoff }).html;
 }
-/** A plain-text e-mail in the branded frame, paragraph by paragraph, https links clickable (like brandedTextHtml in Code.gs). */
-export function textMail(subject, label, text) {
+/** A plain-text e-mail in the NuRenaissance frame, paragraph by paragraph, https links clickable (like brandedTextHtml in Code.gs).
+ *  The text carries its own greeting and sign-off. `support`: true on e-mails to clients (quotes, recaps), off on notes to Nick. */
+export function textMail(subject, label, text, { support = false } = {}) {
   const paras = String(text || '').replace(/\r\n?/g, '\n').split(/\n{2,}/).filter((p) => p.trim());
-  const body = paras.map((p) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#3d2e57;">${esc(p.trim()).replace(/https:\/\/[^\s<>"']+/g, (u) => {
+  const body = paras.map((p) => `<p style="margin:0 0 14px;font-family:${SANS};font-size:15px;line-height:1.65;color:${C.body};">${esc(p.trim()).replace(/https:\/\/[^\s<>"']+/g, (u) => {
     let tail = ''; if (/[.,)]$/.test(u)) { tail = u.slice(-1); u = u.slice(0, -1); }
-    return `<a href="${u}" style="color:#c8175f;">${u}</a>${tail}`;
+    return `<a href="${u}" style="color:${C.purple};">${u}</a>${tail}`;
   }).replace(/\n/g, '<br>')}</p>`).join('');
-  return { subject: one(subject, 150), text: String(text || ''), html: shell(label, body) };
+  // The plain-text copy stays exactly the words Nick wrote (his tap in /admin sends what he saw); the frame adds the Support us button.
+  return { subject: one(subject, 150), text: String(text || ''), html: shell(label, label, body, { support, preheader: one(paras[0] || '', 120) }) };
 }

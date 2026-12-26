@@ -9,7 +9,7 @@
 // "Once" is the column mailing_list.welcome_sent: claimed BEFORE sending (so two confirms at once never send two), released if the
 // send fails. People who were already on the list when this shipped are marked as welcomed (0) so nobody gets a late welcome.
 // Wording comes from the site itself: `about` (the Home line, src/data/site.js) and `startingPrices` (src/data/servicePrices.js).
-// Look: Studio Neon (email-neon.js, Nick's pick on Dec 20, 2026), with 2 random Artist Bible tips (src/data/bible-tips.js).
+// Look: the NuRenaissance look (email-look.js via email-neon.js; Studio Neon until Dec 26, 2026), with 2 random Artist Bible tips.
 import { sendMail } from './client-mail.js';
 import { neonEmail } from './email-neon.js';
 import { pickTips, TIPS_PER_EMAIL } from '../data/bible-tips.js';
@@ -22,7 +22,7 @@ const SITE = 'https://www.nrnszn.com';
 export const MAIN_SERVICES = ['Video production', 'Photography', 'Web design & apps'];
 export const WELCOME_FOOT = 'You get this because you joined the NuCommunity at nrnszn.com and ticked NuRenaissance Media. Our newsletter only comes when we have news.';
 
-/** The welcome e-mail for one person, in the Studio Neon look (email-neon.js) with 2 random Artist Bible tips.
+/** The welcome e-mail for one person, in the NuRenaissance look (email-neon.js) with 2 random Artist Bible tips.
  *  `manage` = their own manage link (prefsUrl). `rand` can be swapped in tests. */
 export function welcomeEmail({ name = '', manage = `${SITE}/mailing-list`, rand = Math.random } = {}) {
   const first = String(name || '').trim().split(/\s+/)[0].slice(0, 40);

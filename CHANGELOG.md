@@ -4,6 +4,11 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.134 · Dec 26, 2026
+- Every e-mail the site sends now has the look of our holiday e-mails: a purple header with the logo, a gold label, a big all-caps headline, a wavy edge into a white body, gold buttons and the sign-off "The NuRenaissance Team". That covers the newsletter and welcome e-mail (until now in the dark "Studio Neon" look), the request, estimate, booking, quote, recap, project update and file e-mails to clients, the mailing-list confirmation and the sign-in link.
+- E-mails to clients and subscribers end with "Want to back independent art?" and a Support us button to nrnszn.com/support. The sign-in link, the list confirmation and project updates that say a project was paused or cancelled leave it out.
+- The welcome e-mail and the newsletter now show our mailing address in the footer.
+
 ## 3.133 · Dec 26, 2026
 - Services FAQ: a new answer says Digital Foundation includes lyric syncing for up to 5 songs, $15 a song after that.
 

@@ -9,6 +9,7 @@
 // CLIENT_MAILS_PER_DAY when a database is connected. Every bit of text people typed is escaped.
 import { NOTIFY_EMAIL } from './survey.js';
 import { CF_PROJECTS_FROM, cloudflareMailReady, sendViaCloudflare } from './cf-mail.js';
+import { nrnEmail, para, pill, rowsTable, note } from './email-look.js';
 
 export const CLIENT_MAILS_PER_DAY = 30;
 export const FROM = 'NuRenaissance Media <projects@mail.nrnszn.com>';
@@ -17,32 +18,14 @@ const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</
 const one = (s, n = 200) => String(s == null ? '' : s).replace(/[\r\n]+/g, ' ').trim().slice(0, n);
 export const usd = (n) => '$' + (Math.round(Number(n) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 
-/** A branded email (same look as the sign-in email). paragraphs: plain text; rows: [label, value] pairs; button: {label, url}. */
-export function branded({ subject, preheader = '', heading, paragraphs = [], rows = [], button = null, footnote = '' }) {
-  const p = (t) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.55;color:#3d3450;">${esc(t).replace(/\n/g, '<br>')}</p>`;
-  const table = rows.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 18px;border-collapse:collapse;">${rows.map(([k, v]) => `<tr><td style="padding:9px 0;border-top:1px solid #eee8f5;font-size:14px;color:#6f6585;vertical-align:top;width:38%;">${esc(k)}</td><td style="padding:9px 0;border-top:1px solid #eee8f5;font-size:15px;color:#1d1528;vertical-align:top;">${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>` : '';
-  const btn = button && /^https:\/\//.test(button.url) ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px auto 4px;"><tr><td align="center" bgcolor="#c8175f" style="border-radius:999px;"><a href="${esc(button.url)}" style="display:inline-block;padding:14px 32px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:999px;">${esc(button.label)}</a></td></tr></table>` : '';
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${esc(subject)}</title></head>
-<body style="margin:0;padding:0;background:#f3f0f8;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f3f0f8;">${esc(preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f3f0f8;"><tr><td align="center" style="padding:32px 16px;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e4dcef;">
-    <tr><td align="center" style="background:#140f1f;padding:24px 24px 18px;">
-      <img src="${SITE}/email/mascot.png" width="60" height="60" alt="" style="display:block;border:0;width:60px;height:60px;">
-      <div style="font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:bold;color:#f5c542;padding-top:6px;">NuRenaissance Media</div>
-    </td></tr>
-    <tr><td style="padding:30px 30px 18px;font-family:Arial,Helvetica,sans-serif;color:#1d1528;">
-      <h1 style="margin:0 0 14px;font-size:23px;line-height:1.25;color:#1d1528;">${esc(heading)}</h1>
-      ${paragraphs.map(p).join('')}${table}${btn}
-    </td></tr>
-    ${footnote ? `<tr><td style="padding:16px 30px;background:#faf8fd;border-top:1px solid #eee8f5;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#6f6585;">${esc(footnote)}</td></tr>` : ''}
-  </table>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;"><tr><td align="center" style="padding:18px 16px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#8a8199;">
-    NuRenaissance Media · Reply to this email to reach us<br><a href="${SITE}" style="color:#8a8199;">nrnszn.com</a> · <a href="${SITE}/terms" style="color:#8a8199;">Terms</a> · <a href="${SITE}/privacy-policy" style="color:#8a8199;">Privacy policy</a>
-  </td></tr></table>
-</td></tr></table></body></html>`;
-  const text = [heading, '', ...paragraphs.flatMap((t) => [t, '']), ...rows.map(([k, v]) => `${k}: ${v}`), ...(rows.length ? [''] : []),
-    ...(button ? [`${button.label}: ${button.url}`, ''] : []), ...(footnote ? [footnote, ''] : []), 'NuRenaissance Media', 'nrnszn.com'].join('\n');
+/** A branded email in the NuRenaissance look (email-look.js, the holiday e-mail layout since Dec 26, 2026). paragraphs: plain text;
+ *  rows: [label, value] pairs; button: {label, url}; support: true adds "Want to back independent art?" + Support us (client e-mails);
+ *  signoff: false leaves out "The NuRenaissance Team" (notes to Nick). */
+export function branded({ subject, preheader = '', kicker = '', heading, paragraphs = [], rows = [], button = null, footnote = '', support = false, signoff = true }) {
+  const body = paragraphs.map((t) => para(t)).join('') + rowsTable(rows) + (button ? pill(button.label, button.url) : '') + (footnote ? note(footnote) : '');
+  const bodyText = [...paragraphs.flatMap((t) => [t, '']), ...rows.map(([k, v]) => `${k}: ${v}`), ...(rows.length ? [''] : []),
+    ...(button && /^https:\/\//.test(button.url) ? [`${button.label}: ${button.url}`, ''] : []), ...(footnote ? [footnote] : [])].join('\n');
+  const { html, text } = nrnEmail({ subject, preheader, kicker, heading, body, bodyText, support, signoff });
   return { subject: one(subject, 150), html, text };
 }
 
@@ -94,6 +77,7 @@ export function leadEmails(p) {
     ],
     rows: [['Services', summary || '(not listed)'], ...(Number.isFinite(total) && total > 0 ? [['Estimated total', usd(total)]] : []), ...(p.timeline ? [['Timeline', one(p.timeline, 120)]] : [])],
     button: { label: 'Book a 30-minute call', url: `${SITE}/services?book=1` },
+    kicker: 'Request received', support: true,
     footnote: 'Questions in the meantime? Just reply to this email. If you have a NuRenaissance account, you can follow your request at nrnszn.com/account.',
   });
   const owner = branded({
@@ -105,6 +89,7 @@ export function leadEmails(p) {
       ['Timeline', one(p.timeline, 120) || '(none)'], ['Heard about us', one(p.heardAbout, 120) || '(none)'], ['Services', summary || '(none)'],
       ['Estimate', Number.isFinite(total) ? usd(total) : '(none)'], ['Details', String(p.details || '').slice(0, 3000) || '(none)']],
     button: { label: 'Open Clients & projects', url: `${SITE}/admin#clients` },
+    kicker: 'New request', signoff: false,
   });
   return { client, owner };
 }
@@ -129,6 +114,7 @@ export function estimateEmail(p) {
     paragraphs: ['Here\u2019s the estimate for what you picked on nrnszn.com:'],
     rows: [...(items.length ? items.map((it, i) => [i ? '' : 'Services', it]) : [['Services', '(no services selected)']]), ['Estimated total', usd(Number.isFinite(total) ? total : 0)]],
     button: { label: 'Book a 30-minute call', url: `${SITE}/services?book=1` },
+    kicker: 'Estimate', support: true,
     footnote: 'This is an estimate from our published prices. Your written quote after a short call has the final price, dates and what is included. A $50 deposit books your date and counts toward the total.' + (/January music video/.test(summary) ? ' The January 2027 music video offer ($500) takes a $250 deposit instead, which counts toward its $500.' : '') + ' Questions? Just reply to this email.',
   });
 }
@@ -161,6 +147,7 @@ export function statusEmail(p) {
     paragraphs: [`Hi ${one(p.clientName, 60).split(' ')[0] || 'there'},`, line],
     rows,
     button: link ? { label: p.status === 'done' ? 'Get your files' : 'Review it here', url: link } : { label: 'See your project', url: `${SITE}/account#nrn` },
+    kicker: 'Project update', support: p.status !== 'cancelled' && p.status !== 'paused',
     footnote: 'You can follow every project at nrnszn.com/account (sign in with this email address). Reply to this email to reach us.',
   });
 }
@@ -174,6 +161,7 @@ export function fileEmail(p) {
     paragraphs: [`Hi ${one(p.clientName, 60).split(' ')[0] || 'there'},`, `We added "${one(p.title, 120)}" to your project "${one(p.projectTitle, 120)}". Open your account to watch or download it, then approve it or tell us what to change. Two rounds of changes are included.`],
     rows: p.note ? [['Note from us', String(p.note).slice(0, 1000)]] : [],
     button: { label: 'Review it', url: `${SITE}/account#nrn` },
+    kicker: 'Project update', support: true,
     footnote: 'Sign in at nrnszn.com/account with this email address. Reply to this email to reach us.',
   });
 }

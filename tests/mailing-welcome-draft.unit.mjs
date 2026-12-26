@@ -140,13 +140,15 @@ test('Artist Bible tips: real chapter links, three different ones, random but ne
   assert.deepEqual(pickTips(3, fixed).map((t) => t.tip).length, 3);
 });
 
-test('newsletter in the Studio Neon look: sections from "Title:" + "- " lines, the same tips for the test and the send, links escaped', async () => {
+test('newsletter in the NuRenaissance look: sections from "Title:" + "- " lines, the same tips for the test and the send, links escaped', async () => {
   assert.deepEqual(blocksFrom('Hello there.\n\nComing up:\n- Sat, Jan 9: Open mic\n- Jan 16: Show\n\nJust: a line'), [
     { text: 'Hello there.' }, { title: 'Coming up', items: ['Sat, Jan 9: Open mic', 'Jan 16: Show'] }, { text: 'Just: a line' }]);
   const { env } = setup();
   const issue = { subject: 'Hi <b>', heading: 'Hello', body: 'Intro\n\nNew on nrnszn.com in December:\n- One <script>\n- Two', link: 'https://www.nrnszn.com/events', linkLabel: 'Go' };
   const a = await N.newsEmail(env, issue, 'a@b.co'), b = await N.newsEmail(env, issue, '');
-  assert.match(a.html, /\/\/ NEW ON NRNSZN\.COM IN DECEMBER/); assert.doesNotMatch(a.html, /<script>|<b>/);
+  assert.match(a.html, /<h2[^>]*>(<span[^>]*><\/span>)?New on nrnszn\.com in December<\/h2>/);
+  assert.match(a.html, /href="https:\/\/www\.nrnszn\.com\/support\/"[^>]*>Support us</, 'the Support us button (Dec 26, 2026)');
+  assert.match(a.html, /14919 Lebanon Rd/, 'the mailing address in the footer'); assert.doesNotMatch(a.html, /<script>|<b>/);
   const tips = (h) => [...h.matchAll(/bible\.nrnszn\.com\/guides\/[a-z-]+/g)].map((m) => m[0]).join();
   assert.equal(tips(a.html), tips(b.html), 'test copy and real send show the same tips');
   assert.equal(N.issueTips(issue).length, 2);
