@@ -55,7 +55,7 @@ test('an upcoming admin event page: tickets, details, flyer, share tags, and not
   await expect(page.locator('#evp-img')).toHaveAttribute('src', /\/api\/flyer\?id=f1f1f1f1f1f1&size=900/); await expect(page.locator('#evp-note')).toBeHidden();
   expect(await page.title()).toBe('Spring <Showcase> & "Friends" | NuRenaissance'); expect(await page.locator('meta[name="robots"]').count()).toBe(0);
   expect(await page.locator('meta[property="og:image"]').getAttribute('content')).toContain('/api/flyer?id=f1f1f1f1f1f1&size=900');
-  const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent() || '{}'); expect([ld.name, ld.offers.url]).toEqual(['Spring <Showcase> & "Friends"', 'https://www.nrnszn.com/support']);
+  const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent() || '{}'); expect([ld.name, ld.offers, ld.organizer.url]).toEqual(['Spring <Showcase> & "Friends"', undefined, 'https://www.nrnszn.com']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   const serious = (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id);
   expect(serious).toEqual([]); expect(errors).toEqual([]);

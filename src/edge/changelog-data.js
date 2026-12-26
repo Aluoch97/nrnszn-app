@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.137 · Dec 26, 2026",
+  "intro": [],
+  "items": [
+   "Event pages no longer list a ticket offer in the data search engines read, because our events have no price to give and we don't guess one (Google Search Console asked for the price). The Get tickets button on the page stays."
+  ]
+ },
+ {
   "title": "3.136 · Dec 26, 2026",
   "intro": [],
   "items": [

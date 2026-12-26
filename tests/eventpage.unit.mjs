@@ -38,7 +38,7 @@ test('the page for an admin event: title, description, address, share picture an
   assert.ok(!/name="robots"/.test(html), 'a real event is not hidden from search');
   const json = /<script type="application\/json" id="event-data">([\s\S]*?)<\/script>/.exec(html)[1]; assert.equal(JSON.parse(json).title, 'Spring Showcase');
   const ld = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1]);
-  assert.deepEqual([ld['@type'], ld.name, ld.startDate, ld.location.name, ld.offers.url], ['Event', 'Spring Showcase', '2099-04-04', 'HOME Studios', 'https://www.nrnszn.com/support']);
+  assert.deepEqual([ld['@type'], ld.name, ld.startDate, ld.location.name, ld.offers, ld.organizer.url], ['Event', 'Spring Showcase', '2099-04-04', 'HOME Studios', undefined, 'https://www.nrnszn.com']);
 });
 
 test('nothing typed in /admin can break out of the page: tags, quotes, "</script>" and special characters stay words', () => {
@@ -50,8 +50,8 @@ test('nothing typed in /admin can break out of the page: tags, quotes, "</script
   const head = html.slice(0, html.indexOf('</head>')); assert.ok(!head.includes('"><img') && !head.includes('onerror=alert(1)>'), 'attributes stay closed');
 });
 
-test('search data only offers tickets for real https links, and the page works with no flyer', () => {
-  assert.equal(eventJsonLd(ev({ tickets: 'javascript:alert(1)' }), 'u', '').offers, undefined); assert.equal(eventJsonLd(ev({ tickets: '' }), 'u', '').offers, undefined); assert.equal(eventJsonLd(ev(), 'u', '').image, undefined);
+test('search data never offers tickets (no price is known, so none is guessed), and the page works with no flyer', () => {
+  assert.equal(eventJsonLd(ev({ tickets: 'https://tix.example/1' }), 'u', '').offers, undefined); assert.equal(eventJsonLd(ev({ tickets: 'javascript:alert(1)' }), 'u', '').offers, undefined); assert.equal(eventJsonLd(ev({ tickets: '' }), 'u', '').offers, undefined); assert.equal(eventJsonLd(ev(), 'u', '').image, undefined);
   assert.match(renderEventPage(TEMPLATE, ev(), 'https://www.nrnszn.com'), /og:image" content="https:\/\/www\.nrnszn\.com\/img\/share\.jpg"/);
 });
 
