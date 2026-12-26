@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.131 · Dec 25, 2026",
+  "intro": [],
+  "items": [
+   "Admin services no longer offer Monthly Momentum or social media management (light and standard). Creative consultations and Digital Foundation stay."
+  ]
+ },
+ {
   "title": "3.130 · Dec 25, 2026",
   "intro": [],
   "items": [

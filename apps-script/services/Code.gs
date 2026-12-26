@@ -571,7 +571,7 @@ function buildQuoteInvoiceEmail(name, summary, total, timeLabel) {
     addIncluded('\uD83D\uDCE1 Livestream:', 'Covers the live broadcast only — highlight reels and clips are billed separately. Stream archive access is immediate after the broadcast; high-quality backup files are available on request within 14 days.');
   }
   if (hasAdmin) {
-    addIncluded('\uD83D\uDCCB Admin services:', 'One-time services (like Digital Foundation) are non-refundable once work has begun, with 2 free revisions included on deliverables like your YouTube banner (extra rounds $25/round). Recurring services (Monthly Momentum, social media management) are billed at the start of each cycle and require 14 days\u2019 written notice to cancel.');
+    addIncluded('\uD83D\uDCCB Admin services:', 'One-time services (like Digital Foundation) are non-refundable once work has begun, with 2 free revisions included on deliverables like your YouTube banner (extra rounds $25/round).');
   }
 
   var plainBody = [
