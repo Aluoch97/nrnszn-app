@@ -290,12 +290,12 @@ for (const [when, on] of [['2027-01-01T06:30:00Z', true], ['2027-01-31T23:00:00Z
   });
 }
 
-test('Digital Foundation pieces: lyric syncing is per song, and pieces that add up to the package price offer to switch to it', async ({ page }, info) => {
+test('Digital Foundation pieces: lyric syncing is per song; no reminder while the pieces cost less than the package', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone-390', 'one size');
   const tier = (name: string, price: number, sortOrder: number) => ({ name, price, deposit: 0, depositCredited: false, description: '', sortOrder });
   const feed = { source: 'sheet', bundles: [], services: [svc({ id: 'admin', name: 'Admin services', icon: 'briefcase', pricingModel: 'package', deposit: 0, startingPrice: 75, tiers: [
-    tier('Creative consultation', 75, 1), tier('Digital Foundation', 500, 2), tier('YouTube Official Artist Channel', 150, 3),
-    tier('Royalty setup', 200, 4), tier('Lyric syncing (per song)', 20, 5),
+    tier('Creative consultation', 75, 1), tier('Digital Foundation', 400, 2), tier('YouTube Official Artist Channel', 150, 3),
+    tier('Royalty setup', 150, 4), tier('Lyric syncing (per song)', 15, 5),
   ] })] };
   await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(feed) }));
   await page.route('**/script.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(feed) }));
@@ -303,23 +303,49 @@ test('Digital Foundation pieces: lyric syncing is per song, and pieces that add 
   const card = page.locator('.nrn-card[data-id="admin"]');
   await card.click();
   const pick = (i: number) => card.locator(`[data-field="tierToggle"][data-value="${i}"]`).click();
-  // start from the lyric syncing alone: consultation is picked by default, so swap it out
+  const songs = async (n: number) => { await page.fill('#nrn-songs-admin', String(n)); await page.locator('#nrn-songs-admin').dispatchEvent('change'); };
+  // lyric syncing alone (consultation is picked by default, so swap it out)
   await pick(4); await pick(0);
   await expect(card.locator('#nrn-songs-admin')).toHaveValue('1');
-  await expect(card.locator('.nrn-config-total')).toHaveText('Total: $20');
-  await page.fill('#nrn-songs-admin', '6'); await page.locator('#nrn-songs-admin').dispatchEvent('change');
-  await expect(card.locator('.nrn-config-total')).toHaveText('Total: $120');
-  await expect(card).toContainText('6 songs @ $20');
+  await expect(card.locator('.nrn-config-total')).toHaveText('Total: $15');
+  await songs(6);
+  await expect(card.locator('.nrn-config-total')).toHaveText('Total: $90');
+  await expect(card).toContainText('6 songs @ $15');
   await expect(card.locator('[data-df-nudge]')).toHaveCount(0);   // one piece: no reminder
-  await pick(2);                                                     // $150 + $120 = $270, still under $500
+  await pick(2);                                                     // $150 + $90 = $240
   await expect(card.locator('[data-df-nudge]')).toHaveCount(0);
-  await pick(3);                                                     // + $200 = $470
+  await pick(3);                                                     // + $150 = $390; Digital Foundation with 6 songs = $400 + $15
   await expect(card.locator('[data-df-nudge]')).toHaveCount(0);
-  await page.fill('#nrn-songs-admin', '8'); await page.locator('#nrn-songs-admin').dispatchEvent('change');   // $510
-  await expect(card.locator('[data-df-nudge]')).toContainText('These add up to $510. Digital Foundation covers all of this and more for $500.');
+  await songs(10);                                                   // $450 vs Digital Foundation $400 + 5 x $15 = $475: still not cheaper
+  await expect(card.locator('[data-df-nudge]')).toHaveCount(0);
+  await songs(5);                                                    // $375 vs $400
+  await expect(card.locator('[data-df-nudge]')).toHaveCount(0);
+});
+
+test('Digital Foundation reminder: pieces worth the package price offer the switch; songs past 5 are added on', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone-390', 'one size');
+  const tier = (name: string, price: number, sortOrder: number) => ({ name, price, deposit: 0, depositCredited: false, description: '', sortOrder });
+  const feed = { source: 'sheet', bundles: [], services: [svc({ id: 'admin', name: 'Admin services', icon: 'briefcase', pricingModel: 'package', deposit: 0, startingPrice: 75, tiers: [
+    tier('Creative consultation', 75, 1), tier('Digital Foundation', 400, 2), tier('YouTube Official Artist Channel', 150, 3),
+    tier('Royalty setup', 150, 4), tier('Streaming profile verification', 75, 5), tier('Lyric syncing (per song)', 15, 6),
+  ] })] };
+  await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(feed) }));
+  await page.route('**/script.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(feed) }));
+  await page.goto('/services/');
+  const card = page.locator('.nrn-card[data-id="admin"]');
+  await card.click();
+  const pick = (i: number) => card.locator(`[data-field="tierToggle"][data-value="${i}"]`).click();
+  const songs = async (n: number) => { await page.fill('#nrn-songs-admin', String(n)); await page.locator('#nrn-songs-admin').dispatchEvent('change'); };
+  await pick(2); await pick(0); await pick(3); await pick(4);       // $375: under $400
+  await expect(card.locator('[data-df-nudge]')).toHaveCount(0);
+  await pick(5); await songs(8);                                     // $375 + $120 = $495; package = $400 + 3 x $15 = $445
+  await expect(card.locator('[data-df-nudge]')).toContainText('These add up to $495. Digital Foundation covers all of this and more for $445.');
   await card.locator('[data-field="useDF"]').click();
   await expect(card.locator('[data-df-nudge]')).toHaveCount(0);
-  await expect(card.locator('.nrn-config-total')).toHaveText('Total: $500');
   await expect(card.locator('[data-field="tierToggle"][data-value="1"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(card.locator('#nrn-songs-admin')).toHaveCount(0);
+  await expect(card).toContainText('Lyric syncing past 5 songs (3 @ $15): $45');
+  await expect(card.locator('.nrn-config-total')).toHaveText('Total: $445');
+  await expect(card.locator('label[for="nrn-songs-admin"]')).toContainText('5 included, then $15 each');
+  await songs(4);
+  await expect(card.locator('.nrn-config-total')).toHaveText('Total: $400');
 });
