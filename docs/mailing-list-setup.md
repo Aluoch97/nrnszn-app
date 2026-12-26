@@ -77,6 +77,15 @@ the whole account (shared with NuDirectory, the survey and Soul Vault), so at mo
 list is sent in daily portions: the issue shows "N to go" and a **Send the rest** button for the next day. Nobody gets the same
 issue twice.
 
+## NuCommunity in Resend (Dec 26, 2026)
+
+Holiday and studio e-mails are Resend **broadcasts** to the Resend segment **NuCommunity** (id in `NUCOMMUNITY_SEGMENT`,
+`src/edge/mailing.js`; it was the empty default "General" segment, renamed because the free plan allows three segments). When someone
+confirms the NuRenaissance Media tick, the site adds them to that segment (`toResend`); unticking it on the manage link takes them out
+(`offResend`). People who joined before this are copied over by **Send the waiting ones again** in /admin > Submissions > Mailing list.
+The Monday Roundup segment stays for the Roundup only. A Cloudflare Text variable `RESEND_NUCOMMUNITY_SEGMENT` overrides the id
+(`off` turns it off). Note: a Resend broadcast's own unsubscribe link unsubscribes the contact from every broadcast, the Roundup included.
+
 ## Limits
 
 - 5 sign-ups an hour from one internet address, 3 confirmation e-mails a day to one address, 40 confirmation e-mails a day in

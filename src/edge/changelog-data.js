@@ -1,6 +1,14 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.136 · Dec 26, 2026",
+  "intro": [],
+  "items": [
+   "The Events page now has the next show in the page itself, so link previews, search engines and phones without JavaScript see it (it used to say \"Loading the next show…\"). Sharing the Events link shows the next show's date and place.",
+   "Joining NuCommunity on the home page also puts you on the NuCommunity list we use for our holiday and studio e-mails; leaving NuCommunity takes you off it. The Monday Roundup list stays for the Roundup."
+  ]
+ },
+ {
   "title": "3.135 · Dec 26, 2026",
   "intro": [],
   "items": [
