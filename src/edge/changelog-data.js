@@ -1,6 +1,14 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.135 · Dec 26, 2026",
+  "intro": [],
+  "items": [
+   "Tidier e-mails, same holiday look: headlines get smaller when a long word would not fit a phone, the footer is one centered column, buttons with long labels wrap neatly, details line up as label and amount, and services in the welcome e-mail are a simple list with prices on the right. The request e-mails have shorter headlines (\"We got your request\", \"New request\").",
+   "Our newsletter is now called NuCommunity: its label, the sign-up confirmation and the welcome e-mail say so."
+  ]
+ },
+ {
   "title": "3.134 · Dec 26, 2026",
   "intro": [],
   "items": [

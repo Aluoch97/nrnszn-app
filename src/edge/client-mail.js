@@ -21,11 +21,11 @@ export const usd = (n) => '$' + (Math.round(Number(n) * 100) / 100).toLocaleStri
 /** A branded email in the NuRenaissance look (email-look.js, the holiday e-mail layout since Dec 26, 2026). paragraphs: plain text;
  *  rows: [label, value] pairs; button: {label, url}; support: true adds "Want to back independent art?" + Support us (client e-mails);
  *  signoff: false leaves out "The NuRenaissance Team" (notes to Nick). */
-export function branded({ subject, preheader = '', kicker = '', heading, paragraphs = [], rows = [], button = null, footnote = '', support = false, signoff = true }) {
+export function branded({ subject, preheader = '', kicker = '', heading, intro = '', paragraphs = [], rows = [], button = null, footnote = '', support = false, signoff = true }) {
   const body = paragraphs.map((t) => para(t)).join('') + rowsTable(rows) + (button ? pill(button.label, button.url) : '') + (footnote ? note(footnote) : '');
   const bodyText = [...paragraphs.flatMap((t) => [t, '']), ...rows.map(([k, v]) => `${k}: ${v}`), ...(rows.length ? [''] : []),
     ...(button && /^https:\/\//.test(button.url) ? [`${button.label}: ${button.url}`, ''] : []), ...(footnote ? [footnote] : [])].join('\n');
-  const { html, text } = nrnEmail({ subject, preheader, kicker, heading, body, bodyText, support, signoff });
+  const { html, text } = nrnEmail({ subject, preheader, kicker, heading, intro, body, bodyText, support, signoff });
   return { subject: one(subject, 150), html, text };
 }
 
@@ -68,7 +68,8 @@ export function leadEmails(p) {
   const client = branded({
     subject: 'We got your request · NuRenaissance Media',
     preheader: 'Thanks for reaching out. Here is what happens next.',
-    heading: `Thanks, ${first}. We got your request.`,
+    heading: 'We got your request',
+    intro: `Thanks for reaching out, ${first}.`,
     paragraphs: [
       'Here is what you picked. The total is an estimate from our published prices; your quote is confirmed after we talk.',
       'What happens next:\n1. We read every request and reply within 3 business days.\n2. We set up a short call (or you can book one yourself with the button below).\n3. You get a written quote with the final price, dates and what is included.\n4. A $50 deposit books your date. It counts toward the total.',
@@ -83,7 +84,8 @@ export function leadEmails(p) {
   const owner = branded({
     subject: `New service request: ${name}`,
     preheader: summary.slice(0, 120),
-    heading: `New request from ${name}`,
+    heading: 'New request',
+    intro: `From ${name}`,
     paragraphs: ['Reply to the client within 3 business days (the confirmation email promised that). It is also saved in the NuServices sheet.'],
     rows: [['Name', name], ['Email', one(p.email, 200)], ['Phone', one(p.phone, 40) || '(none)'], ['Where', one(p.location, 120) || '(none)'], ['Artist or business', one(p.role, 60) || '(none)'],
       ['Timeline', one(p.timeline, 120) || '(none)'], ['Heard about us', one(p.heardAbout, 120) || '(none)'], ['Services', summary || '(none)'],
