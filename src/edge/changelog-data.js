@@ -4,7 +4,8 @@ export const RELEASES = [
   "title": "3.135 · Dec 26, 2026",
   "intro": [],
   "items": [
-   "Cleaner e-mails: the text, lists and details now line up on the left instead of the center, the footer is one tidy column, and headlines get smaller when a long word would not fit a phone. Services in the welcome e-mail are a simple list with prices on the right, buttons with long labels no longer squeeze, and the request e-mails have shorter headlines (\"We got your request\", \"New request\")."
+   "Tidier e-mails, same holiday look: headlines get smaller when a long word would not fit a phone, the footer is one centered column, buttons with long labels wrap neatly, details line up as label and amount, and services in the welcome e-mail are a simple list with prices on the right. The request e-mails have shorter headlines (\"We got your request\", \"New request\").",
+   "Our newsletter is now called NuCommunity: its label, the sign-up confirmation and the welcome e-mail say so."
   ]
  },
  {

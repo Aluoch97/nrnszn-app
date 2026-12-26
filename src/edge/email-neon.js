@@ -22,7 +22,7 @@ export function videoCard(t) {
     + `<a href="${esc(watch)}" style="display:block;padding:12px 16px;text-decoration:none;"><span style="font-family:${SANS};font-size:15px;font-weight:700;line-height:1.4;color:${C.ink};">&#9654;&nbsp; ${esc(label)}</span><br><span style="font-family:${SANS};font-size:13px;color:${C.purple};">Watch on YouTube</span></a>`
     + `</td></tr></table>`;
 }
-const item = (t) => videoCard(t) || `<p style="margin:0 0 8px;padding-left:16px;text-indent:-16px;font-family:${SANS};font-size:15px;line-height:1.6;color:${C.body};text-align:left;"><span aria-hidden="true" style="color:${C.ring};font-weight:700;">&#8226;</span>&nbsp; ${linkify(esc(t))}</p>`;
+const item = (t) => videoCard(t) || `<p style="margin:0 0 8px;font-family:${SANS};font-size:15px;line-height:1.6;color:${C.body};text-align:center;"><span aria-hidden="true" style="color:${C.ring};font-weight:700;">&#8226;</span>&nbsp; ${linkify(esc(t))}</p>`;
 
 /** Splits plain text into blocks: a block whose first line ends with ":" and whose other lines start with "- " is a section (label + items). */
 export function blocksFrom(text) {

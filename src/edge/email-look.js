@@ -30,9 +30,9 @@ export const linkify = (escaped, color = C.purple) => escaped.replace(/https:\/\
 });
 
 /** One paragraph of plain text (escaped, line breaks kept, https links clickable). */
-export const para = (t, { size = 15, center = false } = {}) => `<p style="margin:0 0 14px;font-family:${SANS};font-size:${size}px;line-height:1.65;font-weight:400;color:${C.body};text-align:${center ? 'center' : 'left'};">${linkify(esc(t)).replace(/\n/g, '<br>')}</p>`;
+export const para = (t, { size = 15, center = true } = {}) => `<p style="margin:0 0 14px;font-family:${SANS};font-size:${size}px;line-height:1.65;font-weight:400;color:${C.body};text-align:${center ? 'center' : 'left'};">${linkify(esc(t)).replace(/\n/g, '<br>')}</p>`;
 /** A section title with the pink ring bullet, like the holiday e-mails. */
-export const title = (t) => `<h2 style="font-family:${HEAD};font-size:20px;line-height:1.2;font-weight:400;letter-spacing:.03em;text-transform:uppercase;color:${C.ink};margin:22px 0 10px;text-align:left;"><span aria-hidden="true" style="display:inline-block;width:8px;height:8px;border:3px solid ${C.ring};border-radius:50%;vertical-align:middle;margin:0 10px 3px 0;"></span>${esc(t)}</h2>`;
+export const title = (t) => `<h2 style="font-family:${HEAD};font-size:22px;line-height:1.15;font-weight:400;letter-spacing:.03em;text-transform:uppercase;color:${C.ink};margin:24px 0 10px;text-align:center;"><span aria-hidden="true" style="display:inline-block;width:10px;height:10px;border:3px solid ${C.ring};border-radius:50%;vertical-align:middle;margin:0 10px 4px 0;"></span>${esc(t)}</h2>`;
 /** A gold pill button (https only, escaped; anything else draws nothing). */
 export const pill = (label, url, { center = true, margin = '18px auto 8px' } = {}) => (/^https:\/\/\S+$/.test(String(url || '')) ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0"${center ? ' align="center"' : ''} style="margin:${center ? margin : '18px 0 8px'};"><tr><td align="center" bgcolor="${C.gold}" style="background:${C.gold};border-radius:999px;"><a href="${esc(url)}" style="display:inline-block;padding:14px 28px;font-family:${SANS};font-size:14px;line-height:1.25;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${C.ink};text-decoration:none;border-radius:999px;text-align:center;">${esc(label)}</a></td></tr></table>` : '');
 /** Smaller outlined buttons in a row (links to more pages). */
@@ -41,20 +41,20 @@ export const outlineLinks = (links) => {
   return ok.length ? `<p style="margin:10px 0 4px;text-align:center;">${ok.map((l) => `<a href="${esc(l.url)}" style="display:inline-block;margin:0 4px 8px;border:2px solid ${C.purple};border-radius:999px;padding:9px 16px;font-family:${SANS};font-size:13px;font-weight:700;letter-spacing:.04em;color:${C.purple};text-decoration:none;">${esc(l.label)}</a>`).join('')}</p>` : '';
 };
 /** [label, value] rows as a clean two-column list. */
-export const rowsTable = (rows) => (rows && rows.length ? `${T('margin:10px 0 6px;border-collapse:collapse;')}${rows.map(([k, v], i) => `<tr><td valign="top" style="padding:11px 14px 11px 0;border-top:${i && !k ? '0' : `1px solid ${C.line}`};font-family:${SANS};font-size:12px;line-height:1.5;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:${C.footText};vertical-align:top;width:34%;text-align:left;">${esc(k)}</td><td valign="top" style="padding:11px 0;border-top:${i && !k ? '0' : `1px solid ${C.line}`};font-family:${SANS};font-size:15px;line-height:1.5;color:${C.ink};vertical-align:top;text-align:left;">${linkify(esc(v)).replace(/\n/g, '<br>')}</td></tr>`).join('')}<tr><td colspan="2" style="border-top:1px solid ${C.line};font-size:0;line-height:0;">&nbsp;</td></tr></table>` : '');
+export const rowsTable = (rows) => (rows && rows.length ? `${T('margin:10px 0 6px;border-collapse:collapse;')}${rows.map(([k, v], i) => `<tr><td valign="top" style="padding:11px 14px 11px 0;border-top:${i && !k ? '0' : `1px solid ${C.line}`};font-family:${SANS};font-size:12px;line-height:1.5;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:${C.footText};vertical-align:top;width:34%;text-align:left;">${esc(k)}</td><td valign="top" align="right" style="padding:11px 0;border-top:${i && !k ? '0' : `1px solid ${C.line}`};font-family:${SANS};font-size:15px;line-height:1.5;color:${C.ink};vertical-align:top;text-align:right;">${linkify(esc(v)).replace(/\n/g, '<br>')}</td></tr>`).join('')}<tr><td colspan="2" style="border-top:1px solid ${C.line};font-size:0;line-height:0;">&nbsp;</td></tr></table>` : '');
 /** Small grey note (e.g. "didn't ask for this?"). */
-export const note = (t) => `<p style="margin:14px 0 0;font-family:${SANS};font-size:13px;line-height:1.6;color:${C.footText};text-align:left;">${linkify(esc(t), C.footText)}</p>`;
+export const note = (t) => `<p style="margin:14px 0 0;font-family:${SANS};font-size:13px;line-height:1.6;color:${C.footText};text-align:center;">${linkify(esc(t), C.footText)}</p>`;
 /** A light tile with a bold line and a small line under it (services, tips). */
 export const tile = (top, bottom, url = '') => {
   const inner = `<span style="font-family:${SANS};font-size:15px;line-height:1.45;font-weight:700;color:${C.ink};">${esc(top)}</span>${bottom ? `<br><span style="font-family:${SANS};font-size:13px;line-height:1.5;color:${C.purple};">${esc(bottom)}</span>` : ''}`;
-  return `${T('margin:0 0 10px;')}<tr><td bgcolor="${C.tile}" style="background:${C.tile};border-radius:14px;padding:14px 16px;text-align:left;">${https(url) ? `<a href="${esc(url)}" style="text-decoration:none;">${inner}</a>` : inner}</td></tr></table>`;
+  return `${T('margin:0 0 10px;')}<tr><td bgcolor="${C.tile}" style="background:${C.tile};border-radius:14px;padding:14px 16px;text-align:center;">${https(url) ? `<a href="${esc(url)}" style="text-decoration:none;">${inner}</a>` : inner}</td></tr></table>`;
 };
 
 // Headline size: by length, and never so big that its longest word could run past a 320px phone, even where the mail app drops the
 // phone rule below (Gmail with other accounts) or Anton is missing and a wider sans-serif stands in.
 const longest = (h) => Math.max(1, ...String(h || '').split(/\s+/).map((w) => w.length));
-const headSize = (h) => { const n = String(h || '').length; return Math.min(n <= 16 ? 52 : n <= 26 ? 44 : n <= 40 ? 38 : 32, Math.floor(296 / (longest(h) * 0.72))); };
-const phoneSize = (h) => Math.min(headSize(h), 36);
+const headSize = (h) => { const n = String(h || '').length; return Math.min(n <= 16 ? 54 : n <= 26 ? 46 : n <= 40 ? 40 : 34, Math.floor(300 / (longest(h) * 0.62))); };
+const phoneSize = (h) => Math.min(headSize(h), 40);
 const spacer = '&#847;&zwnj;&nbsp;'.repeat(40);
 
 /**
@@ -92,7 +92,7 @@ ${intro ? `<p style="margin:0 0 ${headerButton ? 22 : 6}px;font-family:${SANS};f
 ${headerButton ? pill(headerButton.label, headerButton.url, { margin: '0 auto' }) : ''}
 </td></tr>
 <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:0;line-height:0;font-size:0;"><img src="${IMG.wave}" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0;"></td></tr>
-<tr><td class="nrn-pad" align="left" style="padding:12px 40px 10px;text-align:left;">
+<tr><td class="nrn-pad" align="center" style="padding:18px 40px 12px;text-align:center;">
 ${body}
 </td></tr>
 ${sign}${back}<tr><td class="nrn-pad" align="center" bgcolor="${C.foot}" style="background:${C.foot};padding:22px 28px 24px;font-family:${SANS};font-size:12px;line-height:1.65;color:${C.footText};text-align:center;">

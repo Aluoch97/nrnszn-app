@@ -209,8 +209,8 @@ export function signInEmail(link, origin = 'https://www.nrnszn.com') {
   const body = para(`Tap the button below to sign in. One sign-in works on every NuRenaissance app: ${apps}.`)
     + pill('Sign in', link)
     + `<p style="margin:14px 0 0;font-family:${SANS};font-size:14px;line-height:1.5;color:${C.body};text-align:center;">This link works <strong>once</strong>, for the next <strong>${LINK_MINUTES} minutes</strong>.</p>`
-    + `<p style="margin:24px 0 6px;font-family:${SANS};font-size:13px;color:${C.footText};text-align:left;">Button not working? Copy this link into your browser:</p>`
-    + `<p style="margin:0;font-family:${SANS};font-size:13px;line-height:1.45;word-break:break-all;text-align:left;"><a href="${L}" style="color:${C.purple};">${L}</a></p>`
+    + `<p style="margin:24px 0 6px;font-family:${SANS};font-size:13px;color:${C.footText};text-align:center;">Button not working? Copy this link into your browser:</p>`
+    + `<p style="margin:0;font-family:${SANS};font-size:13px;line-height:1.45;word-break:break-all;text-align:center;"><a href="${L}" style="color:${C.purple};">${L}</a></p>`
     + note('Didn\'t ask for this? You can ignore this e-mail: nobody can sign in without the link, and your account stays as it is.');
   const { html } = nrnEmail({ subject, preheader: `Your one-time link to sign in. It works for ${LINK_MINUTES} minutes.`, kicker: 'Your account', heading: 'Sign in to your account', body, signoff: false, replyNote: false });
   return { subject, text, html };

@@ -49,7 +49,7 @@ export const issueTips = (issue) => pickTips(TIPS_PER_EMAIL, seeded(`${issue.sub
 export async function newsEmail(env, issue, to) {
   const manage = to ? await prefsUrl(env, to) : 'https://www.nrnszn.com/mailing-list';
   const msg = neonEmail({
-    subject: issue.subject, preheader: issue.body.split('\n')[0].slice(0, 120), kicker: 'NuRenaissance newsletter', heading: issue.heading,
+    subject: issue.subject, preheader: issue.body.split('\n')[0].slice(0, 120), kicker: 'NuCommunity', heading: issue.heading,
     blocks: blocksFrom(issue.body),
     button: issue.link ? { label: issue.linkLabel, url: issue.link } : null,
     tips: issueTips(issue),

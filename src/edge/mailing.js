@@ -27,7 +27,7 @@ import { sendWelcome } from './mailing-welcome.js';
 
 export const SITE = 'https://www.nrnszn.com';
 export const LISTS = [
-  { id: 'services', label: 'NuRenaissance Media', what: 'Our newsletter: new services, openings and app updates' },
+  { id: 'services', label: 'NuRenaissance Media', what: 'NuCommunity: new services, openings and app updates' },
   { id: 'directory', label: 'NuDirectory', what: 'The Monday Roundup: shows and events from NuDirectory' },
   { id: 'soul', label: 'Nicólas Soul', what: 'The Soul Tribe newsletter: new music and shows' },
 ];

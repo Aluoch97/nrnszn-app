@@ -20,7 +20,7 @@ export const WELCOMES_PER_DAY = 40;
 const SITE = 'https://www.nrnszn.com';
 // The three main services, in this order, by their names on the Services page (prices come from startingPrices).
 export const MAIN_SERVICES = ['Video production', 'Photography', 'Web design & apps'];
-export const WELCOME_FOOT = 'You get this because you joined the NuCommunity at nrnszn.com and ticked NuRenaissance Media. Our newsletter only comes when we have news.';
+export const WELCOME_FOOT = 'You get this because you joined the NuCommunity at nrnszn.com and ticked NuRenaissance Media. NuCommunity e-mails only come when we have news.';
 
 /** The welcome e-mail for one person, in the NuRenaissance look (email-neon.js) with 2 random Artist Bible tips.
  *  `manage` = their own manage link (prefsUrl). `rand` can be swapped in tests. */

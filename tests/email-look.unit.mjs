@@ -61,11 +61,19 @@ test('sign-in, booking and the quote/recap frame', () => {
   assert.doesNotMatch(textMail('Quote draft ready: Jo', 'Quote draft ready', 'FYI').html, /Support us/, 'notes to Nick');
 });
 
-test('clean layout: body text left-aligned, headline never wider than a phone, one-column footer', () => {
+test('clean layout: centered holiday-style body, headline never wider than a phone, one-column footer', () => {
   const m = branded({ subject: 's', heading: 'Confirm your subscription', paragraphs: ['Hi'], rows: [['A', 'B']] });
   const size = Number(/<h1 class="nrn-h1"[^>]*font-size:(\d+)px/.exec(m.html)[1]);
-  assert.ok(size * 12 * 0.72 <= 300, `SUBSCRIPTION fits a 320px phone at ${size}px`);
-  assert.match(m.html, /<td class="nrn-pad" align="left"[^>]*text-align:left/, 'the body reads left to right, not centered');
-  assert.match(m.html, /<p style="[^"]*text-align:left;">Hi<\/p>/);
+  assert.ok(size * 12 * 0.62 <= 300, `SUBSCRIPTION fits a 320px phone at ${size}px`);
+  assert.match(m.html, /<td class="nrn-pad" align="center"[^>]*text-align:center/, 'centered like the holiday e-mails (Nick, Dec 26)');
+  assert.match(m.html, /<p style="[^"]*text-align:center;">Hi<\/p>/);
   assert.doesNotMatch(m.html, /<td align="right"/, 'the footer is one centered column');
+});
+
+test('the NuRenaissance list is called NuCommunity (Nick, Dec 26, 2026)', async () => {
+  const { newsEmail } = await import('../src/edge/mailing-news.js');
+  const { LISTS } = await import('../src/edge/mailing.js');
+  const n = await newsEmail({}, { subject: 's', heading: 'h', body: 'x' }, '');
+  assert.match(n.html, /NUCOMMUNITY/); assert.doesNotMatch(n.html, /NURENAISSANCE NEWSLETTER/i);
+  assert.match(LISTS.find((l) => l.id === 'services').what, /^NuCommunity/);
 });
