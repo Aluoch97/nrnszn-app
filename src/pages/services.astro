@@ -476,7 +476,10 @@ const SCRIPT_URL = SERVICES_API_URL;
   // ---- Digital Foundation pieces (Dec 26, 2026, Nick): each piece can be booked alone, and when the pieces someone picks add up to
   // the Digital Foundation price or more, the calculator says so and offers to switch (dfNudge). Creative consultation is not a piece.
   var DF_NAME = 'Digital Foundation';
+  var DF_INCLUDED_SONGS = 5;   // Digital Foundation includes lyric syncing for up to 5 songs, then the per-song price (Dec 26, 2026, Nick)
   function isPerSongTier(t) { return !!t && /per song/i.test(t.name || ''); }
+  function perSongPrice(s) { var t = (s.tiers || []).filter(isPerSongTier)[0]; return t ? t.price : 0; }
+  function dfExtraSongs(s, cfg) { return perSongPrice(s) > 0 ? Math.max(0, Math.max(1, Math.round(cfg.songs || 1)) - DF_INCLUDED_SONGS) : 0; }
   function dfNudge(s, cfg) {
     if (s.pricingModel !== 'package' || !Array.isArray(s.tiers)) return null;
     var dfIndex = -1;
@@ -490,8 +493,10 @@ const SCRIPT_URL = SERVICES_API_URL;
       sum += isPerSongTier(t) ? t.price * songs : t.price;
     });
     var df = s.tiers[dfIndex];
-    if (pieces < 2 || !(df.price > 0) || sum < df.price) return null;
-    return { dfIndex: dfIndex, sum: sum, price: df.price };
+    var hasSongs = cfg.tierIndices.some(function (i) { return isPerSongTier(s.tiers[i]); });
+    var dfTotal = df.price + (hasSongs ? dfExtraSongs(s, cfg) * perSongPrice(s) : 0);
+    if (pieces < 2 || !(df.price > 0) || sum < dfTotal) return null;
+    return { dfIndex: dfIndex, sum: sum, price: dfTotal };
   }
 
   function computePrice(s, cfg) {
@@ -516,6 +521,11 @@ const SCRIPT_URL = SERVICES_API_URL;
         labels.push(t.name);
 
         // Digital Foundation extra revisions ($25/round beyond the 2 free).
+        if (t.name === DF_NAME && dfExtraSongs(s, cfg) > 0 && !indices.some(function (j) { return isPerSongTier(s.tiers[j]); })) {
+          var extraSongs = dfExtraSongs(s, cfg), songFee = extraSongs * perSongPrice(s);
+          total += songFee;
+          breakdown.push('🎵 Lyric syncing past ' + DF_INCLUDED_SONGS + ' songs (' + extraSongs + ' @ $' + perSongPrice(s) + '): $' + songFee);
+        }
         if (t.name === 'Digital Foundation' && cfg.dfRevisions > 0) {
           var dfFee = cfg.dfRevisions * ADMIN_DIGITAL_FOUNDATION_REVISION_FEE;
           total += dfFee;
@@ -769,8 +779,9 @@ const SCRIPT_URL = SERVICES_API_URL;
         html += '<span class="nrn-config-row"><label class="nrn-config-label" for="nrn-consulthours-' + s.id + '">🕒 Consultation hours</label>' +
           '<input type="number" id="nrn-consulthours-' + s.id + '" min="0.5" step="0.5" class="nrn-hours-input" data-service="' + s.id + '" data-field="consultHours" value="' + cfg.consultHours + '" /></span>';
       }
-      if (selectedTiers.some(isPerSongTier)) {
-        html += '<span class="nrn-config-row"><label class="nrn-config-label" for="nrn-songs-' + s.id + '">🎵 How many songs?</label>' +
+      var songsHere = selectedTiers.some(isPerSongTier), dfSongs = !songsHere && hasDigitalFoundation && perSongPrice(s) > 0;
+      if (songsHere || dfSongs) {
+        html += '<span class="nrn-config-row"><label class="nrn-config-label" for="nrn-songs-' + s.id + '">🎵 ' + (dfSongs ? 'Songs for lyric syncing (' + DF_INCLUDED_SONGS + ' included, then $' + perSongPrice(s) + ' each)' : 'How many songs?') + '</label>' +
           '<input type="number" id="nrn-songs-' + s.id + '" min="1" step="1" class="nrn-hours-input" data-service="' + s.id + '" data-field="songs" value="' + Math.max(1, Math.round(cfg.songs || 1)) + '" /></span>';
       }
       var nudge = dfNudge(s, cfg);
@@ -944,7 +955,7 @@ const SCRIPT_URL = SERVICES_API_URL;
           // keep a consultation if one was picked; the pieces are all inside Digital Foundation
           var dfI = Number(value);
           cfg.tierIndices = cfg.tierIndices.filter(function (i) { return s.tiers[i] && s.tiers[i].name === 'Creative consultation'; });
-          cfg.tierIndices.push(dfI);
+          cfg.tierIndices.push(dfI);   // the song count stays: songs past the included ones are charged on Digital Foundation
           field = 'tierToggle'; value = String(dfI);
         }
         else if (field === 'videoType') {

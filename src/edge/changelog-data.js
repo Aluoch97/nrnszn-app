@@ -1,6 +1,15 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.132 · Dec 26, 2026",
+  "intro": [],
+  "items": [
+   "Admin services: the pieces of Digital Foundation can now be booked one at a time (YouTube Official Artist Channel $150, royalty setup $150, streaming profile verification $75, lyric syncing $15 a song).",
+   "Digital Foundation is now $400 and includes lyric syncing for up to 5 songs ($15 a song after that). When the pieces someone picks add up to more, the calculator offers to switch.",
+   "The Launch package is now $1,000."
+  ]
+ },
+ {
   "title": "3.131 · Dec 25, 2026",
   "intro": [],
   "items": [
