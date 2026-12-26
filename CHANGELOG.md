@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.135 · Dec 26, 2026
+- Cleaner e-mails: the text, lists and details now line up on the left instead of the center, the footer is one tidy column, and headlines get smaller when a long word would not fit a phone. Services in the welcome e-mail are a simple list with prices on the right, buttons with long labels no longer squeeze, and the request e-mails have shorter headlines ("We got your request", "New request").
+
 ## 3.134 · Dec 26, 2026
 - Every e-mail the site sends now has the look of our holiday e-mails: a purple header with the logo, a gold label, a big all-caps headline, a wavy edge into a white body, gold buttons and the sign-off "The NuRenaissance Team". That covers the newsletter and welcome e-mail (until now in the dark "Studio Neon" look), the request, estimate, booking, quote, recap, project update and file e-mails to clients, the mailing-list confirmation and the sign-in link.
 - E-mails to clients and subscribers end with "Want to back independent art?" and a Support us button to nrnszn.com/support. The sign-in link, the list confirmation and project updates that say a project was paused or cancelled leave it out.

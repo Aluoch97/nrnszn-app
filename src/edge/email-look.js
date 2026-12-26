@@ -30,27 +30,31 @@ export const linkify = (escaped, color = C.purple) => escaped.replace(/https:\/\
 });
 
 /** One paragraph of plain text (escaped, line breaks kept, https links clickable). */
-export const para = (t, { size = 15, center = false } = {}) => `<p style="margin:0 0 14px;font-family:${SANS};font-size:${size}px;line-height:1.65;font-weight:400;color:${C.body};${center ? 'text-align:center;' : ''}">${linkify(esc(t)).replace(/\n/g, '<br>')}</p>`;
+export const para = (t, { size = 15, center = false } = {}) => `<p style="margin:0 0 14px;font-family:${SANS};font-size:${size}px;line-height:1.65;font-weight:400;color:${C.body};text-align:${center ? 'center' : 'left'};">${linkify(esc(t)).replace(/\n/g, '<br>')}</p>`;
 /** A section title with the pink ring bullet, like the holiday e-mails. */
-export const title = (t) => `<h2 style="font-family:${HEAD};font-size:22px;line-height:1.15;font-weight:400;letter-spacing:.03em;text-transform:uppercase;color:${C.ink};margin:6px 0 10px;"><span aria-hidden="true" style="display:inline-block;width:10px;height:10px;border:3px solid ${C.ring};border-radius:50%;vertical-align:middle;margin:0 10px 4px 0;"></span>${esc(t)}</h2>`;
+export const title = (t) => `<h2 style="font-family:${HEAD};font-size:20px;line-height:1.2;font-weight:400;letter-spacing:.03em;text-transform:uppercase;color:${C.ink};margin:22px 0 10px;text-align:left;"><span aria-hidden="true" style="display:inline-block;width:8px;height:8px;border:3px solid ${C.ring};border-radius:50%;vertical-align:middle;margin:0 10px 3px 0;"></span>${esc(t)}</h2>`;
 /** A gold pill button (https only, escaped; anything else draws nothing). */
-export const pill = (label, url, { center = true, margin = '8px auto 6px' } = {}) => (/^https:\/\/\S+$/.test(String(url || '')) ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0"${center ? ' align="center"' : ''} style="margin:${center ? margin : '8px 0 6px'};"><tr><td bgcolor="${C.gold}" style="background:${C.gold};border-radius:999px;"><a href="${esc(url)}" style="display:inline-block;padding:14px 30px;font-family:${SANS};font-size:14px;line-height:1;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${C.ink};text-decoration:none;border-radius:999px;">${esc(label)}</a></td></tr></table>` : '');
+export const pill = (label, url, { center = true, margin = '18px auto 8px' } = {}) => (/^https:\/\/\S+$/.test(String(url || '')) ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0"${center ? ' align="center"' : ''} style="margin:${center ? margin : '18px 0 8px'};"><tr><td align="center" bgcolor="${C.gold}" style="background:${C.gold};border-radius:999px;"><a href="${esc(url)}" style="display:inline-block;padding:14px 28px;font-family:${SANS};font-size:14px;line-height:1.25;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${C.ink};text-decoration:none;border-radius:999px;text-align:center;">${esc(label)}</a></td></tr></table>` : '');
 /** Smaller outlined buttons in a row (links to more pages). */
 export const outlineLinks = (links) => {
   const ok = (links || []).filter((l) => l && l.label && https(l.url));
   return ok.length ? `<p style="margin:10px 0 4px;text-align:center;">${ok.map((l) => `<a href="${esc(l.url)}" style="display:inline-block;margin:0 4px 8px;border:2px solid ${C.purple};border-radius:999px;padding:9px 16px;font-family:${SANS};font-size:13px;font-weight:700;letter-spacing:.04em;color:${C.purple};text-decoration:none;">${esc(l.label)}</a>`).join('')}</p>` : '';
 };
 /** [label, value] rows as a clean two-column list. */
-export const rowsTable = (rows) => (rows && rows.length ? `${T('margin:4px 0 18px;border-collapse:collapse;')}${rows.map(([k, v]) => `<tr><td style="padding:10px 12px 10px 0;border-top:1px solid ${C.line};font-family:${SANS};font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:${C.footText};vertical-align:top;width:38%;">${esc(k)}</td><td style="padding:10px 0;border-top:1px solid ${C.line};font-family:${SANS};font-size:15px;line-height:1.5;color:${C.ink};vertical-align:top;">${linkify(esc(v)).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>` : '');
+export const rowsTable = (rows) => (rows && rows.length ? `${T('margin:10px 0 6px;border-collapse:collapse;')}${rows.map(([k, v], i) => `<tr><td valign="top" style="padding:11px 14px 11px 0;border-top:${i && !k ? '0' : `1px solid ${C.line}`};font-family:${SANS};font-size:12px;line-height:1.5;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:${C.footText};vertical-align:top;width:34%;text-align:left;">${esc(k)}</td><td valign="top" style="padding:11px 0;border-top:${i && !k ? '0' : `1px solid ${C.line}`};font-family:${SANS};font-size:15px;line-height:1.5;color:${C.ink};vertical-align:top;text-align:left;">${linkify(esc(v)).replace(/\n/g, '<br>')}</td></tr>`).join('')}<tr><td colspan="2" style="border-top:1px solid ${C.line};font-size:0;line-height:0;">&nbsp;</td></tr></table>` : '');
 /** Small grey note (e.g. "didn't ask for this?"). */
-export const note = (t) => `<p style="margin:14px 0 0;font-family:${SANS};font-size:13px;line-height:1.55;color:${C.footText};">${linkify(esc(t), C.footText)}</p>`;
+export const note = (t) => `<p style="margin:14px 0 0;font-family:${SANS};font-size:13px;line-height:1.6;color:${C.footText};text-align:left;">${linkify(esc(t), C.footText)}</p>`;
 /** A light tile with a bold line and a small line under it (services, tips). */
 export const tile = (top, bottom, url = '') => {
   const inner = `<span style="font-family:${SANS};font-size:15px;line-height:1.45;font-weight:700;color:${C.ink};">${esc(top)}</span>${bottom ? `<br><span style="font-family:${SANS};font-size:13px;line-height:1.5;color:${C.purple};">${esc(bottom)}</span>` : ''}`;
-  return `${T('margin:0 0 10px;')}<tr><td bgcolor="${C.tile}" style="background:${C.tile};border-radius:14px;padding:14px 16px;">${https(url) ? `<a href="${esc(url)}" style="text-decoration:none;">${inner}</a>` : inner}</td></tr></table>`;
+  return `${T('margin:0 0 10px;')}<tr><td bgcolor="${C.tile}" style="background:${C.tile};border-radius:14px;padding:14px 16px;text-align:left;">${https(url) ? `<a href="${esc(url)}" style="text-decoration:none;">${inner}</a>` : inner}</td></tr></table>`;
 };
 
-const headSize = (h) => { const n = String(h || '').length; return n <= 16 ? 54 : n <= 26 ? 44 : n <= 40 ? 36 : 30; };
+// Headline size: by length, and never so big that its longest word could run past a 320px phone, even where the mail app drops the
+// phone rule below (Gmail with other accounts) or Anton is missing and a wider sans-serif stands in.
+const longest = (h) => Math.max(1, ...String(h || '').split(/\s+/).map((w) => w.length));
+const headSize = (h) => { const n = String(h || '').length; return Math.min(n <= 16 ? 52 : n <= 26 ? 44 : n <= 40 ? 38 : 32, Math.floor(296 / (longest(h) * 0.72))); };
+const phoneSize = (h) => Math.min(headSize(h), 36);
 const spacer = '&#847;&zwnj;&nbsp;'.repeat(40);
 
 /**
@@ -67,34 +71,34 @@ export function nrnEmail({
 }) {
   const hs = headSize(heading);
   const manageOk = manage && https(manage.url);
-  const sign = signoff ? `<tr><td align="center" style="padding:4px 40px 28px;">${signoffLine ? `<p style="margin:0 0 4px;font-family:${SANS};font-size:15px;line-height:1.6;color:${C.body};">${esc(signoffLine)}</p>` : ''}<p style="margin:0;font-family:${HEAD};font-size:18px;line-height:1.4;font-weight:400;letter-spacing:.04em;text-transform:uppercase;color:${C.purple};">The NuRenaissance Team</p></td></tr>` : '';
-  const back = support ? `<tr><td align="center" style="padding:0 40px 34px;"><p style="margin:0 0 12px;font-family:${SANS};font-size:14px;line-height:1.6;color:${C.body};">Want to back independent art?</p>${pill('Support us', SUPPORT_URL, { margin: '0 auto' })}</td></tr>` : '';
+  const sign = signoff ? `<tr><td align="center" style="padding:14px 40px 26px;text-align:center;">${signoffLine ? `<p style="margin:0 0 4px;font-family:${SANS};font-size:15px;line-height:1.6;color:${C.body};">${esc(signoffLine)}</p>` : ''}<p style="margin:0;font-family:${HEAD};font-size:18px;line-height:1.4;font-weight:400;letter-spacing:.04em;text-transform:uppercase;color:${C.purple};">The NuRenaissance Team</p></td></tr>` : '';
+  const back = support ? `<tr><td align="center" style="padding:0 40px 32px;text-align:center;"><p style="margin:0 0 12px;font-family:${SANS};font-size:14px;line-height:1.6;color:${C.body};">Want to back independent art?</p>${pill('Support us', SUPPORT_URL, { margin: '0 auto' })}</td></tr>` : '';
   const footLinks = `<a href="${SITE}" style="color:${C.footText};text-decoration:none;">nrnszn.com</a> &nbsp;&middot;&nbsp; <a href="${SITE}/terms" style="color:${C.footText};">Terms</a> &nbsp;&middot;&nbsp; <a href="${SITE}/privacy-policy" style="color:${C.footText};">Privacy</a>`;
   const footLines = [replyNote ? 'Reply to this e-mail to reach us.' : '', why].filter(Boolean).map(esc).join(' ')
     + (manageOk ? ` <a href="${esc(manage.url)}" style="color:${C.footText};">${esc(manage.label || 'Unsubscribe')}</a>` : '');
   const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(subject)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Anton&amp;display=swap" rel="stylesheet">
-<style>@media (max-width:480px){.nrn-h1{font-size:${Math.min(hs, 40)}px !important;}.nrn-pad{padding-left:22px !important;padding-right:22px !important;}}</style></head>
+<style>@media (max-width:480px){.nrn-h1{font-size:${phoneSize(heading)}px !important;}.nrn-pad{padding-left:22px !important;padding-right:22px !important;}.nrn-outer{padding:0 !important;}}</style></head>
 <body style="margin:0;padding:0;background:${C.page};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${esc(preheader)}${spacer}</div>
-${T(`background:${C.page};`).replace('<table ', `<table bgcolor="${C.page}" `)}<tr><td align="center" style="padding:24px 10px;">
+${T(`background:${C.page};`).replace('<table ', `<table bgcolor="${C.page}" `)}<tr><td class="nrn-outer" align="center" style="padding:24px 10px;">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;">
-<tr><td class="nrn-pad" align="center" bgcolor="${C.purple}" background="${IMG.header}" style="background-color:${C.purple};background-image:url('${IMG.header}');background-position:center top;background-size:600px auto;background-repeat:no-repeat;padding:30px 36px 22px;">
+<tr><td class="nrn-pad" align="center" bgcolor="${C.purple}" background="${IMG.header}" style="background-color:${C.purple};background-image:url('${IMG.header}');background-position:center top;background-size:600px auto;background-repeat:no-repeat;padding:30px 36px 26px;">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:50%;padding:8px;"><img src="${IMG.logo}" width="52" height="52" alt="NuRenaissance logo" style="display:block;width:52px;height:52px;border:0;"></td></tr></table>
-${kicker ? `<div style="font-family:${SANS};font-size:12px;line-height:1.4;font-weight:700;letter-spacing:.22em;color:${C.goldText};margin:18px 0 8px;"><span aria-hidden="true">&#9679;&nbsp; </span>${esc(String(kicker).toUpperCase())}<span aria-hidden="true"> &nbsp;&#9679;</span></div>` : '<div style="height:16px;line-height:16px;font-size:0;">&nbsp;</div>'}
-<h1 class="nrn-h1" style="margin:0 0 14px;font-family:${HEAD};font-size:${hs}px;line-height:1.05;font-weight:400;letter-spacing:.02em;text-transform:uppercase;color:#ffffff;">${esc(heading)}</h1>
+${kicker ? `<div style="font-family:${SANS};font-size:12px;line-height:1.5;font-weight:700;letter-spacing:.16em;color:${C.goldText};margin:18px 0 10px;"><span aria-hidden="true">&#9679;&nbsp;&nbsp;</span>${esc(String(kicker).toUpperCase())}<span aria-hidden="true">&nbsp;&nbsp;&#9679;</span></div>` : '<div style="height:16px;line-height:16px;font-size:0;">&nbsp;</div>'}
+<h1 class="nrn-h1" style="margin:0 0 14px;font-family:${HEAD};font-size:${hs}px;line-height:1.08;font-weight:400;letter-spacing:.02em;text-transform:uppercase;color:#ffffff;">${esc(heading)}</h1>
 ${intro ? `<p style="margin:0 0 ${headerButton ? 22 : 6}px;font-family:${SANS};font-size:15px;line-height:1.6;color:${C.soft};">${esc(intro)}</p>` : ''}
 ${headerButton ? pill(headerButton.label, headerButton.url, { margin: '0 auto' }) : ''}
 </td></tr>
 <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:0;line-height:0;font-size:0;"><img src="${IMG.wave}" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0;"></td></tr>
-<tr><td class="nrn-pad" style="padding:18px 40px 14px;">
+<tr><td class="nrn-pad" align="left" style="padding:12px 40px 10px;text-align:left;">
 ${body}
 </td></tr>
-${sign}${back}<tr><td bgcolor="${C.foot}" style="background:${C.foot};padding:18px 28px;font-family:${SANS};font-size:12px;line-height:1.6;color:${C.footText};">
-${T()}<tr><td style="font-family:${SANS};font-size:12px;line-height:1.6;color:${C.footText};">&copy; ${esc(year)} NuRenaissance Media</td>
-<td align="right" style="font-family:${SANS};font-size:12px;line-height:1.6;">${footLinks}</td></tr></table>
-${footLines || address ? `<div style="margin-top:6px;">${footLines}${address ? `${footLines ? ' ' : ''}NuRenaissance Media &middot; ${esc(MAILING_ADDRESS)}` : ''}</div>` : ''}
+${sign}${back}<tr><td class="nrn-pad" align="center" bgcolor="${C.foot}" style="background:${C.foot};padding:22px 28px 24px;font-family:${SANS};font-size:12px;line-height:1.65;color:${C.footText};text-align:center;">
+<p style="margin:0 0 8px;font-family:${SANS};font-size:12px;line-height:1.6;color:${C.footText};">${footLinks}</p>
+${footLines ? `<p style="margin:0 0 8px;font-family:${SANS};font-size:12px;line-height:1.65;color:${C.footText};">${footLines}</p>` : ''}
+<p style="margin:0;font-family:${SANS};font-size:12px;line-height:1.65;color:${C.footText};">&copy; ${esc(year)} NuRenaissance Media${address ? ` &middot; ${esc(MAILING_ADDRESS)}` : ''}</p>
 </td></tr></table>
 </td></tr></table></body></html>`;
   const text = [

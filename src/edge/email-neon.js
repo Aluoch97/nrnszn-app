@@ -22,7 +22,7 @@ export function videoCard(t) {
     + `<a href="${esc(watch)}" style="display:block;padding:12px 16px;text-decoration:none;"><span style="font-family:${SANS};font-size:15px;font-weight:700;line-height:1.4;color:${C.ink};">&#9654;&nbsp; ${esc(label)}</span><br><span style="font-family:${SANS};font-size:13px;color:${C.purple};">Watch on YouTube</span></a>`
     + `</td></tr></table>`;
 }
-const item = (t) => videoCard(t) || `<p style="margin:0 0 8px;font-family:${SANS};font-size:15px;line-height:1.6;color:${C.body};"><span aria-hidden="true" style="color:${C.ring};font-weight:700;">&#8226;</span>&nbsp; ${linkify(esc(t))}</p>`;
+const item = (t) => videoCard(t) || `<p style="margin:0 0 8px;padding-left:16px;text-indent:-16px;font-family:${SANS};font-size:15px;line-height:1.6;color:${C.body};text-align:left;"><span aria-hidden="true" style="color:${C.ring};font-weight:700;">&#8226;</span>&nbsp; ${linkify(esc(t))}</p>`;
 
 /** Splits plain text into blocks: a block whose first line ends with ":" and whose other lines start with "- " is a section (label + items). */
 export function blocksFrom(text) {
@@ -45,7 +45,7 @@ export function neonEmail({ subject, preheader = '', kicker = '', heading, block
   const okLinks = links.filter((l) => l && l.label && https(l.url));
   const okTips = tips.filter((t) => t && t.tip && https(t.page));
   const body = blocks.map((b) => (b.items ? title(b.title) + b.items.map(item).join('') : para(b.text))).join('')
-    + (services.length ? title('Services') + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:separate;border-spacing:6px 0;margin:0 0 8px;"><tr>${services.map(([n, v]) => `<td valign="top" width="${Math.floor(100 / services.length)}%" bgcolor="${C.tile}" style="background:${C.tile};border-radius:14px;padding:12px;"><span style="font-family:${SANS};font-size:14px;font-weight:700;line-height:1.35;color:${C.ink};">${esc(n)}</span><br><span style="font-family:${SANS};font-size:13px;color:${C.purple};">${esc(v)}</span></td>`).join('')}</tr></table>` : '')
+    + (services.length ? title('Services') + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 6px;"><tr><td bgcolor="${C.tile}" style="background:${C.tile};border-radius:14px;padding:4px 16px;">${services.map(([n, v], i) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;"><tr><td style="padding:12px 10px 12px 0;${i ? `border-top:1px solid ${C.line};` : ''}font-family:${SANS};font-size:15px;line-height:1.4;font-weight:700;color:${C.ink};text-align:left;">${esc(n)}</td><td align="right" style="padding:12px 0;${i ? `border-top:1px solid ${C.line};` : ''}font-family:${SANS};font-size:14px;line-height:1.4;color:${C.purple};text-align:right;">${esc(v)}</td></tr></table>`).join('')}</td></tr></table>` : '')
     + (button && https(button.url) ? pill(button.label, button.url, { margin: '18px auto 6px' }) : '')
     + outlineLinks(okLinks)
     + (okTips.length ? title('From The Artist Bible') + okTips.map((t) => tile(t.tip, `Read ${t.from}`, t.page)).join('') : '');

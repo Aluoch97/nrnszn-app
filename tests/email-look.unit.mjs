@@ -60,3 +60,12 @@ test('sign-in, booking and the quote/recap frame', () => {
   look(q.html); assert.match(q.html, SUPPORT); assert.equal(q.text.includes('Support us'), false, 'the text stays exactly what Nick wrote');
   assert.doesNotMatch(textMail('Quote draft ready: Jo', 'Quote draft ready', 'FYI').html, /Support us/, 'notes to Nick');
 });
+
+test('clean layout: body text left-aligned, headline never wider than a phone, one-column footer', () => {
+  const m = branded({ subject: 's', heading: 'Confirm your subscription', paragraphs: ['Hi'], rows: [['A', 'B']] });
+  const size = Number(/<h1 class="nrn-h1"[^>]*font-size:(\d+)px/.exec(m.html)[1]);
+  assert.ok(size * 12 * 0.72 <= 300, `SUBSCRIPTION fits a 320px phone at ${size}px`);
+  assert.match(m.html, /<td class="nrn-pad" align="left"[^>]*text-align:left/, 'the body reads left to right, not centered');
+  assert.match(m.html, /<p style="[^"]*text-align:left;">Hi<\/p>/);
+  assert.doesNotMatch(m.html, /<td align="right"/, 'the footer is one centered column');
+});

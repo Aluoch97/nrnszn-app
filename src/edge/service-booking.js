@@ -284,7 +284,7 @@ export async function dismissDraft(env, id) {
 // ---- e-mail look: the NuRenaissance look (email-look.js), the holiday e-mail layout since Dec 26, 2026 ---------------------------------
 const para = (t) => paraLook(t);
 const small = (t) => note(t);
-const itemTable = (items) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;margin:0 0 20px;">${items.map((i) => `<tr><td style="padding:10px 0;border-top:1px solid ${C.line};font-family:${SANS};color:${C.ink};font-size:15px;line-height:1.5;">${esc(i)}</td></tr>`).join('')}</table>`;
+const itemTable = (items) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;margin:4px 0 16px;">${items.map((i) => `<tr><td style="padding:10px 0;border-top:1px solid ${C.line};font-family:${SANS};color:${C.ink};font-size:15px;line-height:1.5;text-align:left;">${esc(i)}</td></tr>`).join('')}<tr><td style="border-top:1px solid ${C.line};font-size:0;line-height:0;">&nbsp;</td></tr></table>`;
 function shell(label, heading, inner, { support = false, signoff = false, preheader = '' } = {}) {
   return nrnEmail({ subject: heading, preheader, kicker: label, heading, body: inner, support, signoff }).html;
 }
@@ -292,7 +292,7 @@ function shell(label, heading, inner, { support = false, signoff = false, prehea
  *  The text carries its own greeting and sign-off. `support`: true on e-mails to clients (quotes, recaps), off on notes to Nick. */
 export function textMail(subject, label, text, { support = false } = {}) {
   const paras = String(text || '').replace(/\r\n?/g, '\n').split(/\n{2,}/).filter((p) => p.trim());
-  const body = paras.map((p) => `<p style="margin:0 0 14px;font-family:${SANS};font-size:15px;line-height:1.65;color:${C.body};">${esc(p.trim()).replace(/https:\/\/[^\s<>"']+/g, (u) => {
+  const body = paras.map((p) => `<p style="margin:0 0 14px;font-family:${SANS};font-size:15px;line-height:1.65;color:${C.body};text-align:left;">${esc(p.trim()).replace(/https:\/\/[^\s<>"']+/g, (u) => {
     let tail = ''; if (/[.,)]$/.test(u)) { tail = u.slice(-1); u = u.slice(0, -1); }
     return `<a href="${u}" style="color:${C.purple};">${u}</a>${tail}`;
   }).replace(/\n/g, '<br>')}</p>`).join('');

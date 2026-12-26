@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.135 · Dec 26, 2026",
+  "intro": [],
+  "items": [
+   "Cleaner e-mails: the text, lists and details now line up on the left instead of the center, the footer is one tidy column, and headlines get smaller when a long word would not fit a phone. Services in the welcome e-mail are a simple list with prices on the right, buttons with long labels no longer squeeze, and the request e-mails have shorter headlines (\"We got your request\", \"New request\")."
+  ]
+ },
+ {
   "title": "3.134 · Dec 26, 2026",
   "intro": [],
   "items": [
