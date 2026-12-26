@@ -7,7 +7,11 @@ import Site from '../layouts/Site.astro';
 import PageHero from '../components/PageHero.astro';
 import { getShowGuide, SHOW_GUIDE_URL, pastEvents } from '../data/events.js';
 import { staticSlug } from '../edge/eventpage.js';
+import { guideCardHtml, upcomingGuide, centralToday } from '../edge/events-inject.js';
 const initial = await getShowGuide();
+// The next show is written into the page itself (here at build time, and fresh as the page is served: src/edge/events-inject.js),
+// so link previews, search engines and phones without JavaScript see it too.
+const builtCard = guideCardHtml(upcomingGuide(initial, centralToday()));
 const pastDays = pastEvents.map((e) => e.day);
 const flyer = (img) => ({ src: `/img/events/${img}-480.webp`, srcset: `/img/events/${img}-480.webp 480w, /img/events/${img}.webp 900w` });
 const slides = pastEvents.filter((e) => e.img).slice(0, 5).map((e) => flyer(e.img));
@@ -21,11 +25,8 @@ const backdrop = pastEvents[0]?.img ? `/img/events/${pastEvents[0].img}-480.webp
 
   <div class="ev" style={backdrop ? `--ev-backdrop:url('${backdrop}')` : undefined}>
     <h2 class="ev-section">Upcoming</h2>
-    <div id="ev-more" class="ev-more" aria-live="polite"></div>
-    <div id="ev-show" aria-live="polite">
-      <p class="ev-note">Loading the next show…</p>
-    </div>
-    <noscript><p class="ev-note">Turn on JavaScript to see the next show, or open the <a href="https://play.nrnszn.com">Certified Lounge app</a>.</p></noscript>
+    <div id="ev-more" class="ev-more" aria-live="polite"><Fragment set:html="<!--ev-more--><!--/ev-more-->" /></div>
+    <div id="ev-show" aria-live="polite"><Fragment set:html={`<!--ev-next-->${builtCard}<!--/ev-next-->`} /></div>
 
     <h2 class="ev-section">Past events</h2>
     <p class="ev-hint">Tap a flyer for the event page and the recap.</p>
@@ -172,7 +173,8 @@ const backdrop = pastEvents[0]?.img ? `/img/events/${pastEvents[0].img}-480.webp
       if (g.venue) b.appendChild(el('span', 'ev-tile-when', g.venue));
       li.appendChild(b); list.insertBefore(li, list.firstChild);
     }
-    render(initial);
+    // The page already holds the next show (written in as it was served). Redraw it from the build-time copy only when it was not.
+    if (!box.hasAttribute('data-served')) render(initial);
     fetch(SHOW_GUIDE_URL).then(function (r) { return r.json(); }).then(function (r) { if (r && r.ok) render(r.data); }).catch(function () {});
   })();
 </script>
@@ -244,7 +246,7 @@ const backdrop = pastEvents[0]?.img ? `/img/events/${pastEvents[0].img}-480.webp
       var up = list.filter(function (e) { return e.day >= today; }).sort(function (a, b) { return a.day < b.day ? -1 : 1; });
       var past = list.filter(function (e) { return e.day < today; });   // newest first already
       var more = document.getElementById('ev-more'), wall = document.getElementById('ev-past');
-      if (more) up.forEach(function (e) { more.appendChild(card(e)); });
+      if (more) { more.textContent = ''; up.forEach(function (e) { more.appendChild(card(e)); }); }   // replaces the cards written in as the page was served
       if (wall) past.forEach(function (e) {
         var t = tile(e), at = Array.prototype.find.call(wall.children, function (li) { return li.dataset.day && li.dataset.day < e.day; });
         wall.insertBefore(t, at || null);
@@ -339,7 +341,6 @@ const backdrop = pastEvents[0]?.img ? `/img/events/${pastEvents[0].img}-480.webp
   #ev-show :global(.ev-pinfo) { display: grid; min-width: 0; }
   #ev-show :global(.ev-pname) { font-weight: 700; font-size: 16px; color: #f3f0fa; overflow-wrap: anywhere; }
   #ev-show :global(.ev-prole) { font-size: 14px; color: #a99fc6; }
-  .ev-note, #ev-show :global(.ev-note) { margin: var(--space-3) 0 0; font-size: 16px; color: #c9c0de; }
 </style>
 
 <style is:global>

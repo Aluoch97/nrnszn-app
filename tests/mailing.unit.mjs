@@ -23,7 +23,8 @@ function mailer() {
   };
   return { sent, dir, soul, down, f };
 }
-const setup = () => { const m = mailer(); return { m, env: { DB: fakeD1(), MAILING_SECRET: 'a-long-test-secret-123', RESEND_API_KEY: 're_x', __fetch: m.f } }; };
+// RESEND_NUCOMMUNITY_SEGMENT 'off': these tests leave the NuCommunity segment out (it has its own test at the end).
+const setup = () => { const m = mailer(); return { m, env: { DB: fakeD1(), MAILING_SECRET: 'a-long-test-secret-123', RESEND_API_KEY: 're_x', RESEND_NUCOMMUNITY_SEGMENT: 'off', __fetch: m.f } }; };
 const linkIn = (mail) => { const u = /https:\/\/www\.nrnszn\.com\/mailing-list\?[^"\s<]+/.exec(mail.body.text)[0]; return new URL(u.replace(/&amp;/g, '&')); };
 const confirmBody = (u) => Object.fromEntries(['e', 'l', 'n', 'x', 't'].map((k) => [k, u.searchParams.get(k) || '']));
 const count = async (db) => Number((await db.prepare('SELECT COUNT(*) AS n FROM mailing_list').first()).n);
@@ -228,4 +229,53 @@ test('/api/admin: the newsletter and the retry button need the admin sign-in', a
   const { env } = setup();
   const res = await adminPost({ env: { ...env, ADMIN_PASSWORD: 'a-long-admin-password' }, request: new Request('https://www.nrnszn.com/api/admin', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://www.nrnszn.com' }, body: JSON.stringify({ action: 'news-send', news: { subject: 's', body: 'b' } }) }) });
   assert.equal(res.status, 401);
+});
+
+test('NuCommunity in Resend: confirmed NuRenaissance ticks join the segment, unticking leaves it, others never go in, old subscribers copy over from /admin', async () => {
+  const SEG = M.NUCOMMUNITY_SEGMENT;
+  const calls = [], m = mailer();
+  let existing = new Set(), down = false;
+  const f = async (url, init = {}) => {
+    if (!/api\.resend\.com\/contacts/.test(url)) return m.f(url, init);
+    calls.push({ url, method: init.method, body: init.body ? JSON.parse(init.body) : null, auth: init.headers.authorization });
+    if (down) return new Response('{}', { status: 500 });
+    if (url.endsWith('/contacts') && init.method === 'POST') { const b = JSON.parse(init.body); if (existing.has(b.email)) return new Response('{}', { status: 409 }); existing.add(b.email); return Response.json({ id: 'c1' }); }
+    return Response.json({ ok: true });
+  };
+  const env = { DB: fakeD1(), MAILING_SECRET: 'a-long-test-secret-123', RESEND_API_KEY: 're_x', RESEND_NUCOMMUNITY_SEGMENT: 'off', __fetch: f };
+  const now = Date.UTC(2026, 11, 26, 15);
+  const go = async (email, lists, name = '') => M.confirm(env.DB, env, confirmBody(new URL(await M.confirmUrl(env, email, lists, name, now))), now);
+  // before the segment is set: nothing goes to Resend contacts, and nobody shows as waiting for it
+  await go('early@b.co', ['services']);
+  assert.equal(calls.length, 0);
+  assert.deepEqual((await M.mailingList(env)).rows[0].waiting, []);
+  delete env.RESEND_NUCOMMUNITY_SEGMENT;   // the built-in NuCommunity segment
+  // a Roundup-only sign-up never goes into NuCommunity
+  await go('roundup@b.co', ['directory']);
+  assert.equal(calls.length, 0);
+  // a new NuCommunity sign-up becomes a contact in the segment, with the first name, and is never marked unsubscribed or resubscribed
+  const c = await go('nu@b.co', ['services'], 'Nia');
+  assert.equal(c.handed.services, true);
+  assert.deepEqual(calls[0].body, { email: 'nu@b.co', first_name: 'Nia', segments: [{ id: SEG }] });
+  assert.equal(calls[0].auth, 'Bearer re_x');
+  await go('nu@b.co', ['services']);
+  assert.equal(calls.length, 1, 'never added twice');
+  // someone already in Resend (say, on the Roundup) is added to the segment instead
+  existing.add('both@b.co');
+  await go('both@b.co', ['services', 'directory']);
+  assert.match(calls.at(-1).url, new RegExp(`/contacts/both%40b\\.co/segments/${SEG}$`)); assert.equal(calls.at(-1).method, 'POST');
+  // unticking NuRenaissance Media takes them out of the segment (only that segment)
+  const mu = new URL(c.manage);
+  await M.setPrefs(env.DB, env, { e: mu.searchParams.get('e'), t: mu.searchParams.get('t'), lists: [] });
+  assert.equal(calls.at(-1).method, 'DELETE'); assert.match(calls.at(-1).url, new RegExp(`/contacts/nu%40b\\.co/segments/${SEG}$`));
+  // the person who signed up before the segment existed waits, and /admin's retry copies them over
+  let list = await M.mailingList(env);
+  assert.deepEqual(list.rows.find((r) => r.email === 'early@b.co').waiting, ['services']);
+  down = true;
+  assert.deepEqual(await M.retryHandOffs(env, now), { ok: true, tried: 1, done: 0, failed: 1, left: 1 });
+  down = false;
+  assert.deepEqual(await M.retryHandOffs(env, now), { ok: true, tried: 1, done: 1, failed: 0, left: 0 });
+  assert.deepEqual(calls.at(-1).body, { email: 'early@b.co', segments: [{ id: SEG }] });
+  // a malformed segment id switches it off
+  assert.equal(M.nuSegment({ ...env, RESEND_NUCOMMUNITY_SEGMENT: 'x' }), '');
 });

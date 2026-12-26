@@ -16,6 +16,10 @@
 //   2. The link opens /mailing-list (a static page); its script posts the signed values back (action 'confirm'). Only then is the row
 //      written and the NuDirectory / Soul Vault hand-offs made (handOff). A mail scanner that "opens" the link fetches the static page only.
 //   3. Every confirmation answer and every newsletter carries a manage link (prefsUrl, signed, no expiry).
+// NuCommunity in Resend (Dec 26, 2026, Nick: "give NuCommunity its own sign-up ... send studio offers to people who chose NuRenaissance
+// news, and keep the Roundup list for the Roundup"): once confirmed, the NuRenaissance Media tick also puts the address in the Resend
+// "NuCommunity" segment (NUCOMMUNITY_SEGMENT; the Cloudflare Text variable RESEND_NUCOMMUNITY_SEGMENT overrides it, "off" turns it off),
+// the segment the holiday and studio broadcasts go to; unticking it takes the address out of that segment again. Needs RESEND_API_KEY.
 // A hand-off that fails (the other site did not answer) is kept as "waiting" and retried by /admin's "Send the waiting ones again".
 // Switches on only with the site database (DB), a signing secret (MAILING_SECRET, else NRN_ACCOUNT_SECRET; 16+ characters; changing it
 // breaks the links already sent) and an e-mail sender (Cloudflare Email Sending or Resend, the same as client e-mails).
@@ -35,7 +39,7 @@ export const IDS = LISTS.map((l) => l.id);
 export const CONFIRM_DAYS = 7;
 export const TRIES_PER_IP_HOUR = 5, TRIES_PER_EMAIL_DAY = 3, CONFIRMS_PER_DAY = 40;
 export const SOUL_API = 'https://soulnicolas.com/api';
-const HANDOFF = { directory: 'Monday Roundup (NuDirectory)', soul: 'Soul Tribe (Soul Vault)' };
+const HANDOFF = { directory: 'Monday Roundup (NuDirectory)', soul: 'Soul Tribe (Soul Vault)', services: 'NuCommunity list in Resend' };
 
 const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -79,7 +83,8 @@ export const SCHEMA = [
 ];
 // Added with the hand-offs: when the address was passed to NuDirectory / Soul Vault (NULL = not yet, or not ticked).
 // welcome_sent (Dec 20, 2026): when the NuRenaissance Media welcome e-mail went out (mailing-welcome.js); NULL = never.
-const ADD_COLUMNS = ['directory_sent INTEGER', 'soul_sent INTEGER', 'welcome_sent INTEGER'];
+// resend_sent (Dec 26, 2026): when the NuRenaissance Media tick was added to the NuCommunity segment in Resend; NULL = not yet.
+const ADD_COLUMNS = ['directory_sent INTEGER', 'soul_sent INTEGER', 'welcome_sent INTEGER', 'resend_sent INTEGER'];
 const ready = new WeakSet();
 export async function ensureMailing(db) {
   if (ready.has(db)) return;
@@ -187,6 +192,31 @@ export async function toSoul(env, email, name) {
   const j = await r.json().catch(() => null);
   return !!(j && j.ok && j.result && (j.result.added || j.result.duplicate || j.result.ok));
 }
+/** The Resend segment named NuCommunity (it was the empty default "General" segment: the free plan allows three). */
+export const NUCOMMUNITY_SEGMENT = '3e2d3867-f476-4468-a967-e7756b73af00';
+/** The NuCommunity segment in Resend, or '' when it is switched off (then nothing is passed to Resend). */
+export const nuSegment = (env) => {
+  const id = String((env && env.RESEND_NUCOMMUNITY_SEGMENT) ?? NUCOMMUNITY_SEGMENT).trim();
+  return /^[a-f0-9-]{36}$/i.test(id) && String((env && env.RESEND_API_KEY) || '').trim() ? id : '';
+};
+const resendCall = (env, path, method, body) => fetchOf(env)('https://api.resend.com' + path, {
+  method, headers: { authorization: `Bearer ${String(env.RESEND_API_KEY).trim()}`, 'content-type': 'application/json' },
+  ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(10000) });
+/** Puts the address in the NuCommunity segment: a new Resend contact in that segment, or (already a contact) adds it to the segment.
+ *  It never changes an existing contact's unsubscribe choice. */
+export async function toResend(env, email, name) {
+  const seg = nuSegment(env); if (!seg) return false;
+  const made = await resendCall(env, '/contacts', 'POST', { email, ...(name ? { first_name: name } : {}), segments: [{ id: seg }] });
+  if (made.ok) return true;
+  const added = await resendCall(env, `/contacts/${encodeURIComponent(email)}/segments/${seg}`, 'POST');
+  return added.ok;
+}
+/** Takes the address out of the NuCommunity segment (the contact and its other segments, like the Roundup, stay). */
+export async function offResend(env, email) {
+  const seg = nuSegment(env); if (!seg) return false;
+  const r = await resendCall(env, `/contacts/${encodeURIComponent(email)}/segments/${seg}`, 'DELETE');
+  return r.ok || r.status === 404;
+}
 /** Passes this address on to every list it ticked that has not had it yet. Returns { directory: true|false, soul: ... } for the ones tried. */
 export async function handOff(db, env, email, now = Date.now()) {
   await ensureMailing(db);
@@ -201,17 +231,22 @@ export async function handOff(db, env, email, now = Date.now()) {
     out.soul = await toSoul(env, email, row.name).catch(() => false);
     if (out.soul) await db.prepare('UPDATE mailing_list SET soul_sent = ? WHERE email = ?').bind(now, email).run();
   }
+  if (Number(row.services) === 1 && !row.resend_sent && nuSegment(env)) {
+    out.services = await toResend(env, email, row.name).catch(() => false);
+    if (out.services) await db.prepare('UPDATE mailing_list SET resend_sent = ? WHERE email = ?').bind(now, email).run();
+  }
   return out;
 }
-/** /admin: retry the hand-offs that are still waiting (at most `max` people per tap, to stay inside Cloudflare's request limit). */
+/** /admin: retry the hand-offs that are still waiting (at most `max` people per tap, to stay inside Cloudflare's request limit).
+ *  Once RESEND_NUCOMMUNITY_SEGMENT is set, this also copies the people already on NuCommunity into that segment. */
 export async function retryHandOffs(env, now = Date.now(), max = 15) {
   if (!mailingOn(env)) return { ok: false, message: 'The mailing list is not switched on yet.' };
   await ensureMailing(env.DB);
-  const rows = (await env.DB.prepare(`SELECT email FROM mailing_list WHERE active = 1 AND ((directory = 1 AND directory_sent IS NULL) OR (soul = 1 AND soul_sent IS NULL))
-    ORDER BY joined_at LIMIT ?`).bind(max).all()).results || [];
+  const waitSql = `active = 1 AND ((directory = 1 AND directory_sent IS NULL) OR (soul = 1 AND soul_sent IS NULL)${nuSegment(env) ? ' OR (services = 1 AND resend_sent IS NULL)' : ''})`;
+  const rows = (await env.DB.prepare(`SELECT email FROM mailing_list WHERE ${waitSql} ORDER BY joined_at LIMIT ?`).bind(max).all()).results || [];
   let done = 0, failed = 0;
   for (const r of rows) { const h = await handOff(env.DB, env, r.email, now); if (Object.values(h).every(Boolean)) done++; else failed++; }
-  const left = Number((await env.DB.prepare(`SELECT COUNT(*) AS n FROM mailing_list WHERE active = 1 AND ((directory = 1 AND directory_sent IS NULL) OR (soul = 1 AND soul_sent IS NULL))`).first()).n) || 0;
+  const left = Number((await env.DB.prepare(`SELECT COUNT(*) AS n FROM mailing_list WHERE ${waitSql}`).first()).n) || 0;
   return { ok: true, tried: rows.length, done, failed, left };
 }
 
@@ -239,12 +274,14 @@ export async function setPrefs(db, env, q, now = Date.now()) {
   // Leaving the Roundup here takes the address off NuDirectory's list too. The Soul Tribe can only be left from a Soul Tribe e-mail
   // (Soul Vault has no public "leave by address" call), so that tick stays as it is once handed over.
   const offDir = Number(row.directory) === 1 && !want('directory') && row.directory_sent;
+  const offNu = Number(row.services) === 1 && !want('services') && row.resend_sent;
   const soul = row.soul_sent ? 1 : on[IDS.indexOf('soul')];
   const services = on[IDS.indexOf('services')], directory = on[IDS.indexOf('directory')];
   if (services || directory || soul) await db.prepare(`UPDATE mailing_list SET services = ?, directory = ?, soul = ?, directory_sent = CASE WHEN ? = 1 THEN directory_sent ELSE NULL END,
-      active = 1, left_at = NULL, updated_at = ? WHERE email = ?`).bind(services, directory, soul, directory, now, email).run();
-  else await db.prepare("UPDATE mailing_list SET name = '', services = 0, luoh = 0, directory = 0, directory_sent = NULL, active = 0, left_at = ?, updated_at = ? WHERE email = ?").bind(now, now, email).run();
+      resend_sent = CASE WHEN ? = 1 THEN resend_sent ELSE NULL END, active = 1, left_at = NULL, updated_at = ? WHERE email = ?`).bind(services, directory, soul, directory, services, now, email).run();
+  else await db.prepare("UPDATE mailing_list SET name = '', services = 0, luoh = 0, directory = 0, directory_sent = NULL, resend_sent = NULL, active = 0, left_at = ?, updated_at = ? WHERE email = ?").bind(now, now, email).run();
   if (offDir) await offDirectory(env, email).catch(() => false);
+  if (offNu) await offResend(env, email).catch(() => false);
   const handed = services || directory || soul ? await handOff(db, env, email, now) : {};
   if (services) await sendWelcome(db, env, email, await prefsUrl(env, email), now);   // ticking NuRenaissance Media later also gets the (one) welcome
   const after = await db.prepare('SELECT * FROM mailing_list WHERE email = ?').bind(email).first();
@@ -258,7 +295,8 @@ export async function mailingList(env, max = 5000) {
   await ensureMailing(env.DB);
   const rows = ((await env.DB.prepare('SELECT * FROM mailing_list ORDER BY joined_at DESC LIMIT ?').bind(max).all()).results || []).map((r) => ({
     email: r.email, name: r.name || '', lists: rowLists(r), active: Number(r.active) === 1,
-    waiting: Number(r.active) === 1 ? ['directory', 'soul'].filter((id) => Number(r[id]) === 1 && !r[id + '_sent']) : [],
+    waiting: Number(r.active) === 1 ? ['directory', 'soul'].filter((id) => Number(r[id]) === 1 && !r[id + '_sent'])
+      .concat(nuSegment(env) && Number(r.services) === 1 && !r.resend_sent ? ['services'] : []) : [],
     since: new Date(Number(r.joined_at)).toISOString(), left: r.left_at ? new Date(Number(r.left_at)).toISOString() : '',
   }));
   const counts = { active: rows.filter((r) => r.active).length, left: rows.filter((r) => !r.active).length };

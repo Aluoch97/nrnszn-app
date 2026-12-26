@@ -1008,7 +1008,7 @@ import Site from '../layouts/Site.astro';
   type CertRow = { id: number; at: string; artist: string; contact: string; email: string; phone: string; city: string; genre: string; music: string; instagram: string; about: string; status: string };
   type MailRow = { email: string; name: string; lists: string[]; active: boolean; since: string; left: string; waiting?: string[] };
   const ML_LABEL: Record<string, string> = { services: 'NuRenaissance Media', directory: 'NuDirectory', soul: 'Nicólas Soul' };
-  const ML_WAIT: Record<string, string> = { directory: 'Monday Roundup', soul: 'Soul Tribe' };
+  const ML_WAIT: Record<string, string> = { directory: 'Monday Roundup', soul: 'Soul Tribe', services: 'NuCommunity list in Resend' };
   let subsData: any = null, subsTab: 'mailing' | 'surveys' | 'certified' | 'directory' = 'mailing';
   const day = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
   function drawSubs() {
@@ -1163,7 +1163,7 @@ import Site from '../layouts/Site.astro';
       const res = await api({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'mailing-sync' }) });
       const j = await res.json().catch(() => ({}));
       await loadSubs();
-      $('sb-msg').textContent = j.ok ? `Passed on ${j.done} of ${j.tried}.${j.left ? ` ${j.left} still waiting (NuDirectory or Soul Vault did not answer); try again later.` : ''}` : (j.message || 'That did not work.');
+      $('sb-msg').textContent = j.ok ? `Passed on ${j.done} of ${j.tried}.${j.left ? ` ${j.left} still waiting (NuDirectory, Soul Vault or Resend did not answer); try again later.` : ''}` : (j.message || 'That did not work.');
     } catch { $('sb-msg').textContent = 'Could not reach the site.'; }
     b.disabled = false;
   });
