@@ -460,7 +460,7 @@ const SCRIPT_URL = SERVICES_API_URL;
   function minPages(s) { return Math.max(1, Number(s.minHours) || 1); }
 
   function defaultConfig(s) {
-    if (s.pricingModel === 'package') return { tierIndices: [0], consultHours: 1, dfRevisions: 0, revisions: 0, rushDelivery: false };
+    if (s.pricingModel === 'package') return { tierIndices: [0], consultHours: 1, songs: 1, dfRevisions: 0, revisions: 0, rushDelivery: false };
     if (s.pricingModel === 'hourly') {
       if (s.id === 'photography') return { hours: s.minHours, studio: 'standard', extraPhotos: 0, rushDelivery: false };
       if (s.id === 'recording') return { hours: s.minHours };
@@ -473,6 +473,27 @@ const SCRIPT_URL = SERVICES_API_URL;
 
   // ---------------- Pricing ----------------
 
+  // ---- Digital Foundation pieces (Dec 26, 2026, Nick): each piece can be booked alone, and when the pieces someone picks add up to
+  // the Digital Foundation price or more, the calculator says so and offers to switch (dfNudge). Creative consultation is not a piece.
+  var DF_NAME = 'Digital Foundation';
+  function isPerSongTier(t) { return !!t && /per song/i.test(t.name || ''); }
+  function dfNudge(s, cfg) {
+    if (s.pricingModel !== 'package' || !Array.isArray(s.tiers)) return null;
+    var dfIndex = -1;
+    s.tiers.forEach(function (t, i) { if (t && t.name === DF_NAME) dfIndex = i; });
+    if (dfIndex === -1 || cfg.tierIndices.indexOf(dfIndex) !== -1) return null;
+    var songs = Math.max(1, Math.round(cfg.songs || 1)), pieces = 0, sum = 0;
+    cfg.tierIndices.forEach(function (i) {
+      var t = s.tiers[i];
+      if (!t || t.name === DF_NAME || t.name === 'Creative consultation') return;
+      pieces++;
+      sum += isPerSongTier(t) ? t.price * songs : t.price;
+    });
+    var df = s.tiers[dfIndex];
+    if (pieces < 2 || !(df.price > 0) || sum < df.price) return null;
+    return { dfIndex: dfIndex, sum: sum, price: df.price };
+  }
+
   function computePrice(s, cfg) {
     if (s.pricingModel === 'package') {
       var indices = (cfg.tierIndices && cfg.tierIndices.length) ? cfg.tierIndices : [0];
@@ -484,11 +505,14 @@ const SCRIPT_URL = SERVICES_API_URL;
         // living in the same flat-tier list as everything else.
         var isHourlyTier = t.name === 'Creative consultation';
         var hours = cfg.consultHours || 1;
-        var linePrice = isHourlyTier ? t.price * hours : t.price;
+        // A tier whose name says "per song" (Lyric syncing, Dec 26, 2026, Nick) is priced per song.
+        var isPerSong = isPerSongTier(t);
+        var songs = Math.max(1, Math.round(cfg.songs || 1));
+        var linePrice = isHourlyTier ? t.price * hours : isPerSong ? t.price * songs : t.price;
         total += linePrice + t.deposit;
         depositSum += t.deposit;
         if (t.deposit > 0 && !t.depositCredited) allCredited = false;
-        breakdown.push('🎯 ' + t.name + (isHourlyTier ? ' (' + hours + ' hrs @ $' + t.price + '/hr)' : '') + ': $' + linePrice);
+        breakdown.push('🎯 ' + t.name + (isHourlyTier ? ' (' + hours + ' hrs @ $' + t.price + '/hr)' : '') + (isPerSong ? ' (' + songs + ' song' + (songs === 1 ? '' : 's') + ' @ $' + t.price + ')' : '') + ': $' + linePrice);
         labels.push(t.name);
 
         // Digital Foundation extra revisions ($25/round beyond the 2 free).
@@ -745,6 +769,16 @@ const SCRIPT_URL = SERVICES_API_URL;
         html += '<span class="nrn-config-row"><label class="nrn-config-label" for="nrn-consulthours-' + s.id + '">🕒 Consultation hours</label>' +
           '<input type="number" id="nrn-consulthours-' + s.id + '" min="0.5" step="0.5" class="nrn-hours-input" data-service="' + s.id + '" data-field="consultHours" value="' + cfg.consultHours + '" /></span>';
       }
+      if (selectedTiers.some(isPerSongTier)) {
+        html += '<span class="nrn-config-row"><label class="nrn-config-label" for="nrn-songs-' + s.id + '">🎵 How many songs?</label>' +
+          '<input type="number" id="nrn-songs-' + s.id + '" min="1" step="1" class="nrn-hours-input" data-service="' + s.id + '" data-field="songs" value="' + Math.max(1, Math.round(cfg.songs || 1)) + '" /></span>';
+      }
+      var nudge = dfNudge(s, cfg);
+      if (nudge) {
+        html += '<span class="nrn-config-row nrn-df-nudge" data-df-nudge>' +
+          '<span class="nrn-help-text" style="margin:0 0 8px;"><strong>Save with Digital Foundation.</strong> These add up to $' + nudge.sum + '. Digital Foundation covers all of this and more for $' + nudge.price + '.</span>' +
+          '<span class="nrn-toggle-row"><button type="button" class="nrn-toggle" data-service="' + s.id + '" data-field="useDF" data-value="' + nudge.dfIndex + '">Switch to Digital Foundation</button></span></span>';
+      }
       if (hasDigitalFoundation) {
         html += '<span class="nrn-config-row"><label class="nrn-config-label" for="nrn-dfrevisions-' + s.id + '">🔁 Extra revision rounds beyond the 2 free ($25/round)</label>' +
           '<input type="number" id="nrn-dfrevisions-' + s.id + '" min="0" step="1" class="nrn-hours-input" data-service="' + s.id + '" data-field="dfRevisions" value="' + cfg.dfRevisions + '" /></span>';
@@ -905,6 +939,13 @@ const SCRIPT_URL = SERVICES_API_URL;
           } else {
             cfg.tierIndices.push(idx);
           }
+        }
+        else if (field === 'useDF') {
+          // keep a consultation if one was picked; the pieces are all inside Digital Foundation
+          var dfI = Number(value);
+          cfg.tierIndices = cfg.tierIndices.filter(function (i) { return s.tiers[i] && s.tiers[i].name === 'Creative consultation'; });
+          cfg.tierIndices.push(dfI);
+          field = 'tierToggle'; value = String(dfI);
         }
         else if (field === 'videoType') {
           cfg.videoType = value;

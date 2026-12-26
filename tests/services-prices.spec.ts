@@ -289,3 +289,37 @@ for (const [when, on] of [['2027-01-01T06:30:00Z', true], ['2027-01-31T23:00:00Z
     }
   });
 }
+
+test('Digital Foundation pieces: lyric syncing is per song, and pieces that add up to the package price offer to switch to it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone-390', 'one size');
+  const tier = (name: string, price: number, sortOrder: number) => ({ name, price, deposit: 0, depositCredited: false, description: '', sortOrder });
+  const feed = { source: 'sheet', bundles: [], services: [svc({ id: 'admin', name: 'Admin services', icon: 'briefcase', pricingModel: 'package', deposit: 0, startingPrice: 75, tiers: [
+    tier('Creative consultation', 75, 1), tier('Digital Foundation', 500, 2), tier('YouTube Official Artist Channel', 150, 3),
+    tier('Royalty setup', 200, 4), tier('Lyric syncing (per song)', 20, 5),
+  ] })] };
+  await page.route('**/api/feed/services**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(feed) }));
+  await page.route('**/script.google.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(feed) }));
+  await page.goto('/services/');
+  const card = page.locator('.nrn-card[data-id="admin"]');
+  await card.click();
+  const pick = (i: number) => card.locator(`[data-field="tierToggle"][data-value="${i}"]`).click();
+  // start from the lyric syncing alone: consultation is picked by default, so swap it out
+  await pick(4); await pick(0);
+  await expect(card.locator('#nrn-songs-admin')).toHaveValue('1');
+  await expect(card.locator('.nrn-config-total')).toHaveText('Total: $20');
+  await page.fill('#nrn-songs-admin', '6'); await page.locator('#nrn-songs-admin').dispatchEvent('change');
+  await expect(card.locator('.nrn-config-total')).toHaveText('Total: $120');
+  await expect(card).toContainText('6 songs @ $20');
+  await expect(card.locator('[data-df-nudge]')).toHaveCount(0);   // one piece: no reminder
+  await pick(2);                                                     // $150 + $120 = $270, still under $500
+  await expect(card.locator('[data-df-nudge]')).toHaveCount(0);
+  await pick(3);                                                     // + $200 = $470
+  await expect(card.locator('[data-df-nudge]')).toHaveCount(0);
+  await page.fill('#nrn-songs-admin', '8'); await page.locator('#nrn-songs-admin').dispatchEvent('change');   // $510
+  await expect(card.locator('[data-df-nudge]')).toContainText('These add up to $510. Digital Foundation covers all of this and more for $500.');
+  await card.locator('[data-field="useDF"]').click();
+  await expect(card.locator('[data-df-nudge]')).toHaveCount(0);
+  await expect(card.locator('.nrn-config-total')).toHaveText('Total: $500');
+  await expect(card.locator('[data-field="tierToggle"][data-value="1"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(card.locator('#nrn-songs-admin')).toHaveCount(0);
+});
