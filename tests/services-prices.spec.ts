@@ -348,4 +348,6 @@ test('Digital Foundation reminder: pieces worth the package price offer the swit
   await expect(card.locator('label[for="nrn-songs-admin"]')).toContainText('5 included, then $15 each');
   await songs(4);
   await expect(card.locator('.nrn-config-total')).toHaveText('Total: $400');
+  // the FAQ says the same song limit
+  await expect(page.locator('.sv-faq')).toContainText('lyric syncing to Genius and Musixmatch for up to 5 songs. Each song after that is $15');
 });

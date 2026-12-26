@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.133 · Dec 26, 2026",
+  "intro": [],
+  "items": [
+   "Services FAQ: a new answer says Digital Foundation includes lyric syncing for up to 5 songs, $15 a song after that."
+  ]
+ },
+ {
   "title": "3.132 · Dec 26, 2026",
   "intro": [],
   "items": [

@@ -4,6 +4,9 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.133 · Dec 26, 2026
+- Services FAQ: a new answer says Digital Foundation includes lyric syncing for up to 5 songs, $15 a song after that.
+
 ## 3.132 · Dec 26, 2026
 - Admin services: the pieces of Digital Foundation can now be booked one at a time (YouTube Official Artist Channel $150, royalty setup $150, streaming profile verification $75, lyric syncing $15 a song).
 - Digital Foundation is now $400 and includes lyric syncing for up to 5 songs ($15 a song after that). When the pieces someone picks add up to more, the calculator offers to switch.
