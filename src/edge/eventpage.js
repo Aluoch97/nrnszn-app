@@ -29,7 +29,8 @@ export function eventJsonLd(e, url, image) {
   if (e.where) ld.location = { '@type': 'Place', name: e.where };
   if (image) ld.image = [image];
   if (e.details) ld.description = String(e.details).slice(0, 300);
-  if (/^https:\/\//.test(e.tickets || '')) ld.offers = { '@type': 'Offer', url: e.tickets, availability: 'https://schema.org/InStock' };
+  // No offer (Dec 26, 2026, Google Search Console asked for price, priceCurrency and validFrom in offers): an /admin event has a
+  // tickets link but no price, and a price is never guessed, so the tickets link stays on the page and out of the search data.
   return ld;
 }
 
