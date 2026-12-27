@@ -28,3 +28,17 @@ test('the custom-site option on Services links to the guide', async ({ page }, i
   await page.locator('[data-field="siteKind"][data-value="wix"]').click();
   await expect(page.locator('.nrn-card[data-id="web"] a[href="/website-guide"]')).toHaveCount(0);
 });
+
+test('the three checklist PDFs (artist, personality, business) are linked and served', async ({ page, request }, info) => {
+  test.skip(info.project.name !== 'phone-390', 'one size');
+  await page.goto('/website-guide/');
+  for (const kind of ['artist', 'personality', 'business']) {
+    const href = `/downloads/nurenaissance-${kind}-website-checklist.pdf`;
+    const link = page.locator(`#wg-downloads a[data-dl="${kind}"]`);
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', href);
+    const res = await request.get(href);
+    expect(res.status()).toBe(200);
+    expect((await res.body()).subarray(0, 5).toString()).toBe('%PDF-');
+  }
+});

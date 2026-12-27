@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.138 · Dec 27, 2026",
+  "intro": [],
+  "items": [
+   "The website guide now has three checklists to download as PDFs: one for artists, one for actors and hosts, and one for organizations and small businesses. Each one lists everything we need before we build your site."
+  ]
+ },
+ {
   "title": "3.137 · Dec 26, 2026",
   "intro": [],
   "items": [

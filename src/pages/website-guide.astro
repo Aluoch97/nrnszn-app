@@ -52,6 +52,32 @@ import { askHref } from '../data/servicePrices.js';
     <section aria-labelledby="need-h">
       <h2 id="need-h">What we need from you</h2>
       <p>Pick the one that fits you. You don't need everything on day one: send what you have and we will fill the gaps together.</p>
+
+      <div class="dl" id="wg-downloads">
+        <h3>Download the full checklist</h3>
+        <p class="small">A one-page PDF to print or fill in, with everything we ask for in one place.</p>
+        <ul class="dl-list">
+          <li>
+            <a href="/downloads/nurenaissance-artist-website-checklist.pdf" download data-dl="artist">
+              <span class="dl-name">Artist checklist <span class="dl-tag">PDF</span></span>
+              <span class="dl-desc">For musicians and recording artists: bio, photos, releases, shows, press and booking.</span>
+            </a>
+          </li>
+          <li>
+            <a href="/downloads/nurenaissance-personality-website-checklist.pdf" download data-dl="personality">
+              <span class="dl-name">Personality checklist <span class="dl-tag">PDF</span></span>
+              <span class="dl-desc">For actors, hosts and on-camera talent: headshots, reels, credits and representation.</span>
+            </a>
+          </li>
+          <li>
+            <a href="/downloads/nurenaissance-business-website-checklist.pdf" download data-dl="business">
+              <span class="dl-name">Business checklist <span class="dl-tag">PDF</span></span>
+              <span class="dl-desc">For organizations, nonprofits and small businesses: services, team, hours, payments and events.</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
       <div class="switch" role="group" aria-label="Show the checklist for">
         <button type="button" data-wg="artist" aria-pressed="true">I'm an artist</button>
         <button type="button" data-wg="business" aria-pressed="false">I'm a business</button>
@@ -150,6 +176,15 @@ import { askHref } from '../data/servicePrices.js';
   .check li { position: relative; padding-left: 30px; }
   .check li::before { content: ''; position: absolute; left: 2px; top: 4px; width: 16px; height: 16px; border: 2px solid var(--gold-300); border-radius: 5px; }
   .both-h { margin-top: var(--space-5); }
+  .dl { margin: var(--space-3) 0 var(--space-4); min-width: 0; }
+  .dl h3 { margin-top: var(--space-2); }
+  .dl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+  .dl-list a { display: grid; gap: 2px; min-height: 48px; padding: var(--space-3) var(--space-4); border: 1px solid #5a4c78; border-radius: 16px; background: #1a1526; text-decoration: none; min-width: 0; }
+  .dl-list a:hover { border-color: var(--gold-300); }
+  .dl-name { color: var(--gold-300); font-weight: 700; display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+  .dl-tag { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #fff; background: #742aac; border-radius: var(--radius-pill); padding: 1px 8px; }
+  .dl-desc { color: #cfc6e4; font-size: 15px; line-height: 1.5; }
+  .dl-list a:focus-visible { outline: 3px solid var(--gold-300); outline-offset: 2px; }
   details { border-top: 1px solid #2e2640; }
   details:last-of-type { border-bottom: 1px solid #2e2640; }
   summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: #f3f0fa; }
