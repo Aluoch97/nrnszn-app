@@ -1,6 +1,13 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.139 · Dec 28, 2026",
+  "intro": [],
+  "items": [
+   "The home page's title in search results and browser tabs now says what we do: \"Video, Photo & Web for Artists and Brands | NuRenaissance\". Shared links on X now carry the page title too."
+  ]
+ },
+ {
   "title": "3.138 · Dec 27, 2026",
   "intro": [],
   "items": [
