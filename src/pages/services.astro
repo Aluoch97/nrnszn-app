@@ -1104,7 +1104,8 @@ const SCRIPT_URL = SERVICES_API_URL;
 
   // ---------------- Intake: who they are + a few demographic questions ----------------
 
-  var heardAboutOptions = ['Instagram', 'TikTok', 'Google search', 'Referral from someone', 'Saw us at an event or show', 'Other'];
+  // Same list as SOURCES in src/edge/pipeline.js (a test keeps them equal): it becomes the lead's source in the Command Center.
+  var heardAboutOptions = ['Tribe Link livestream', 'YouTube', 'Instagram', 'TikTok', 'Nicólas Soul', 'Raise the Bar', 'Renaissance Certified', 'NuDirectory', 'Google search', 'Referral from someone', 'Saw us at an event or show', 'Other'];
   var timelineOptions = ['ASAP', 'Within 2 weeks', 'Within a month', '1–3 months', 'Just exploring'];
 
   function optionsHtml(list) {

@@ -39,6 +39,8 @@ import { linkStatus, startLink, unlink as unlinkGoogle, siteOrigin } from './goo
 import { retryHandOffs } from './mailing.js';
 import { newsStatus, newsTest, newsSend } from './mailing-news.js';
 import { ensureMonthlyDraft, currentDraft, saveDraft, rebuildDraft, markDraftSent } from './mailing-draft.js';
+import { ccOn, reportZone, localDay } from './cc-flag.js';
+import { ensurePipeline, setPipeline, STAGES, STAGE_LABEL, SOURCES } from './pipeline.js';
 import { currentAccount, accountsDb, hasAccountsDb, accountsOn, allProjects, saveProject, deleteProject, addPayment, deletePayment, saveDeliverable, deleteDeliverable } from './accounts.js';
 
 const reply = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json;charset=utf-8', 'cache-control': 'no-store' } });
@@ -120,6 +122,12 @@ async function rightPassword(env, ip) {
 export function setupChecklist(env) {
   const has = (k) => !!String(env[k] || '').trim();
   const groups = [
+    { group: 'Command Center', items: [
+      { name: 'COMMAND_CENTER', label: 'Command Center switched on (variable COMMAND_CENTER = 1; docs/command-center-setup.md)', present: String(env.COMMAND_CENTER || '').trim() === '1' },
+      { name: 'META_ACCESS_TOKEN', label: 'Command Center: Instagram and Facebook numbers (Meta token)', present: has('META_ACCESS_TOKEN') },
+      { name: 'THREADS_TOKEN_NRN', label: 'Command Center: NuRenaissance Threads numbers', present: has('THREADS_TOKEN_NRN') },
+      { name: 'THREADS_TOKEN_SOUL', label: 'Command Center: Nicólas Soul Threads numbers', present: has('THREADS_TOKEN_SOUL') },
+    ] },
     { group: 'Survey and emails', items: [
       { name: 'SURVEY_SERVICE_ACCOUNT_JSON', label: 'Survey sheet key', present: has('SURVEY_SERVICE_ACCOUNT_JSON') },
       { name: 'RESEND_API_KEY', label: 'Email sending key (Resend)', present: has('RESEND_API_KEY') },
@@ -218,7 +226,19 @@ export async function adminGet({ request, env }) {
   }
   if (section === 'clients') {
     if (!hasAccountsDb(env)) return reply({ ok: false, result: 'no-db', message: 'The accounts database is not connected yet (see docs/accounts-setup.md).' }, 503);
-    try { return reply({ ok: true, ...(await allProjects(await accountsDb(env))) }); } catch (e) { console.error('admin clients', e); return reply({ ok: false, message: 'The database did not answer. Try again in a minute.' }, 502); }
+    try {
+      const db = await accountsDb(env);
+      // With the Command Center on, projects also carry the sales pipeline fields (src/edge/pipeline.js) and their stage history.
+      if (ccOn(env)) await ensurePipeline(db);
+      const out = await allProjects(db);
+      if (ccOn(env)) {
+        const ev = (await db.prepare('SELECT project_id, from_stage, to_stage, day FROM client_stage_events ORDER BY at').all()).results || [];
+        const hist = {}; for (const e of ev) (hist[e.project_id] = hist[e.project_id] || []).push({ to: e.to_stage, day: e.day });
+        out.projects = out.projects.map((p) => ({ ...p, history: hist[p.id] || [] }));
+        out.pipeline = { stages: STAGES, labels: STAGE_LABEL, sources: SOURCES };
+      }
+      return reply({ ok: true, ...out });
+    } catch (e) { console.error('admin clients', e); return reply({ ok: false, message: 'The database did not answer. Try again in a minute.' }, 502); }
   }
   if (section === 'events' || section === 'analytics') {
     if (!hasDb(env)) return reply({ ok: false, result: 'no-db', message: 'The site database is not connected yet (see docs/admin-setup.md).' }, 503);
@@ -227,7 +247,7 @@ export async function adminGet({ request, env }) {
     } catch (e) { console.error('admin section', section, e); return reply({ ok: false, message: 'The database did not answer. Try again in a minute.' }, 502); }
   }
   let backup = null; try { backup = await (await backupStatus(env)).json(); } catch { /* the page shows its own backup row */ }
-  return reply({ status: 'ok', mode: 'ready', signedIn: true, setup: setupChecklist(env), backup });
+  return reply({ status: 'ok', mode: 'ready', signedIn: true, setup: setupChecklist(env), backup, commandCenter: ccOn(env) });
 }
 
 export async function adminPost({ request, env, waitUntil }) {
@@ -271,7 +291,12 @@ export async function adminPost({ request, env, waitUntil }) {
     try {
       const db = await accountsDb(env), a = body.action;
       const before = a === 'client-save' && body.project && body.project.id ? await db.prepare('SELECT status FROM client_projects WHERE id = ?').bind(String(body.project.id)).first() : null;
+      const pipe = a === 'client-save' && ccOn(env) && body.project && body.project.pipeline ? body.project.pipeline : null;
+      if (pipe && pipe.nextDue && !/^\d{4}-\d{2}-\d{2}$/.test(String(pipe.nextDue))) return reply({ ok: false, message: 'The next-step date is not a real date.' }, 400);
       const out = a === 'client-save' ? await saveProject(db, body.project) : a === 'client-delete' ? await deleteProject(db, body.id) : a === 'client-pay' ? await addPayment(db, body.payment) : a === 'file-save' ? await saveDeliverable(db, body.file) : a === 'file-delete' ? await deleteDeliverable(db, body.id) : await deletePayment(db, body.id);
+      // The pipeline fields are Nick's only and never e-mail anyone (the e-mail below follows the separate status field).
+      if (pipe && out.ok) { const r = await setPipeline(db, out.id, pipe, localDay(await reportZone(env))); if (!r.ok) return reply(r, 400); }
+      if (a === 'client-delete' && out.ok && ccOn(env)) { await ensurePipeline(db); await db.prepare('DELETE FROM client_stage_events WHERE project_id = ?').bind(String(body.id || '')).run(); }
       // A new project, or a status change, emails the client what it means (unless "Email the client" was turned off).
       if (a === 'client-save' && out.ok && body.project.notify !== false && (!before || before.status !== body.project.status)) {
         const row = await db.prepare('SELECT * FROM client_projects WHERE id = ?').bind(out.id).first();

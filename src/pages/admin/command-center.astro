@@ -1,0 +1,303 @@
+---
+// /admin/command-center: Nick's private scorecard (Dec 31, 2026, the lite plan). Owner only: it uses the /admin sign-in token, and the
+// API (/api/command-center, src/edge/scorecard-api.js) refuses everything else. Off unless the Cloudflare variable COMMAND_CENTER = "1".
+// Everything on it is drawn with textContent; the numbers are worked out on the server (src/edge/scorecard.js), never here.
+import Site from '../../layouts/Site.astro';
+---
+<Site title="Command Center | NuRenaissance" description="Private owner scorecard: Tribe Link, audience, NuRenaissance engagement, artist inquiries, bookings and money." noindex={true}>
+  <article class="cc">
+    <p class="cc-back"><a href="/admin/">‹ Admin</a></p>
+    <h1>Command Center</h1>
+    <p class="cc-lede">Is Tribe Link turning into audience, NuRenaissance engagement, qualified artist inquiries and profitable bookings?</p>
+    <p id="cc-state" class="cc-state" role="status">Loading…</p>
+
+    <div id="cc-app" hidden>
+      <nav class="cc-period" aria-label="Reporting period">
+        <div class="cc-seg" role="group" aria-label="Week or month">
+          <button type="button" class="cc-btn" data-grain="week" aria-pressed="true">Week</button>
+          <button type="button" class="cc-btn" data-grain="month" aria-pressed="false">Month</button>
+        </div>
+        <div class="cc-step">
+          <button type="button" class="cc-btn" id="cc-prev">‹ <span class="sr-only">Previous period</span></button>
+          <span id="cc-label" class="cc-label" aria-live="polite"></span>
+          <button type="button" class="cc-btn" id="cc-next"><span class="sr-only">Next period</span> ›</button>
+        </div>
+        <button type="button" class="cc-btn" id="cc-now">Today</button>
+      </nav>
+      <p id="cc-asof" class="cc-asof"></p>
+
+      <div id="cc-groups"></div>
+
+      <section class="cc-card" aria-labelledby="cc-fu-h">
+        <h2 id="cc-fu-h">Follow-ups</h2>
+        <ul id="cc-follow" class="cc-list"></ul>
+        <p class="cc-hint">Stages, sources and next steps are set on each project in <a href="/admin/#clients">Admin › Clients &amp; projects</a>. Clients never see them.</p>
+      </section>
+
+      <section class="cc-card" id="cc-month-box" aria-labelledby="cc-manual-h">
+        <h2 id="cc-manual-h">This month's two numbers</h2>
+        <p class="cc-hint">Once a month, from your books. Leave a box empty until you know it. Everything else fills itself.</p>
+        <form id="cc-entry-form" class="cc-form"><div id="cc-entry-fields" class="cc-fields"></div>
+          <button type="submit" class="cc-btn primary">Save</button>
+          <p id="cc-e-msg" class="cc-msg" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <details class="cc-card cc-fold" id="cc-target-box">
+        <summary><h2>Targets (optional)</h2></summary>
+        <p class="cc-hint">Targets apply from <b id="cc-t-from"></b> onward, until you change them. Empty = no target. Win rate is a percentage.</p>
+        <button type="button" class="cc-btn" id="cc-starter">Fill in the suggested starting targets</button>
+        <form id="cc-target-form" class="cc-form"><div id="cc-target-fields" class="cc-fields"></div>
+          <button type="submit" class="cc-btn primary">Save targets</button>
+          <p id="cc-t-msg" class="cc-msg" role="status" aria-live="polite"></p>
+        </form>
+      </details>
+
+      <details class="cc-card cc-fold" id="cc-zone-box">
+        <summary><h2>Reporting time zone</h2></summary>
+        <form id="cc-zone-form" class="cc-form cc-inline">
+          <label>Weeks and months start at midnight in <select id="cc-zone"></select></label>
+          <button type="submit" class="cc-btn primary">Save</button>
+        </form>
+        <p id="cc-z-msg" class="cc-msg" role="status" aria-live="polite"></p>
+        <p class="cc-hint">Switch to Eastern when you move to Atlanta. Website visits keep their own day boundary (Central), so a visit near midnight can land a day apart.</p>
+      </details>
+    </div>
+  </article>
+</Site>
+
+<script>
+  type Metric = { key: string; group: string; label: string; unit: 'count' | 'usd' | 'ratio'; source: string; help: string; value: number | null; target: number | null;
+    status: string; note: string; variance: number | null; prev: number | null; manual: boolean };
+  type Data = { ok: boolean; zone: string; zones: Record<string, string>; today: string; asOf: string; period: { grain: string; start: string; end: string; label: string; complete: boolean; future: boolean; elapsedDays: number; totalDays: number };
+    groups: { id: string; label: string }[]; metrics: Metric[]; followUps: any[] | null; youtube: { title: string; kind: string; channel?: string; day: string }[];
+    targets: Record<string, number | null>; starter: Record<string, number>; bySource: { source: string; n: number }[] | null; storage: { site: boolean; accounts: boolean } };
+
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const el = (tag: string, cls?: string, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const token = (() => { try { return localStorage.getItem('nrn_admin') || ''; } catch { return ''; } })();
+  const STATUS: Record<string, string> = { on_target: 'On target', below: 'Below target', in_progress: 'In progress', no_target: 'No target', awaiting: 'Awaiting data', unavailable: 'Not available', na: 'n.a.' };
+  const SOURCE: Record<string, string> = { auto: 'Automatic', log: 'Stream log', you: 'You enter', calc: 'Worked out' };
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const dayLabel = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}`;
+
+  const fmt = (u: Metric['unit'], v: number | null) => {
+    if (v === null || v === undefined) return '—';
+    if (u === 'usd') return (v < 0 ? '−' : '') + '$' + (Math.abs(v) / 100).toLocaleString('en-US', { minimumFractionDigits: Math.abs(v) % 100 ? 2 : 0, maximumFractionDigits: 2 });
+    if (u === 'ratio') return (Math.round(v * 1000) / 10) + '%';
+    return v.toLocaleString('en-US');
+  };
+  /** What goes in an input box for a stored value (dollars for money, percent for a rate). */
+  const toInput = (u: Metric['unit'], v: number | null | undefined) => v === null || v === undefined ? '' : u === 'usd' ? String(v / 100) : u === 'ratio' ? String(Math.round(v * 10000) / 100) : String(v);
+
+  const params = new URLSearchParams(location.search);
+  let grain = params.get('grain') === 'month' ? 'month' : 'week';
+  let start = /^\d{4}-\d{2}-\d{2}$/.test(params.get('start') || '') ? params.get('start') as string : '';
+  let data: Data | null = null;
+
+  async function call(init?: RequestInit, query = '') {
+    return fetch('/api/command-center' + query, { cache: 'no-store', ...init, headers: { ...(init && init.headers), authorization: `Bearer ${token}`, ...(init && init.body ? { 'content-type': 'application/json' } : {}) } });
+  }
+  function stateMsg(text: string, link?: { href: string; label: string }) {
+    const s = $('cc-state'); s.textContent = text; s.hidden = false;
+    if (link) { const a = el('a', '', link.label) as HTMLAnchorElement; a.href = link.href; s.append(' ', a); }
+    $('cc-app').hidden = true;
+  }
+
+  async function load() {
+    if (!token) { stateMsg('Sign in on the admin page first.', { href: '/admin/', label: 'Go to Admin' }); return; }
+    let res: Response;
+    try { res = await call(undefined, `?grain=${grain}${start ? '&start=' + start : ''}`); } catch { stateMsg('Could not reach the site. Check your connection and reload.'); return; }
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 401) { stateMsg('Your admin sign-in has ended.', { href: '/admin/', label: 'Sign in again' }); return; }
+    if (res.status === 404 && j.off) { stateMsg('The Command Center is switched off on this site (Cloudflare variable COMMAND_CENTER).'); return; }
+    if (!j.ok) { stateMsg(j.message || 'The numbers could not be loaded. Try again in a minute.'); return; }
+    data = j as Data; start = data.period.start;
+    history.replaceState(null, '', `?grain=${grain}&start=${start}`);
+    $('cc-state').hidden = true; $('cc-app').hidden = false;
+    draw();
+  }
+
+  function draw() {
+    if (!data) return;
+    const p = data.period;
+    document.querySelectorAll<HTMLButtonElement>('[data-grain]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.grain === grain)));
+    $('cc-label').textContent = p.label;
+    $('cc-now').textContent = grain === 'week' ? 'This week' : 'This month';
+    const span = `${dayLabel(p.start)} – ${dayLabel(new Date(Date.parse(p.end + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10))}`;
+    $('cc-asof').textContent = `${span} · ${p.future ? 'Not started yet' : p.complete ? 'Complete' : `In progress: day ${p.elapsedDays} of ${p.totalDays}`} · ${data.zones[data.zone]} time · as of ${new Date(data.asOf).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
+    drawGroups(); drawFollow(); drawEntryForm(); drawTargets(); drawZone();
+  }
+
+  function drawGroups() {
+    const box = $('cc-groups'); box.textContent = '';
+    const GROUP_HINT: Record<string, string> = {
+      audience: 'Read by itself from YouTube, Instagram, Facebook and Threads for NuRenaissance and Nicólas Soul, every few hours.',
+      engage: 'Counted by the site.',
+      sales: 'From the stage you pick on each project in Clients & projects.',
+      money: 'NuRenaissance Media only. Payments = cash in. Profit = earned revenue minus expenses.',
+    };
+    for (const g of data!.groups) {
+      const ms = data!.metrics.filter((m) => m.group === g.id); if (!ms.length) continue;
+      const sec = el('section', 'cc-card'); sec.setAttribute('aria-label', g.label);
+      sec.appendChild(el('h2', '', g.label));
+      const grid = el('div', 'cc-kpis');
+      for (const m of ms) {
+        const k = el('div', 'cc-kpi'); k.dataset.key = m.key; k.dataset.status = m.status; k.title = m.help;
+        k.appendChild(el('span', 'cc-k-label', m.label));
+        k.appendChild(el('span', 'cc-k-value', m.status === 'na' ? 'n.a.' : m.value === null ? '—' : fmt(m.unit, m.value)));
+        if (m.target !== null && m.value !== null) { const chip = el('span', 'cc-chip', `${STATUS[m.status]} · target ${fmt(m.unit, m.target)}`); chip.dataset.status = m.status; k.appendChild(chip); }
+        const sub = m.status === 'awaiting' ? (m.manual ? 'Not entered yet' : m.note) : m.status === 'unavailable' || m.status === 'na' ? m.note
+          : `${grain === 'week' ? 'Last week' : 'Last month'}: ${m.prev === null ? '—' : fmt(m.unit, m.prev)}`;
+        if (sub) k.appendChild(el('span', 'cc-k-meta', sub));
+        if (m.note && m.status !== 'na' && m.status !== 'unavailable' && m.status !== 'awaiting') k.appendChild(el('span', 'cc-k-note', m.note));
+        grid.appendChild(k);
+      }
+      sec.appendChild(grid);
+      if (g.id === 'audience' && data!.youtube && data!.youtube.length) {
+        const ul = el('ul', 'cc-list cc-yt');
+        for (const v of data!.youtube.slice(0, 12)) ul.appendChild(el('li', '', `${v.kind === 'stream' ? 'Live' : 'Short'} · ${dayLabel(v.day)}${v.channel ? ' · ' + v.channel : ''} · ${v.title}`));
+        sec.appendChild(ul);
+      }
+      if (g.id === 'sales' && data!.bySource && data!.bySource.length) sec.appendChild(el('p', 'cc-sources', 'Qualified leads found us through: ' + data!.bySource.map((s) => `${s.source} ${s.n}`).join(', ') + '.'));
+      if (GROUP_HINT[g.id]) sec.appendChild(el('p', 'cc-hint', g.id === 'money' && grain === 'week' ? 'NuRenaissance Media only. Earned revenue and profit are monthly: switch to Month.' : GROUP_HINT[g.id]));
+      box.appendChild(sec);
+    }
+  }
+
+  function drawFollow() {
+    const ul = $('cc-follow'); ul.textContent = '';
+    const list = data!.followUps;
+    if (list === null) { ul.appendChild(el('li', 'cc-empty', 'The accounts database is not connected here, so the pipeline cannot be read.')); return; }
+    if (!list.length) { ul.appendChild(el('li', 'cc-empty', 'Nothing due. Open leads with a next step in the coming week show here.')); return; }
+    const WHEN: Record<string, string> = { overdue: 'Overdue', today: 'Due today', none: 'Set a next step', soon: 'Coming up' };
+    for (const f of list) {
+      const li = el('li', 'cc-fu'); li.dataset.when = f.when;
+      li.appendChild(el('span', 'cc-chip', WHEN[f.when])).setAttribute('data-status', f.when === 'overdue' ? 'below' : f.when === 'today' ? 'in_progress' : 'no_target');
+      const a = el('a', 'cc-fu-title', f.title + (f.clientName ? ` · ${f.clientName}` : '')) as HTMLAnchorElement; a.href = '/admin/#clients'; li.appendChild(a);
+      li.appendChild(el('span', 'cc-k-meta', `${f.stageLabel}${f.nextStep ? ' · ' + f.nextStep : ''}${f.due ? ' · by ' + dayLabel(f.due) : ''}`));
+      ul.appendChild(li);
+    }
+  }
+
+
+  function fieldsFor(box: HTMLElement, ms: Metric[], values: Record<string, number | null>, prefix: string) {
+    box.textContent = '';
+    for (const m of ms) {
+      const id = `${prefix}-${m.key}`, wrap = el('div', 'cc-field');
+      const lab = el('label', '', m.label + (m.unit === 'usd' ? ' ($)' : m.unit === 'ratio' ? ' (%)' : '')) as HTMLLabelElement; lab.htmlFor = id;
+      const inp = document.createElement('input'); inp.id = id; inp.name = m.key; inp.type = 'text'; inp.inputMode = m.unit === 'count' && !m.key.includes('net') ? 'numeric' : 'decimal'; inp.maxLength = 14; inp.autocomplete = 'off';
+      inp.value = toInput(m.unit, values[m.key]); inp.dataset.unit = m.unit;
+      wrap.append(lab, inp); box.appendChild(wrap);
+    }
+  }
+  function drawEntryForm() {
+    const ms = data!.metrics.filter((m) => m.manual);
+    $('cc-month-box').hidden = grain !== 'month' || !ms.length;
+    $('cc-manual-h').textContent = `${data!.period.label}: two numbers`;
+    const vals: Record<string, number | null> = {}; for (const m of ms) vals[m.key] = m.value;
+    fieldsFor($('cc-entry-fields'), ms, vals, 'cc-e');
+  }
+  function drawTargets() {
+    $('cc-t-from').textContent = data!.period.label;
+    fieldsFor($('cc-target-fields'), data!.metrics, data!.targets, 'cc-t');
+  }
+  function drawZone() {
+    const sel = $('cc-zone') as HTMLSelectElement; sel.textContent = '';
+    for (const [z, label] of Object.entries(data!.zones)) { const o = document.createElement('option'); o.value = z; o.textContent = label; sel.appendChild(o); }
+    sel.value = data!.zone;
+  }
+
+  async function post(body: unknown, msgId: string, okText: string) {
+    const msg = $(msgId); msg.textContent = 'Saving…'; msg.dataset.tone = '';
+    try {
+      const res = await call({ method: 'POST', body: JSON.stringify(body) });
+      const j = await res.json().catch(() => ({}));
+      if (res.status === 401) { stateMsg('Your admin sign-in has ended.', { href: '/admin/', label: 'Sign in again' }); return false; }
+      if (!j.ok) { msg.textContent = j.message || 'Nothing was saved. Try again.'; msg.dataset.tone = 'bad'; return false; }
+      await load(); $(msgId).textContent = okText; $(msgId).dataset.tone = 'ok'; return true;
+    } catch { msg.textContent = 'Nothing was saved: the site could not be reached. Try again.'; msg.dataset.tone = 'bad'; return false; }
+  }
+  const formValues = (box: HTMLElement) => Object.fromEntries([...box.querySelectorAll<HTMLInputElement>('input')].map((i) => [i.name, i.value.trim()]));
+
+  document.querySelectorAll<HTMLButtonElement>('[data-grain]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.grain === grain) return; grain = b.dataset.grain as string; load(); }));
+  const shift = (n: number) => { if (!data) return; const p = data.period; start = n < 0 ? new Date(Date.parse(p.start + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10) : p.end; load(); };
+  $('cc-prev').addEventListener('click', () => shift(-1));
+  $('cc-next').addEventListener('click', () => shift(1));
+  $('cc-now').addEventListener('click', () => { start = ''; load(); });
+  $('cc-entry-form').addEventListener('submit', (e) => { e.preventDefault(); post({ action: 'entries-save', grain, start: data!.period.start, values: formValues($('cc-entry-fields')) }, 'cc-e-msg', 'Saved.'); });
+  $('cc-target-form').addEventListener('submit', (e) => { e.preventDefault(); post({ action: 'targets-save', grain, from: data!.period.start, values: formValues($('cc-target-fields')) }, 'cc-t-msg', 'Targets saved.'); });
+  $('cc-zone-form').addEventListener('submit', (e) => { e.preventDefault(); post({ action: 'zone-save', zone: ($('cc-zone') as HTMLSelectElement).value }, 'cc-z-msg', 'Time zone saved.'); });
+  // Suggested starting targets (from the reference workbook): only fills the boxes; nothing is saved until Save targets.
+  $('cc-starter').addEventListener('click', () => {
+    if (!data) return;
+    const s = { ...data.starter };
+    if (grain === 'month') {   // one stream every Monday, ten clips per stream
+      let mondays = 0; for (let d = data.period.start; d < data.period.end; d = new Date(Date.parse(d + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10)) if (new Date(d + 'T00:00:00Z').getUTCDay() === 1) mondays++;
+      s.streams = mondays; s.clips = mondays * 10;
+    }
+    for (const [k, v] of Object.entries(s)) {
+      const m = data.metrics.find((x) => x.key === k), inp = document.getElementById(`cc-t-${k}`) as HTMLInputElement | null;
+      if (m && inp && !inp.value) inp.value = toInput(m.unit, v);
+    }
+    $('cc-t-msg').textContent = 'Suggested targets filled in where a box was empty. Change any of them, then press Save targets.'; $('cc-t-msg').dataset.tone = '';
+  });
+  load();
+</script>
+
+<style is:global>
+  .cc { max-width: 1100px; margin: 0 auto; padding: var(--space-5) var(--space-4) var(--space-6); color: #f3f0fa; }
+  .cc h1 { margin: 0 0 var(--space-2); font-size: clamp(28px, 6vw, 40px); }
+  .cc-back { margin: 0 0 var(--space-2); } .cc-back a { color: #d9c7ff; display: inline-flex; align-items: center; min-height: 44px; }
+  .cc-lede { margin: 0 0 var(--space-4); color: #d9d2e9; font-size: 16px; line-height: 1.5; }
+  .cc-state { padding: var(--space-4); border-radius: 18px; background: #1a1526; border: 1px solid #2e2640; font-size: 16px; }
+  .cc-state a { color: #ffd36e; }
+  .cc-period { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+  .cc-seg, .cc-step { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .cc-label { font-weight: 700; font-size: 16px; padding: 0 6px; min-width: 0; }
+  .cc-asof { margin: 0 0 var(--space-4); color: #b9b0cf; font-size: 14px; }
+  .cc-btn { min-height: 44px; min-width: 44px; padding: 0 var(--space-3); font: inherit; font-weight: 700; color: #fff; background: #2c2440; border: 1px solid #5a4c78; border-radius: var(--radius-pill); cursor: pointer; }
+  .cc-btn[aria-pressed='true'] { background: #f5c542; border-color: #f5c542; color: #1a1300; }
+  .cc-btn.primary { background: #c8175f; border-color: #c8175f; }
+  .cc-btn.danger { background: transparent; border-color: #a14a5f; color: #ffc9d6; }
+  .cc-btn.small { min-height: 36px; font-size: 14px; }
+  .cc-card { margin: 0 0 var(--space-4); padding: var(--space-4); border: 1px solid #2e2640; border-radius: 18px; background: #1a1526; min-width: 0; }
+  .cc-card h2 { margin: 0 0 var(--space-3); font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: #e6dcfa; }
+  .cc-card h3 { margin: var(--space-4) 0 var(--space-1); font-size: 16px; }
+  .cc-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; min-height: 44px; }
+  .cc-fold > summary::-webkit-details-marker { display: none; }
+  .cc-fold > summary h2 { margin: 0; }
+  .cc-fold > summary::after { content: ''; width: 9px; height: 9px; margin-left: auto; border-right: 2px solid #b9b0cf; border-bottom: 2px solid #b9b0cf; transform: rotate(45deg); }
+  .cc-fold[open] > summary::after { transform: rotate(-135deg); }
+  .cc-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: var(--space-3); }
+  .cc-kpi { display: grid; gap: 4px; align-content: start; min-width: 0; padding: var(--space-3); border-radius: 14px; background: #120e1c; border: 1px solid #2e2640; }
+  .cc-k-label { font-size: 14px; color: #d9d2e9; font-weight: 600; }
+  .cc-k-value { font-size: 30px; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
+  .cc-yt { margin-top: var(--space-3); font-size: 14px; color: #d9d2e9; } .cc-yt li { overflow-wrap: anywhere; }
+  .cc-kpi[title] { cursor: help; }
+  .cc-k-meta, .cc-k-note { font-size: 13px; color: #b9b0cf; overflow-wrap: anywhere; }
+  .cc-k-note { color: #ffe29a; }
+    .cc-chip { justify-self: start; padding: 2px 10px; border-radius: var(--radius-pill); font-size: 13px; font-weight: 700; background: #2c2440; color: #e6e0f2; }
+  .cc-chip[data-status='on_target'] { background: #16401f; color: #bff2cf; }
+  .cc-chip[data-status='below'] { background: #4d1626; color: #ffc9d6; }
+  .cc-chip[data-status='in_progress'] { background: #4a3a0e; color: #ffe29a; }
+  .cc-chip[data-status='awaiting'], .cc-chip[data-status='unavailable'], .cc-chip[data-status='na'] { background: #262033; color: #cfc6e4; }
+  .cc-sources { margin: var(--space-3) 0 0; font-size: 14px; color: #d9d2e9; }
+  .cc-hint { margin: var(--space-2) 0; font-size: 14px; color: #b9b0cf; line-height: 1.5; }
+  .cc-hint a { color: #ffd36e; }
+  .cc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+  .cc-empty { color: #b9b0cf; font-size: 14px; }
+  .cc-fu, .cc-stream { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: var(--space-2) 0; border-bottom: 1px solid #2e2640; min-width: 0; }
+  .cc-fu-title { color: #fff; font-weight: 700; min-height: 32px; display: inline-flex; align-items: center; overflow-wrap: anywhere; min-width: 0; }
+  .cc-stream > span { flex: 1 1 200px; min-width: 0; font-size: 15px; }
+  .cc-form { display: grid; gap: var(--space-2); min-width: 0; }
+  .cc-form label { font-size: 14px; font-weight: 600; color: #e6dcfa; display: grid; gap: 4px; min-width: 0; }
+  .cc-form input, .cc-form select, .cc-form textarea { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; color: #fff; background: #0e0b16; border: 1px solid #5a4c78; border-radius: 12px; min-width: 0; width: 100%; box-sizing: border-box; }
+  .cc-inline { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); align-items: end; }
+  .cc-inline .cc-wide { grid-column: 1 / -1; }
+  .cc-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: var(--space-3); }
+  .cc-field { display: grid; gap: 4px; min-width: 0; }
+  .cc-msg { margin: 0; font-size: 14px; min-height: 1.2em; }
+  .cc-msg[data-tone='bad'] { color: #ffc9d6; } .cc-msg[data-tone='ok'] { color: #bff2cf; }
+  .cc .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+</style>

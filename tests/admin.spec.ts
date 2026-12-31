@@ -430,6 +430,38 @@ test('clients & projects: add a project, record a payment, see the balance; with
   await page.locator('#cp-form button[type="submit"]').click();
   await expect(page.locator('#cl-list .row')).toContainText('Balance $800.00');
   await expect(page.locator('#cl-list .row')).toContainText('by Zelle');
+  await expect(page.locator('#cl-pipe')).toBeHidden(); await expect(page.locator('#cc-open')).toBeHidden();
+});
+
+test('with the Command Center on: a link to it, and the sales pipeline fields on a project (stage, source, next step) are sent on save', async ({ page }, info) => {
+  only(info);
+  await fakeApi(page);
+  const saves: any[] = [];
+  const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  const proj = { id: 'c1', email: 'jo@example.com', clientName: 'Jo', title: 'Music video', service: '', status: 'requested', statusLabel: 'Quote requested', total: 50000, paid: 0, balance: 50000, due: '', note: '', link: '', hasAccount: false, payments: [], deliverables: [],
+    stage: 'lead', source: 'Tribe Link livestream', nextStep: 'Call back', nextDue: '2020-01-02', history: [{ to: 'lead', day: '2020-01-01' }] };
+  const pipeline = { stages: ['lead', 'qualified', 'proposal', 'won', 'lost'], labels: { '': 'Not in the pipeline', lead: 'Lead', qualified: 'Qualified', proposal: 'Proposal sent', won: 'Won', lost: 'Lost' }, sources: ['Tribe Link livestream', 'YouTube', 'Other'] };
+  await page.route('**/api/admin**', async (route) => {
+    const req = route.request(), url = new URL(req.url());
+    if (req.method() === 'GET' && !url.searchParams.get('section') && req.headers()['authorization']) return route.fulfill(json({ status: 'ok', mode: 'ready', signedIn: true, setup: [], commandCenter: true }));
+    if (req.method() === 'GET' && url.searchParams.get('section') === 'clients') return route.fulfill(json({ ok: true, projects: [proj], totals: { projects: 1, open: 1, owed: 50000, accounts: 0 }, pipeline }));
+    if (req.method() === 'POST') { const b = JSON.parse(req.postData() || '{}'); if (b.action === 'client-save') { saves.push(b.project); return route.fulfill(json({ ok: true, id: 'c1' })); } }
+    return route.fallback();
+  });
+  await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
+  await page.goto('/admin/');
+  await expect(page.locator('#cc-open a')).toHaveAttribute('href', '/admin/command-center/');
+  await page.locator('details[data-folder="clients"] > summary').evaluate((e) => (e as HTMLElement).click());
+  await expect(page.locator('#cl-list .row .tag')).toHaveText('Quote requested · Lead · next step overdue');
+  await page.locator('#cl-list button', { hasText: 'Edit' }).first().click();
+  await expect(page.locator('#cl-pipe')).toBeVisible();
+  await expect(page.locator('#cl-stage')).toHaveValue('lead');
+  await expect(page.locator('#cl-source')).toHaveValue('Tribe Link livestream');
+  await expect(page.locator('#cl-hist')).toHaveText('Stage history: Lead 2020-01-01');
+  await page.selectOption('#cl-stage', 'qualified'); await page.fill('#cl-next', 'Send the quote'); await page.fill('#cl-next-due', '2030-01-09');
+  await page.click('#cl-save');
+  await expect.poll(() => saves.length).toBe(1);
+  expect(saves[0].pipeline).toEqual({ stage: 'qualified', source: 'Tribe Link livestream', nextStep: 'Send the quote', nextDue: '2030-01-09' });
 });
 
 test('forgot the password: the help explains how to reset it, and an admin signed in to their account gets in with one tap', async ({ page }, info) => {
