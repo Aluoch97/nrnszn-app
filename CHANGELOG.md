@@ -6,7 +6,7 @@ To release: add a new `## x.y · date` block at the top of this file in the same
 
 ## 3.140 · Dec 31, 2026
 - The request form on Services asks where you found us with more choices: Tribe Link livestream, YouTube, Nicólas Soul, Raise the Bar, Renaissance Certified and NuDirectory, as well as the ones that were there.
-- For Nick (switched off until you turn it on): a private Command Center at /admin/command-center, a weekly and monthly scorecard for Tribe Link, audience, website visits, artist inquiries, bookings and NuRenaissance Media money; and a sales pipeline (stage, where they found us, next step) on each project in Admin, Clients & projects. Clients never see the pipeline.
+- For Nick (switched off until you turn it on): a private Command Center at /admin/command-center, a weekly and monthly scorecard that fills itself: live streams, Shorts, YouTube views and subscribers gained, website visits, artist inquiries, bookings and payments. Only earned revenue and expenses are typed, once a month. Each project in Admin, Clients & projects gets a sales stage; clients never see it.
 
 ## 3.139 · Dec 28, 2026
 - The home page's title in search results and browser tabs now says what we do: "Video, Photo & Web for Artists and Brands | NuRenaissance". Shared links on X now carry the page title too.

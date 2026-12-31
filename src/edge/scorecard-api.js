@@ -6,13 +6,11 @@
 //   GET  ?grain=week|month&start=YYYY-MM-DD        the scorecard for that period (today's week when no start).
 //   POST {action:'entries-save', grain, start, values:{key: "12" | ""}}     typed numbers ("" = unknown, "0" = zero)
 //   POST {action:'targets-save', grain, from, values:{key: "10" | ""}}     targets in force from that period on ("" = no target)
-//   POST {action:'stream-save', stream:{id?, day, clips, title}} | {action:'stream-delete', id}
-//   POST {action:'note-save', week, note:{happened, priorities:[3]}}
 //   POST {action:'zone-save', zone}
 import { adminReady, verifyToken } from './admin.js';
 import { hasDb } from './db.js';
 import { ccOn } from './cc-flag.js';
-import { scorecard, saveEntries, saveTargets, saveStream, deleteStream, saveNote, saveZone } from './scorecard.js';
+import { scorecard, saveEntries, saveTargets, saveZone } from './scorecard.js';
 
 const reply = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json;charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 
@@ -43,9 +41,6 @@ export async function commandCenterPost({ request, env }) {
   try {
     const out = a === 'entries-save' ? await saveEntries(db, body.grain, body.start, body.values)
       : a === 'targets-save' ? await saveTargets(db, body.grain, body.from, body.values)
-      : a === 'stream-save' ? await saveStream(db, body.stream)
-      : a === 'stream-delete' ? await deleteStream(db, body.id)
-      : a === 'note-save' ? await saveNote(db, body.week, body.note)
       : a === 'zone-save' ? await saveZone(env, body.zone)
       : { ok: false, message: 'Unknown action.' };
     return reply(out, out.ok ? 200 : 400);

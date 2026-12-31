@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fakeD1 } from './_d1.mjs';
-import { periodFor, shiftPeriod, zoneMidnight, readValue, statusOf, winRate, profitOf, scorecard, saveEntries, saveTargets, saveStream, saveZone } from '../src/edge/scorecard.js';
+import { periodFor, shiftPeriod, zoneMidnight, readValue, statusOf, winRate, profitOf, scorecard, saveEntries, saveTargets, saveZone, METRICS } from '../src/edge/scorecard.js';
+import { readYoutube, maybeReadYoutube, gained } from '../src/edge/yt-stats.js';
 import { commandCenterGet, commandCenterPost } from '../src/edge/scorecard-api.js';
 import { setPipeline, followUps, stageHistory, SOURCES } from '../src/edge/pipeline.js';
 import { saveProject, addPayment, accountsDb, projectsFor, recordRequest, sessionCookie } from '../src/edge/accounts.js';
@@ -17,6 +18,26 @@ const PASSWORD = 'a-long-admin-password';
 const SECRET = 'a-long-shared-secret-for-tests-0123';
 const env0 = (over = {}) => ({ DB: fakeD1(), ACCOUNTS_DB: fakeD1(), ADMIN_PASSWORD: PASSWORD, NRN_ACCOUNT_SECRET: SECRET, COMMAND_CENTER: '1', ...over });
 const at = (iso) => Date.parse(iso);   // a UTC instant
+// A stand-in YouTube: the channel's running totals and its newest uploads. `yt.views` / `yt.subs` can be changed between readings.
+function fakeYoutube() {
+  const yt = { views: 1000, subs: 200, calls: 0, videos: [
+    { id: 'live1', title: 'Tribe Link #1', live: '2027-01-04T02:00:00Z', dur: 'PT1H30M' },            // Jan 3, 8 PM Central
+    { id: 'live2', title: 'Tribe Link #2', live: '2027-01-11T02:00:00Z', dur: 'PT1H10M' },
+    { id: 'sh1', title: 'Clip one', pub: '2027-01-05T18:00:00Z', dur: 'PT45S' },
+    { id: 'sh2', title: '<b>Clip two</b>', pub: '2027-01-12T18:00:00Z', dur: 'PT2M' },
+    { id: 'long', title: 'A music video', pub: '2027-01-06T18:00:00Z', dur: 'PT4M10S' },
+    { id: 'soon', title: 'Next stream', pub: '2027-01-20T18:00:00Z', dur: 'P0D', upcoming: true },
+  ] };
+  const ok = (b) => new Response(JSON.stringify(b), { status: 200 });
+  yt.fetch = async (url) => {
+    yt.calls++; const u = new URL(url);
+    if (u.pathname.endsWith('/channels')) return ok({ items: [{ statistics: { viewCount: String(yt.views), subscriberCount: String(yt.subs), videoCount: '40' } }] });
+    if (u.pathname.endsWith('/playlistItems')) return ok({ items: yt.videos.map((v) => ({ status: { privacyStatus: 'public' }, contentDetails: { videoId: v.id } })) });
+    if (u.pathname.endsWith('/videos')) return ok({ items: yt.videos.map((v) => ({ id: v.id, snippet: { title: v.title, publishedAt: v.pub || v.live, liveBroadcastContent: v.upcoming ? 'upcoming' : 'none' }, contentDetails: { duration: v.dur }, ...(v.live ? { liveStreamingDetails: { actualStartTime: v.live } } : {}) })) });
+    return new Response('', { status: 404 });
+  };
+  return yt;
+}
 
 test('weeks run Monday to Sunday and months from the 1st, across the year turn', () => {
   assert.deepEqual(periodFor('week', '2027-01-01'), { grain: 'week', start: '2026-12-28', end: '2027-01-04', label: 'Week of Dec 28, 2026' });
@@ -37,14 +58,13 @@ test('local midnight in the reporting time zone, including the daylight-saving c
   assert.equal(new Date(zoneMidnight('2027-07-01', 'America/New_York')).toISOString(), '2027-07-01T04:00:00.000Z');
 });
 
-test('typed numbers: blank is unknown, 0 is zero, money in cents, rates in percent, no negatives except net subscribers', () => {
+test('typed numbers: blank is unknown, 0 is zero, money in cents, rates in percent, no negatives', () => {
   assert.deepEqual(readValue('yt_views', ''), { value: null });
   assert.deepEqual(readValue('yt_views', '0'), { value: 0 });
   assert.deepEqual(readValue('yt_views', '1,250'), { value: 1250 });
   assert.deepEqual(readValue('earned', '$1,234.5'), { value: 123450 });
   assert.ok(readValue('earned', '12.345').error);
   assert.ok(readValue('yt_views', '-3').error);
-  assert.deepEqual(readValue('yt_net_subs', '-3'), { value: -3 });
   assert.deepEqual(readValue('win_rate', '20%'), { value: 0.2 });
   assert.ok(readValue('win_rate', '120').error);
   assert.ok(readValue('yt_views', '1.5').error);
@@ -87,14 +107,16 @@ test('an empty scorecard says Awaiting data for typed numbers and counts real ze
   const s = await scorecard(env, 'week', '', at('2027-01-06T18:00:00Z'));
   assert.equal(s.period.start, '2027-01-04'); assert.equal(s.period.complete, false); assert.equal(s.period.elapsedDays, 3);
   const m = Object.fromEntries(s.metrics.map((x) => [x.key, x]));
-  assert.equal(m.yt_views.status, 'awaiting'); assert.equal(m.yt_views.value, null);
-  assert.equal(m.streams.value, 0); assert.equal(m.inquiries.value, 0); assert.equal(m.payments.value, 0);
+  assert.deepEqual(s.metrics.filter((x) => x.manual), [], 'nothing is typed in a week');
+  assert.equal(m.streams.status, 'unavailable'); assert.match(m.streams.note, /YOUTUBE_API_KEY/, 'no YouTube key: says so, never a fake 0');
+  assert.equal(m.inquiries.value, 0); assert.equal(m.payments.value, 0);
   assert.equal(m.win_rate.status, 'na');
   assert.equal(m.earned, undefined, 'earned revenue is monthly only');
   assert.equal(s.zone, 'America/Chicago');
   const month = await scorecard(env, 'month', '2027-01-01', at('2027-01-06T18:00:00Z'));
   const mm = Object.fromEntries(month.metrics.map((x) => [x.key, x]));
   assert.equal(mm.profit.value, null); assert.match(mm.profit.note, /earned revenue and expenses/);
+  assert.deepEqual(METRICS.filter((x) => x.source === 'you').map((x) => x.key), ['earned', 'expenses'], 'only two numbers are ever typed, once a month');
   const noDb = await scorecard({ COMMAND_CENTER: '1' }, 'week', '2027-01-04', at('2027-01-06T18:00:00Z'));
   assert.ok(noDb.metrics.filter((x) => x.source === 'auto').every((x) => x.status === 'unavailable'), 'no database = Not available, never a fake zero');
 });
@@ -102,14 +124,15 @@ test('an empty scorecard says Awaiting data for typed numbers and counts real ze
 test('a month with real activity: streams, clips, typed numbers, the pipeline, payments, profit and targets', async () => {
   const env = env0(), db = env.DB, adb = await accountsDb(env);
   const NOW = at('2027-02-03T15:00:00Z');   // January is complete
-  // Stream log: two in January (one with clips not entered yet), one in February.
-  await saveStream(db, { day: '2027-01-04', clips: '12', title: 'Tribe Link 1' });
-  await saveStream(db, { day: '2027-01-11', clips: '' });
-  await saveStream(db, { day: '2027-02-01', clips: '9' });
-  assert.equal((await saveStream(db, { day: '2027-02-30' })).ok, false);
-  // Typed numbers.
-  assert.equal((await saveEntries(db, 'month', '2027-01-01', { yt_views: '5400', yt_returning: '310', earned: '2500', expenses: '2500' })).ok, true);
-  assert.equal((await saveEntries(db, 'month', '2027-01-02', { yt_views: '1' })).ok, false, 'not the first of a month');
+  // YouTube, read by itself: readings on Dec 31 (before January), Jan 15 and Feb 1 (after January ended).
+  const yt = fakeYoutube(); env.YOUTUBE_API_KEY = 'AIzaTestKey123'; env.__fetch = yt.fetch;
+  await readYoutube(env, at('2026-12-31T18:00:00Z'));
+  yt.views = 3000; yt.subs = 210; await readYoutube(env, at('2027-01-15T18:00:00Z'));
+  yt.views = 6400; yt.subs = 230; await readYoutube(env, at('2027-02-01T12:00:00Z'));
+  // Typed numbers (monthly, from the books).
+  assert.equal((await saveEntries(db, 'month', '2027-01-01', { earned: '2500', expenses: '2500' })).ok, true);
+  assert.equal((await saveEntries(db, 'month', '2027-01-01', { yt_views: '5400' })).ok, false, 'YouTube views are never typed');
+  assert.equal((await saveEntries(db, 'month', '2027-01-02', { earned: '1' })).ok, false, 'not the first of a month');
   assert.equal((await saveEntries(db, 'week', '2027-01-04', { earned: '1' })).ok, false, 'earned revenue is not a weekly number');
   // Website visits and NuCommunity sign-ups.
   await ensureDb(db);
@@ -141,9 +164,10 @@ test('a month with real activity: streams, clips, typed numbers, the pipeline, p
   const s = await scorecard(env, 'month', '2027-01-01', NOW);
   const m = Object.fromEntries(s.metrics.map((x) => [x.key, x]));
   assert.equal(s.period.complete, true);
-  assert.equal(m.streams.value, 2);
-  assert.equal(m.clips.value, 12); assert.match(m.clips.note, /1 stream/);
-  assert.equal(m.yt_views.value, 5400); assert.equal(m.yt_returning.value, 310);
+  assert.equal(m.streams.value, 2, 'both streams aired in January, Central time (Jan 3 and Jan 10, 8 PM)');
+  assert.equal(m.clips.value, 2, 'Shorts of 3 minutes or less; the long video and the upcoming stream are not counted');
+  assert.equal(m.yt_views.value, 2000, 'the Dec 31 reading to the last reading inside January (Jan 15); the Feb 1 reading is after January ended');
+  assert.equal(m.yt_subs.value, 10);
   assert.equal(m.site_visits.value, 3, 'one person counts once a day; the Dec 31 night visit is December');
   assert.equal(m.from_soul.value, 1);
   assert.equal(m.list_signups.value, 1, 'only the NuRenaissance list');
@@ -151,7 +175,6 @@ test('a month with real activity: streams, clips, typed numbers, the pipeline, p
   assert.equal(m.qualified.value, 2);
   assert.equal(m.wins.value, 1);
   assert.equal(m.win_rate.value, 0.5, 'never-qualified decisions do not count'); assert.equal(m.win_rate.note, '1 of 2 decided');
-  assert.equal(m.won_value.value, 150000);
   assert.equal(m.payments.value, 5000, 'cash in January only');
   assert.equal(m.earned.value, 250000); assert.equal(m.profit.value, 0, 'earned = expenses: a confirmed zero');
   assert.equal(m.qualified.target, 2); assert.equal(m.qualified.status, 'on_target');
@@ -165,11 +188,12 @@ test('a month with real activity: streams, clips, typed numbers, the pipeline, p
   assert.equal(f.qualified.target, null, 'a cleared target means no target from then on'); assert.equal(f.qualified.status, 'no_target');
   assert.equal(f.wins.status, 'in_progress', 'February is still running: no fail verdict');
   assert.equal(f.payments.value, 145000);
-  assert.equal(f.yt_returning.value, null, 'monthly unique counts are never carried or added up');
+  assert.equal(f.earned.value, null, 'a month\'s typed number never carries into the next');
 
   const wk = await scorecard(env, 'week', '2027-01-04', NOW);
-  assert.equal(wk.metrics.find((x) => x.key === 'yt_views').value, null, 'week and month entries are kept apart');
-  assert.equal(wk.streams.length, 1);
+  assert.deepEqual(wk.youtube.map((x) => [x.kind, x.title, x.day]), [['stream', 'Tribe Link #2', '2027-01-10'], ['short', 'Clip one', '2027-01-05']]);
+  const fv = feb.metrics.find((x) => x.key === 'yt_views');
+  assert.equal(fv.value, 3400); assert.match(fv.note, /Includes growth since 2027-01-15/, 'says when the nearest reading is far from the start');
 
   // Time zone: switching to Eastern moves the Dec 31 11:30 PM Central visit (= 12:30 AM Eastern) into January.
   assert.equal((await saveZone(env, 'Europe/Paris')).ok, false);
@@ -177,6 +201,22 @@ test('a month with real activity: streams, clips, typed numbers, the pipeline, p
   const east = await scorecard(env, 'month', '2027-01-01', NOW);
   assert.equal(east.zone, 'America/New_York');
   assert.equal(east.metrics.find((x) => x.key === 'site_visits').value, 4);
+});
+
+test('YouTube readings: at most every 3 hours, only when switched on with a key, never throw; growth needs two readings', async () => {
+  const yt = fakeYoutube(), env = env0({ YOUTUBE_API_KEY: 'AIzaTestKey123', __fetch: yt.fetch });
+  assert.equal((await maybeReadYoutube(env0({ COMMAND_CENTER: '', YOUTUBE_API_KEY: 'AIzaTestKey123', __fetch: yt.fetch }), at('2027-01-01T00:00:00Z'), { force: true })).reason, 'off');
+  assert.equal((await maybeReadYoutube(env0({ __fetch: yt.fetch }), at('2027-01-01T00:00:00Z'), { force: true })).reason, 'off', 'no key');
+  assert.equal(yt.calls, 0);
+  assert.equal((await maybeReadYoutube(env, at('2027-01-01T00:00:00Z'), { force: true })).ok, true);
+  assert.equal(yt.calls, 3, 'one reading = three small YouTube calls');
+  assert.equal((await maybeReadYoutube(env, at('2027-01-01T01:00:00Z'))).ok, false, 'not again within 3 hours');
+  const g = await gained(env.DB, at('2027-01-01T00:00:00Z'), at('2027-01-02T00:00:00Z'));
+  assert.equal(g.views, null, 'one reading is not enough to show growth');
+  const types = (await env.DB.prepare('SELECT id, kind FROM cc_yt_videos ORDER BY id').all()).results.map((r) => `${r.id}:${r.kind}`);
+  assert.deepEqual(types, ['live1:stream', 'live2:stream', 'long:video', 'sh1:short', 'sh2:short'], 'the upcoming stream is not saved until it airs');
+  const bad = env0({ YOUTUBE_API_KEY: 'AIzaTestKey123', __fetch: async () => new Response('', { status: 403 }) });
+  assert.equal((await maybeReadYoutube(bad, at('2027-01-02T00:00:00Z'), { force: true })).ok, false, 'a refusal never throws');
 });
 
 test('pipeline: qualified once, a decision counted once (reopen clears it), history kept, clients never see it', async () => {

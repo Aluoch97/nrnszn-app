@@ -34,43 +34,17 @@ import Site from '../../layouts/Site.astro';
         <p class="cc-hint">Stages, sources and next steps are set on each project in <a href="/admin/#clients">Admin › Clients &amp; projects</a>. Clients never see them.</p>
       </section>
 
-      <details class="cc-card cc-fold" id="cc-enter-box" open>
-        <summary><h2>Update numbers</h2></summary>
-        <h3>Stream log</h3>
-        <p class="cc-hint">One line per Tribe Link stream. Clips are counted by the stream's date; fill them in later if you do not know yet.</p>
-        <ul id="cc-streams" class="cc-list"></ul>
-        <form id="cc-stream-form" class="cc-form cc-inline">
-          <label>Date <input type="date" id="cc-s-day" required /></label>
-          <label>Clips published <input type="text" inputmode="numeric" id="cc-s-clips" maxlength="4" placeholder="blank = not yet" /></label>
-          <label class="cc-wide">Title (optional) <input type="text" id="cc-s-title" maxlength="120" /></label>
-          <button type="submit" class="cc-btn primary" id="cc-s-save">Add stream</button>
-          <button type="button" class="cc-btn" id="cc-s-cancel" hidden>Cancel</button>
-        </form>
-        <p id="cc-s-msg" class="cc-msg" role="status" aria-live="polite"></p>
-        <h3 id="cc-manual-h">Numbers you type in</h3>
-        <p class="cc-hint">Leave a box empty if you do not know it yet (it shows as "Awaiting data"). Type 0 for a real zero.</p>
+      <section class="cc-card" id="cc-month-box" aria-labelledby="cc-manual-h">
+        <h2 id="cc-manual-h">This month's two numbers</h2>
+        <p class="cc-hint">Once a month, from your books. Leave a box empty until you know it. Everything else fills itself.</p>
         <form id="cc-entry-form" class="cc-form"><div id="cc-entry-fields" class="cc-fields"></div>
-          <button type="submit" class="cc-btn primary">Save numbers</button>
+          <button type="submit" class="cc-btn primary">Save</button>
           <p id="cc-e-msg" class="cc-msg" role="status" aria-live="polite"></p>
         </form>
-      </details>
-
-      <details class="cc-card cc-fold" id="cc-note-box">
-        <summary><h2>Weekly note</h2></summary>
-        <form id="cc-note-form" class="cc-form">
-          <label for="cc-n-happened">What happened this week</label>
-          <textarea id="cc-n-happened" rows="4" maxlength="3000"></textarea>
-          <label for="cc-n-p1">Top 3 priorities for next week</label>
-          <input type="text" id="cc-n-p1" maxlength="200" aria-label="Priority 1" />
-          <input type="text" id="cc-n-p2" maxlength="200" aria-label="Priority 2" />
-          <input type="text" id="cc-n-p3" maxlength="200" aria-label="Priority 3" />
-          <button type="submit" class="cc-btn primary">Save note</button>
-          <p id="cc-n-msg" class="cc-msg" role="status" aria-live="polite"></p>
-        </form>
-      </details>
+      </section>
 
       <details class="cc-card cc-fold" id="cc-target-box">
-        <summary><h2>Targets</h2></summary>
+        <summary><h2>Targets (optional)</h2></summary>
         <p class="cc-hint">Targets apply from <b id="cc-t-from"></b> onward, until you change them. Empty = no target. Win rate is a percentage.</p>
         <button type="button" class="cc-btn" id="cc-starter">Fill in the suggested starting targets</button>
         <form id="cc-target-form" class="cc-form"><div id="cc-target-fields" class="cc-fields"></div>
@@ -96,8 +70,8 @@ import Site from '../../layouts/Site.astro';
   type Metric = { key: string; group: string; label: string; unit: 'count' | 'usd' | 'ratio'; source: string; help: string; value: number | null; target: number | null;
     status: string; note: string; variance: number | null; prev: number | null; manual: boolean };
   type Data = { ok: boolean; zone: string; zones: Record<string, string>; today: string; asOf: string; period: { grain: string; start: string; end: string; label: string; complete: boolean; future: boolean; elapsedDays: number; totalDays: number };
-    groups: { id: string; label: string }[]; metrics: Metric[]; followUps: any[] | null; streams: { id: string; day: string; clips: number | null; title: string }[];
-    note: { happened: string; priorities: string[]; updatedAt: number | null } | null; targets: Record<string, number | null>; starter: Record<string, number>; bySource: { source: string; n: number }[] | null; storage: { site: boolean; accounts: boolean } };
+    groups: { id: string; label: string }[]; metrics: Metric[]; followUps: any[] | null; youtube: { title: string; kind: string; day: string }[];
+    targets: Record<string, number | null>; starter: Record<string, number>; bySource: { source: string; n: number }[] | null; storage: { site: boolean; accounts: boolean } };
 
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const el = (tag: string, cls?: string, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -119,7 +93,7 @@ import Site from '../../layouts/Site.astro';
   const params = new URLSearchParams(location.search);
   let grain = params.get('grain') === 'month' ? 'month' : 'week';
   let start = /^\d{4}-\d{2}-\d{2}$/.test(params.get('start') || '') ? params.get('start') as string : '';
-  let data: Data | null = null, editStream: string | null = null;
+  let data: Data | null = null;
 
   async function call(init?: RequestInit, query = '') {
     return fetch('/api/command-center' + query, { cache: 'no-store', ...init, headers: { ...(init && init.headers), authorization: `Bearer ${token}`, ...(init && init.body ? { 'content-type': 'application/json' } : {}) } });
@@ -152,41 +126,41 @@ import Site from '../../layouts/Site.astro';
     $('cc-now').textContent = grain === 'week' ? 'This week' : 'This month';
     const span = `${dayLabel(p.start)} – ${dayLabel(new Date(Date.parse(p.end + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10))}`;
     $('cc-asof').textContent = `${span} · ${p.future ? 'Not started yet' : p.complete ? 'Complete' : `In progress: day ${p.elapsedDays} of ${p.totalDays}`} · ${data.zones[data.zone]} time · as of ${new Date(data.asOf).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
-    drawGroups(); drawFollow(); drawStreams(); drawEntryForm(); drawNote(); drawTargets(); drawZone();
+    drawGroups(); drawFollow(); drawEntryForm(); drawTargets(); drawZone();
   }
 
   function drawGroups() {
     const box = $('cc-groups'); box.textContent = '';
+    const GROUP_HINT: Record<string, string> = {
+      audience: 'Read from the NuRenaissance YouTube channel by itself, every few hours.',
+      engage: 'Counted by the site.',
+      sales: 'From the stage you pick on each project in Clients & projects.',
+      money: 'NuRenaissance Media only. Payments = cash in. Profit = earned revenue minus expenses.',
+    };
     for (const g of data!.groups) {
       const ms = data!.metrics.filter((m) => m.group === g.id); if (!ms.length) continue;
       const sec = el('section', 'cc-card'); sec.setAttribute('aria-label', g.label);
       sec.appendChild(el('h2', '', g.label));
       const grid = el('div', 'cc-kpis');
       for (const m of ms) {
-        const k = el('div', 'cc-kpi'); k.dataset.key = m.key; k.dataset.status = m.status;
+        const k = el('div', 'cc-kpi'); k.dataset.key = m.key; k.dataset.status = m.status; k.title = m.help;
         k.appendChild(el('span', 'cc-k-label', m.label));
         k.appendChild(el('span', 'cc-k-value', m.status === 'na' ? 'n.a.' : m.value === null ? '—' : fmt(m.unit, m.value)));
-        const chip = el('span', 'cc-chip', STATUS[m.status] || m.status); chip.dataset.status = m.status; k.appendChild(chip);
-        const lines: string[] = [];
-        if (m.target !== null) {
-          let t = `Target ${fmt(m.unit, m.target)}`;
-          if (m.variance !== null && m.status === 'below') t += ` (${m.unit === 'ratio' ? (Math.round(m.variance * 1000) / 10) + ' points' : fmt(m.unit, m.variance)})`;
-          if (m.variance !== null && m.status === 'in_progress' && m.unit !== 'ratio') t += `, ${fmt(m.unit, -m.variance)} to go`;
-          lines.push(t);
-        }
-        lines.push(`${grain === 'week' ? 'Last week' : 'Last month'}: ${m.key === 'win_rate' && m.prev === null ? 'n.a.' : fmt(m.unit, m.prev)}`);
-        k.appendChild(el('span', 'cc-k-meta', lines.join(' · ')));
-        if (m.note) k.appendChild(el('span', 'cc-k-note', m.note));
-        k.appendChild(el('span', 'cc-k-src', `${SOURCE[m.source] || m.source}. ${m.help}`));
+        if (m.target !== null && m.value !== null) { const chip = el('span', 'cc-chip', `${STATUS[m.status]} · target ${fmt(m.unit, m.target)}`); chip.dataset.status = m.status; k.appendChild(chip); }
+        const sub = m.status === 'awaiting' ? (m.manual ? 'Not entered yet' : m.note) : m.status === 'unavailable' || m.status === 'na' ? m.note
+          : `${grain === 'week' ? 'Last week' : 'Last month'}: ${m.prev === null ? '—' : fmt(m.unit, m.prev)}`;
+        if (sub) k.appendChild(el('span', 'cc-k-meta', sub));
+        if (m.note && m.status !== 'na' && m.status !== 'unavailable' && m.status !== 'awaiting') k.appendChild(el('span', 'cc-k-note', m.note));
         grid.appendChild(k);
       }
       sec.appendChild(grid);
-      if (g.id === 'sales' && data!.bySource && data!.bySource.length) {
-        sec.appendChild(el('p', 'cc-sources', 'Where this period\'s qualified leads found us: ' + data!.bySource.map((s) => `${s.source} ${s.n}`).join(', ') + '. This is what they told us, not proof of cause.'));
+      if (g.id === 'audience' && data!.youtube && data!.youtube.length) {
+        const ul = el('ul', 'cc-list cc-yt');
+        for (const v of data!.youtube.slice(0, 12)) ul.appendChild(el('li', '', `${v.kind === 'stream' ? 'Live' : 'Short'} · ${dayLabel(v.day)} · ${v.title}`));
+        sec.appendChild(ul);
       }
-      if (g.id === 'money') sec.appendChild(el('p', 'cc-hint', grain === 'month'
-        ? 'Payments received = cash that came in (deposits included). Earned revenue = work delivered this month, from your books. Profit = earned revenue minus expenses. Nicólas Soul artist income is not counted here.'
-        : 'Earned revenue, expenses and profit are monthly: switch to Month. Nicólas Soul artist income is not counted here.'));
+      if (g.id === 'sales' && data!.bySource && data!.bySource.length) sec.appendChild(el('p', 'cc-sources', 'Qualified leads found us through: ' + data!.bySource.map((s) => `${s.source} ${s.n}`).join(', ') + '.'));
+      if (GROUP_HINT[g.id]) sec.appendChild(el('p', 'cc-hint', g.id === 'money' && grain === 'week' ? 'NuRenaissance Media only. Earned revenue and profit are monthly: switch to Month.' : GROUP_HINT[g.id]));
       box.appendChild(sec);
     }
   }
@@ -206,22 +180,6 @@ import Site from '../../layouts/Site.astro';
     }
   }
 
-  function drawStreams() {
-    const ul = $('cc-streams'); ul.textContent = '';
-    if (!data!.storage.site) { ul.appendChild(el('li', 'cc-empty', 'The site database is not connected here.')); return; }
-    if (!data!.streams.length) ul.appendChild(el('li', 'cc-empty', `No streams logged for this ${grain}.`));
-    for (const s of data!.streams) {
-      const li = el('li', 'cc-stream');
-      li.appendChild(el('span', '', `${dayLabel(s.day)}${s.title ? ' · ' + s.title : ''} · ${s.clips === null ? 'clips not entered' : s.clips + ' clips'}`));
-      const e = el('button', 'cc-btn small', 'Edit') as HTMLButtonElement; e.type = 'button'; e.setAttribute('aria-label', `Edit the stream on ${dayLabel(s.day)}`);
-      e.addEventListener('click', () => { editStream = s.id; ($('cc-s-day') as HTMLInputElement).value = s.day; ($('cc-s-clips') as HTMLInputElement).value = s.clips === null ? '' : String(s.clips); ($('cc-s-title') as HTMLInputElement).value = s.title; $('cc-s-save').textContent = 'Save stream'; $('cc-s-cancel').hidden = false; ($('cc-s-clips') as HTMLInputElement).focus(); });
-      const d = el('button', 'cc-btn small danger', 'Remove') as HTMLButtonElement; d.type = 'button'; d.setAttribute('aria-label', `Remove the stream on ${dayLabel(s.day)}`);
-      d.addEventListener('click', async () => { if (!confirm(`Remove the stream on ${dayLabel(s.day)}?`)) return; await post({ action: 'stream-delete', id: s.id }, 'cc-s-msg', 'Removed.'); });
-      li.append(e, d); ul.appendChild(li);
-    }
-    if (!editStream) { const sd = $('cc-s-day') as HTMLInputElement; if (!sd.value || sd.value < data!.period.start || sd.value >= data!.period.end) sd.value = data!.today >= data!.period.start && data!.today < data!.period.end ? data!.today : data!.period.start; }
-  }
-  function resetStreamForm() { editStream = null; ($('cc-s-clips') as HTMLInputElement).value = ''; ($('cc-s-title') as HTMLInputElement).value = ''; $('cc-s-save').textContent = 'Add stream'; $('cc-s-cancel').hidden = true; }
 
   function fieldsFor(box: HTMLElement, ms: Metric[], values: Record<string, number | null>, prefix: string) {
     box.textContent = '';
@@ -235,15 +193,10 @@ import Site from '../../layouts/Site.astro';
   }
   function drawEntryForm() {
     const ms = data!.metrics.filter((m) => m.manual);
-    $('cc-manual-h').textContent = grain === 'week' ? 'Numbers you type in (this week)' : 'Numbers you type in (this month)';
+    $('cc-month-box').hidden = grain !== 'month' || !ms.length;
+    $('cc-manual-h').textContent = `${data!.period.label}: two numbers`;
     const vals: Record<string, number | null> = {}; for (const m of ms) vals[m.key] = m.value;
     fieldsFor($('cc-entry-fields'), ms, vals, 'cc-e');
-  }
-  function drawNote() {
-    const box = $('cc-note-box'); box.hidden = grain !== 'week' || !data!.note;
-    if (box.hidden) return;
-    ($('cc-n-happened') as HTMLTextAreaElement).value = data!.note!.happened;
-    ['cc-n-p1', 'cc-n-p2', 'cc-n-p3'].forEach((id, i) => { ($(id) as HTMLInputElement).value = data!.note!.priorities[i] || ''; });
   }
   function drawTargets() {
     $('cc-t-from').textContent = data!.period.label;
@@ -267,23 +220,13 @@ import Site from '../../layouts/Site.astro';
   }
   const formValues = (box: HTMLElement) => Object.fromEntries([...box.querySelectorAll<HTMLInputElement>('input')].map((i) => [i.name, i.value.trim()]));
 
-  document.querySelectorAll<HTMLButtonElement>('[data-grain]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.grain === grain) return; grain = b.dataset.grain as string; resetStreamForm(); load(); }));
-  const shift = (n: number) => { if (!data) return; const p = data.period; start = n < 0 ? new Date(Date.parse(p.start + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10) : p.end; resetStreamForm(); load(); };
+  document.querySelectorAll<HTMLButtonElement>('[data-grain]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.grain === grain) return; grain = b.dataset.grain as string; load(); }));
+  const shift = (n: number) => { if (!data) return; const p = data.period; start = n < 0 ? new Date(Date.parse(p.start + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10) : p.end; load(); };
   $('cc-prev').addEventListener('click', () => shift(-1));
   $('cc-next').addEventListener('click', () => shift(1));
-  $('cc-now').addEventListener('click', () => { start = ''; resetStreamForm(); load(); });
-  $('cc-s-cancel').addEventListener('click', resetStreamForm);
-  $('cc-stream-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const ok = await post({ action: 'stream-save', stream: { id: editStream || undefined, day: ($('cc-s-day') as HTMLInputElement).value, clips: ($('cc-s-clips') as HTMLInputElement).value, title: ($('cc-s-title') as HTMLInputElement).value } }, 'cc-s-msg', editStream ? 'Stream saved.' : 'Stream added.');
-    if (ok) resetStreamForm();
-  });
-  $('cc-entry-form').addEventListener('submit', (e) => { e.preventDefault(); post({ action: 'entries-save', grain, start: data!.period.start, values: formValues($('cc-entry-fields')) }, 'cc-e-msg', 'Numbers saved.'); });
+  $('cc-now').addEventListener('click', () => { start = ''; load(); });
+  $('cc-entry-form').addEventListener('submit', (e) => { e.preventDefault(); post({ action: 'entries-save', grain, start: data!.period.start, values: formValues($('cc-entry-fields')) }, 'cc-e-msg', 'Saved.'); });
   $('cc-target-form').addEventListener('submit', (e) => { e.preventDefault(); post({ action: 'targets-save', grain, from: data!.period.start, values: formValues($('cc-target-fields')) }, 'cc-t-msg', 'Targets saved.'); });
-  $('cc-note-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    post({ action: 'note-save', week: data!.period.start, note: { happened: ($('cc-n-happened') as HTMLTextAreaElement).value, priorities: ['cc-n-p1', 'cc-n-p2', 'cc-n-p3'].map((id) => ($(id) as HTMLInputElement).value) } }, 'cc-n-msg', 'Note saved.');
-  });
   $('cc-zone-form').addEventListener('submit', (e) => { e.preventDefault(); post({ action: 'zone-save', zone: ($('cc-zone') as HTMLSelectElement).value }, 'cc-z-msg', 'Time zone saved.'); });
   // Suggested starting targets (from the reference workbook): only fills the boxes; nothing is saved until Save targets.
   $('cc-starter').addEventListener('click', () => {
@@ -330,10 +273,11 @@ import Site from '../../layouts/Site.astro';
   .cc-kpi { display: grid; gap: 4px; align-content: start; min-width: 0; padding: var(--space-3); border-radius: 14px; background: #120e1c; border: 1px solid #2e2640; }
   .cc-k-label { font-size: 14px; color: #d9d2e9; font-weight: 600; }
   .cc-k-value { font-size: 30px; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
-  .cc-k-meta, .cc-k-note, .cc-k-src { font-size: 13px; color: #b9b0cf; overflow-wrap: anywhere; }
+  .cc-yt { margin-top: var(--space-3); font-size: 14px; color: #d9d2e9; } .cc-yt li { overflow-wrap: anywhere; }
+  .cc-kpi[title] { cursor: help; }
+  .cc-k-meta, .cc-k-note { font-size: 13px; color: #b9b0cf; overflow-wrap: anywhere; }
   .cc-k-note { color: #ffe29a; }
-  .cc-k-src { color: #9d94b5; font-size: 12px; }
-  .cc-chip { justify-self: start; padding: 2px 10px; border-radius: var(--radius-pill); font-size: 13px; font-weight: 700; background: #2c2440; color: #e6e0f2; }
+    .cc-chip { justify-self: start; padding: 2px 10px; border-radius: var(--radius-pill); font-size: 13px; font-weight: 700; background: #2c2440; color: #e6e0f2; }
   .cc-chip[data-status='on_target'] { background: #16401f; color: #bff2cf; }
   .cc-chip[data-status='below'] { background: #4d1626; color: #ffc9d6; }
   .cc-chip[data-status='in_progress'] { background: #4a3a0e; color: #ffe29a; }

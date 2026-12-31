@@ -10,11 +10,15 @@
 //   - a period still in progress is never marked "below target";
 //   - profit is only shown when both earned revenue and expenses are entered; payments received are cash in, not earned revenue;
 //   - only NuRenaissance Media money: Nicólas Soul's artist income is not counted here.
-// Tables (D1 `DB`, made on first use): cc_settings, cc_entries, cc_targets, cc_streams, cc_notes.
+// Tables (D1 `DB`, made on first use): cc_settings, cc_entries, cc_targets; YouTube readings in yt-stats.js.
+// Kept light on purpose (Dec 31, 2026, Nick: "this feels clunky and is a lot to keep up with"): each week only a stream is logged;
+// each month three numbers are typed (YouTube views, earned revenue, expenses). Everything else fills itself.
 import { hasDb } from './db.js';
 import { accountsDb, accountsOn } from './accounts.js';
 import { pipelineNumbers, followUps } from './pipeline.js';
 import { ZONES, DEFAULT_ZONE, reportZone, forgetZone, localDay } from './cc-flag.js';
+import { maybeReadYoutube, gained, videosIn, hasReadings } from './yt-stats.js';
+import { cleanKey } from './latest.js';
 
 // ---- dates ------------------------------------------------------------------------------------------------------------------------
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -52,7 +56,7 @@ export function zoneMidnight(day, zone) {
 }
 
 // ---- the metrics ------------------------------------------------------------------------------------------------------------------
-// source: 'auto' = the site counts it; 'log' = from the stream log; 'you' = typed in; 'calc' = worked out from other numbers.
+// source: 'auto' = the site counts it; 'you' = typed in; 'calc' = worked out from other numbers.
 // grains: which views show it. unit: count | usd (cents) | ratio. signed: negative values allowed.
 export const GROUPS = [
   { id: 'audience', label: 'Tribe Link & audience' },
@@ -61,12 +65,10 @@ export const GROUPS = [
   { id: 'money', label: 'Money (NuRenaissance Media only)' },
 ];
 export const METRICS = [
-  { key: 'streams', group: 'audience', label: 'Tribe Link streams', unit: 'count', source: 'log', grains: ['week', 'month'], help: 'Streams in the stream log below.' },
-  { key: 'clips', group: 'audience', label: 'Clips published from those streams', unit: 'count', source: 'log', grains: ['week', 'month'], help: 'Clips you logged for the streams in this period (counted by the stream date).' },
-  { key: 'yt_views', group: 'audience', label: 'YouTube views', unit: 'count', source: 'you', grains: ['week', 'month'], help: 'YouTube Studio > Analytics, the same dates. Nicólas Soul channel, all formats.' },
-  { key: 'yt_returning', group: 'audience', label: 'YouTube returning viewers', unit: 'count', source: 'you', grains: ['week', 'month'], help: 'YouTube Studio > Analytics > Audience. A month is its own number, never weeks added up.' },
-  { key: 'yt_net_subs', group: 'audience', label: 'YouTube net subscribers', unit: 'count', source: 'you', signed: true, grains: ['week', 'month'], help: 'Gained minus lost; can be negative.' },
-  { key: 'soul_tribe', group: 'audience', label: 'New Soul Tribe sign-ups', unit: 'count', source: 'you', grains: ['week', 'month'], help: 'Soul Vault > Settings > Soul Tribe fan list.' },
+  { key: 'streams', group: 'audience', label: 'Live streams', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'Live streams that aired on the NuRenaissance YouTube channel, read with the site\'s YouTube key.' },
+  { key: 'clips', group: 'audience', label: 'Shorts posted', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'YouTube Shorts (3 minutes or less) posted on the channel.' },
+  { key: 'yt_views', group: 'audience', label: 'YouTube views gained', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'Growth of the channel\'s total view count, from readings the site saves every few hours.' },
+  { key: 'yt_subs', group: 'audience', label: 'Subscribers gained', unit: 'count', source: 'auto', signed: true, grains: ['week', 'month'], help: 'Growth of the public subscriber count. YouTube rounds it, so small changes can show as 0.' },
   { key: 'site_visits', group: 'engage', label: 'nrnszn.com visits', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'Our cookieless counter: one person counts once a day.' },
   { key: 'from_soul', group: 'engage', label: 'Visits from soulnicolas.com', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'Visits whose first page came from a link on soulnicolas.com.' },
   { key: 'list_signups', group: 'engage', label: 'New NuCommunity sign-ups', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'Confirmed sign-ups to the NuRenaissance mailing list.' },
@@ -74,7 +76,6 @@ export const METRICS = [
   { key: 'qualified', group: 'sales', label: 'Qualified artist leads', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'Projects that first reached Qualified (or further) in this period.' },
   { key: 'wins', group: 'sales', label: 'Bookings won', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'Qualified projects marked Won in this period.' },
   { key: 'win_rate', group: 'sales', label: 'Win rate', unit: 'ratio', source: 'calc', grains: ['week', 'month'], help: 'Won / (won + lost) of qualified projects decided in this period.' },
-  { key: 'won_value', group: 'sales', label: 'Value of bookings won', unit: 'usd', source: 'auto', grains: ['week', 'month'], help: 'The project totals of bookings won. Not money received.' },
   { key: 'payments', group: 'money', label: 'Payments received', unit: 'usd', source: 'auto', grains: ['week', 'month'], help: 'Cash in: payments recorded on client projects (deposits included).' },
   { key: 'earned', group: 'money', label: 'Earned revenue', unit: 'usd', source: 'you', grains: ['month'], help: 'From your books: work delivered this month, NuRenaissance Media only (not artist income).' },
   { key: 'expenses', group: 'money', label: 'Business expenses', unit: 'usd', source: 'you', grains: ['month'], help: 'All NuRenaissance Media costs for the month.' },
@@ -85,6 +86,7 @@ export const MANUAL = METRICS.filter((m) => m.source === 'you').map((m) => m.key
 /** Suggested starting targets from the reference workbook. Not saved until Nick presses Save; he can change every one. */
 export const STARTER = {
   week: { streams: 1, clips: 10 },
+  // (month: streams and clips are filled per Monday by the page)
   month: { qualified: 40, wins: 8, win_rate: 0.2, earned: 400000 },
 };
 
@@ -95,9 +97,6 @@ const SCHEMA = [
     PRIMARY KEY (metric, grain, start))`,
   `CREATE TABLE IF NOT EXISTS cc_targets (metric TEXT NOT NULL, grain TEXT NOT NULL, from_start TEXT NOT NULL, value REAL, updated_at INTEGER NOT NULL,
     PRIMARY KEY (metric, grain, from_start))`,
-  `CREATE TABLE IF NOT EXISTS cc_streams (id TEXT PRIMARY KEY, day TEXT NOT NULL, clips INTEGER, title TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
-  'CREATE INDEX IF NOT EXISTS cc_streams_day ON cc_streams (day)',
-  `CREATE TABLE IF NOT EXISTS cc_notes (week TEXT PRIMARY KEY, happened TEXT NOT NULL DEFAULT '', priorities TEXT NOT NULL DEFAULT '[]', updated_at INTEGER NOT NULL)`,
 ];
 const ready = new WeakSet();
 export async function ensureScorecard(db) {
@@ -160,34 +159,6 @@ export async function targetFor(db, metric, grain, start) {
   return r && r.value !== null && r.value !== undefined ? Number(r.value) : null;
 }
 
-export async function saveStream(db, s, now = Date.now()) {
-  await ensureScorecard(db);
-  s = s || {};
-  const day = clean(s.day, 10); if (!realDay(day)) return { ok: false, message: 'Pick the date of the stream.' };
-  const c = String(s.clips == null ? '' : s.clips).trim();
-  if (c !== '' && !/^\d{1,4}$/.test(c)) return { ok: false, message: 'Clips published is a whole number (leave it blank if you do not know yet).' };
-  const clips = c === '' ? null : Number(c), title = clean(s.title, 120);
-  if (s.id) {
-    const r = await db.prepare('UPDATE cc_streams SET day=?, clips=?, title=?, updated_at=? WHERE id=?').bind(day, clips, title, now, String(s.id)).run();
-    if (!r.meta || !r.meta.changes) return { ok: false, message: 'That stream is not there any more. Reload the page.' };
-    return { ok: true, id: String(s.id) };
-  }
-  const id = rid();
-  await db.prepare('INSERT INTO cc_streams (id, day, clips, title, created_at, updated_at) VALUES (?,?,?,?,?,?)').bind(id, day, clips, title, now, now).run();
-  return { ok: true, id };
-}
-export async function deleteStream(db, id) { await ensureScorecard(db); await db.prepare('DELETE FROM cc_streams WHERE id = ?').bind(String(id || '')).run(); return { ok: true }; }
-
-export async function saveNote(db, week, n, now = Date.now()) {
-  await ensureScorecard(db);
-  const p = checkPeriod('week', week); if (p.error) return { ok: false, message: p.error };
-  n = n || {};
-  const pr = (Array.isArray(n.priorities) ? n.priorities : []).slice(0, 3).map((x) => clean(x, 200));
-  while (pr.length < 3) pr.push('');
-  await db.prepare('INSERT INTO cc_notes (week, happened, priorities, updated_at) VALUES (?,?,?,?) ON CONFLICT (week) DO UPDATE SET happened = excluded.happened, priorities = excluded.priorities, updated_at = excluded.updated_at')
-    .bind(week, clean(n.happened, 3000), JSON.stringify(pr), now).run();
-  return { ok: true };
-}
 
 export async function saveZone(env, zone) {
   if (!ZONES[zone]) return { ok: false, message: 'Pick one of the listed time zones.' };
@@ -224,10 +195,12 @@ async function valuesFor(env, p, zone) {
     const rows = (await db.prepare('SELECT metric, value FROM cc_entries WHERE grain = ? AND start = ?').bind(p.grain, p.start).all()).results || [];
     for (const k of MANUAL) v[k] = null;
     for (const r of rows) if (MANUAL.includes(r.metric)) v[r.metric] = Number(r.value);
-    const s = (await db.prepare('SELECT COUNT(*) AS n, SUM(clips) AS clips, SUM(CASE WHEN clips IS NULL THEN 1 ELSE 0 END) AS open FROM cc_streams WHERE day >= ? AND day < ?').bind(p.start, p.end).first()) || {};
-    v.streams = Number(s.n || 0);
-    v.clips = v.streams === 0 ? 0 : Number(s.open) === v.streams ? null : Number(s.clips || 0);
-    v._clipsOpen = Number(s.open || 0);
+    if (cleanKey(env.YOUTUBE_API_KEY) && await hasReadings(db)) {
+      const vids = await videosIn(db, a, b), g = await gained(db, a, b);
+      v.streams = vids.filter((x) => x.kind === 'stream').length;
+      v.clips = vids.filter((x) => x.kind === 'short').length;
+      v.yt_views = g.views; v.yt_subs = g.subs; v._ytSince = g.partial ? g.since : null; v._ytStart = a; v._videos = vids;
+    }
     const visits = await safe(async () => (await db.prepare("SELECT COUNT(DISTINCT visitor || '|' || day) AS n, COUNT(DISTINCT CASE WHEN ref = 'soulnicolas.com' OR ref LIKE '%.soulnicolas.com' THEN visitor || '|' || day END) AS soul FROM page_views WHERE ts >= ? AND ts < ? AND visitor != ''").bind(a, b).first()) || {});
     v.site_visits = visits ? Number(visits.n || 0) : undefined;
     v.from_soul = visits ? Number(visits.soul || 0) : undefined;
@@ -238,7 +211,7 @@ async function valuesFor(env, p, zone) {
   if (adb) {
     const pipe = await safe(() => pipelineNumbers(adb, { start: p.start, end: p.end, a, b }));
     if (pipe) {
-      Object.assign(v, { inquiries: pipe.inquiries, qualified: pipe.qualified, wins: pipe.wins, won_value: pipe.wonValue });
+      Object.assign(v, { inquiries: pipe.inquiries, qualified: pipe.qualified, wins: pipe.wins });
       v.win_rate = winRate(pipe.wins, pipe.decisions);
       v._decisions = pipe.decisions; v._unpriced = pipe.unpriced; v._bySource = pipe.bySource;
     }
@@ -253,6 +226,7 @@ const usd = (c) => (c < 0 ? '−' : '') + '$' + (Math.abs(c) / 100).toLocaleStri
 
 /** Everything the page shows for one period. */
 export async function scorecard(env, grain, startDay, now = Date.now()) {
+  await maybeReadYoutube(env, now);   // a fresh reading when the last is older than 3 hours
   const zone = await reportZone(env), today = localDay(zone, now);
   const p = periodFor(grain === 'month' ? 'month' : 'week', realDay(startDay) ? startDay : today);
   const prev = shiftPeriod(p, -1);
@@ -271,29 +245,24 @@ export async function scorecard(env, grain, startDay, now = Date.now()) {
     let note = '';
     if (m.key === 'win_rate' && !unavailable && value === null) { status = 'na'; note = 'No qualified project was won or lost in this period.'; }
     if (m.key === 'win_rate' && value !== null) note = `${cur.wins} of ${cur._decisions} decided`;
-    if (m.key === 'clips' && cur._clipsOpen && value !== null) note = `Clips not entered yet for ${cur._clipsOpen} ${cur._clipsOpen === 1 ? 'stream' : 'streams'}.`;
-    if (m.key === 'won_value' && cur._unpriced) note = `${cur._unpriced} won ${cur._unpriced === 1 ? 'booking has' : 'bookings have'} no total yet.`;
+    if ((m.key === 'yt_views' || m.key === 'yt_subs') && !unavailable && value === null) note = 'Starts counting after the next reading (every few hours).';
+    if ((m.key === 'yt_views' || m.key === 'yt_subs') && value !== null && cur._ytSince) note = cur._ytSince < cur._ytStart ? `Includes growth since ${localDay(zone, cur._ytSince)} (no reading closer to the start).` : `Counted since ${localDay(zone, cur._ytSince)}, when readings began.`;
     if (m.key === 'profit' && value === null && !unavailable) note = cur.earned === null && cur.expenses === null ? 'Enter earned revenue and expenses.' : cur.earned === null ? 'Enter earned revenue.' : 'Enter expenses.';
-    if (unavailable) note = m.group === 'sales' || m.key === 'payments' ? 'The accounts database is not connected here.' : 'The site database is not connected here.';
+    if (unavailable) note = m.group === 'sales' || m.key === 'payments' ? 'The accounts database is not connected here.' : m.group === 'audience' ? (cleanKey(env.YOUTUBE_API_KEY) ? 'Waiting for the first YouTube reading.' : 'Needs the YouTube key (YOUTUBE_API_KEY) on this site.') : 'The site database is not connected here.';
     const pv = before[m.key];
     metrics.push({ key: m.key, group: m.group, label: m.label, unit: m.unit, source: m.source, help: m.help, value, target, status, note,
       variance: value !== null && target !== null ? value - target : null, prev: pv === undefined ? null : pv, manual: m.source === 'you' });
   }
   const adb = accountsOn(env) ? await safe(() => accountsDb(env)) : null;
   const follow = adb ? (await safe(() => followUps(adb, today))) || [] : null;
-  let streams = [], note = null, targets = {};
+  let targets = {};
   if (db) {
-    streams = ((await db.prepare('SELECT id, day, clips, title FROM cc_streams WHERE day >= ? AND day < ? ORDER BY day DESC').bind(p.start, p.end).all()).results || []);
-    if (p.grain === 'week') {
-      const n = await db.prepare('SELECT happened, priorities, updated_at FROM cc_notes WHERE week = ?').bind(p.start).first();
-      note = n ? { happened: n.happened, priorities: JSON.parse(n.priorities || '[]'), updatedAt: n.updated_at } : { happened: '', priorities: ['', '', ''], updatedAt: null };
-    }
     for (const m of metrics) targets[m.key] = m.target;
   }
   return {
     ok: true, zone, zoneLabel: ZONES[zone], zones: ZONES, today, asOf: new Date(now).toISOString(),
     period: { ...p, complete, future, elapsedDays: elapsed, totalDays }, previous: prev,
-    groups: GROUPS, metrics, followUps: follow, streams, note, targets, starter: STARTER[p.grain] || {},
+    groups: GROUPS, metrics, followUps: follow, youtube: (cur._videos || []).map((x) => ({ title: x.title, kind: x.kind, day: localDay(zone, x.at) })), targets, starter: STARTER[p.grain] || {},
     bySource: cur._bySource || null, storage: { site: !!db, accounts: !!adb },
   };
 }

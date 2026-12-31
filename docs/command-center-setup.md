@@ -2,7 +2,7 @@
 
 What it is: a private page at **/admin/command-center** for Nick only. One question: is Tribe Link and the content around it turning into
 audience growth, NuRenaissance engagement, qualified artist inquiries and profitable bookings? It shows about 15 numbers for a week
-(Monday to Sunday) or a month, a follow-up list, a stream log, a weekly note and targets. The full original specification is kept as the
+(Monday to Sunday) or a month, a follow-up list and optional targets. The full original specification is kept as the
 long-term roadmap in `docs/command-center-spec.md`; it is not a build list.
 
 It is **switched off** until the Cloudflare variable `COMMAND_CENTER` is `1`. With it off, the live site is exactly as before: the page
@@ -10,17 +10,23 @@ says "switched off", the API answers 404, the accounts database is not changed, 
 
 ## What fills itself, and what you type
 
+Kept light on purpose (Dec 31, 2026, Nick: "this feels clunky and is a lot to keep up with"). Nothing is typed in a week.
+Once a month you type two numbers from your books. Everything else fills itself.
+
 | Number | Where it comes from |
 |---|---|
-| Tribe Link streams, clips | The stream log on the page (one line per stream; clips can be filled in later) |
-| YouTube views, returning viewers, net subscribers | You type them from YouTube Studio, for the same week or month (a month is its own number, never weeks added up) |
-| New Soul Tribe sign-ups | You type it (Soul Vault > Settings > Soul Tribe fan list) |
-| nrnszn.com visits, visits from soulnicolas.com | Automatic (the site's own cookieless counter) |
-| New NuCommunity sign-ups | Automatic (the NuRenaissance mailing list) |
-| New inquiries, qualified leads, bookings won, win rate, value won | Automatic, from the pipeline on each project in Admin > Clients & projects |
-| Payments received | Automatic: payments recorded on client projects (cash in, deposits included) |
-| Earned revenue, business expenses | You type them once a month, from your books, NuRenaissance Media only |
-| Profit | Worked out: earned revenue minus expenses, shown only when both are typed |
+| Live streams, Shorts posted | The NuRenaissance YouTube channel, read with the site's YouTube key (`YOUTUBE_API_KEY`) |
+| YouTube views gained, subscribers gained | The channel's totals, saved every few hours by the site; growth = the difference across the week or month (YouTube rounds the subscriber count) |
+| nrnszn.com visits, visits from soulnicolas.com | The site's own cookieless counter |
+| New NuCommunity sign-ups | The NuRenaissance mailing list |
+| New inquiries, qualified leads, bookings won, win rate | The stage on each project in Admin > Clients & projects (Services requests come in as Leads by themselves) |
+| Payments received | Payments recorded on client projects (cash in, deposits included; card payments through the Stripe link are added by themselves) |
+| Earned revenue, business expenses | You type them once a month, NuRenaissance Media only |
+| Profit | Earned revenue minus expenses, shown only when both are typed |
+
+YouTube readings start when the Command Center is switched on, so growth shows from the second reading on (a few hours later).
+A reading costs about 3 units of YouTube's free 10,000 a day. Metricool is not connected: the site would need Metricool's API, which only
+comes with Metricool's paid Advanced plan.
 
 Rules the numbers follow: an empty box is "Awaiting data", never zero (type 0 for a real zero). Win rate is wins divided by won + lost
 qualified projects of the same period, and "n.a." when there were none. A week or month still in progress is never marked "Below target".
@@ -56,7 +62,7 @@ Cloudflare Pages keeps separate settings for **Production** (www.nrnszn.com) and
 5. **Open it.** `https://claude-blissful-dijkstra-258y22.nrnszn-app.pages.dev/admin/` > sign in with the preview password >
    **Open the Command Center**. You should see the week with "Awaiting data" on the YouTube numbers and zeros on the automatic ones.
 6. **Try it with made-up data.** Admin > Clients & projects > Add a project with a test address like `test1@example.com`, untick "Email the
-   client", set Stage, Source and a Next step. Add a payment. In the Command Center add a stream, type a few YouTube numbers, press
+   client", set Stage, Source and a Next step. Add a payment. In the Command Center switch to Month, type earned revenue and expenses, press
    "Fill in the suggested starting targets" and Save. Do not send the Services request form from the preview: it would write to the real
    NuServices sheet.
 
@@ -69,7 +75,7 @@ targets or pipeline stages (existing projects show as "Not in the pipeline" unti
 - **Switch it off:** delete the `COMMAND_CENTER` variable (or set it to `0`) and Retry deployment. The page and API close at once;
   Services requests stop becoming leads; the pipeline box disappears from Clients & projects. Nothing is deleted.
 - **Remove its data too (optional):** Admin > Backups > Back up now first. Then, in D1 > the database bound as `DB` > Console:
-  `DROP TABLE cc_settings; DROP TABLE cc_entries; DROP TABLE cc_targets; DROP TABLE cc_streams; DROP TABLE cc_notes;`
+  `DROP TABLE cc_settings; DROP TABLE cc_entries; DROP TABLE cc_targets; DROP TABLE cc_yt_readings; DROP TABLE cc_yt_videos;`
   and in the database bound as `ACCOUNTS_DB`: `DROP TABLE client_stage_events;`. The six pipeline columns on `client_projects`
   (`stage, source, next_step, next_due, qualified_on, decided_on`) are harmless to leave; nothing else reads them.
 
@@ -77,7 +83,8 @@ targets or pipeline stages (existing projects show as "Not in the pipeline" unti
 
 1. **UTM attribution:** links with `utm_source` / `utm_campaign` (Tribe Link, YouTube descriptions, Soul Vault) counted by the visit counter,
    with a line in the privacy policy.
-2. **Kazi telemetry:** Kazi (on your Mac) reporting uploads and clips so the clip count fills itself.
+2. **Kazi telemetry:** Kazi (on your Mac) reporting its uploads.
+3. **Metricool** (Instagram, TikTok), only if your Metricool plan includes API access.
 
 Not tried yet: against the real Cloudflare preview database (the session cannot reach your Cloudflare account). Tested with a real SQLite
 database and synthetic data (`tests/scorecard.unit.mjs`) and in a real browser with a stand-in API (`tests/command-center.spec.ts`).
