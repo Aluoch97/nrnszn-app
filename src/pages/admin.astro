@@ -365,7 +365,9 @@ import Site from '../layouts/Site.astro';
   import { csvText, listPdf, downloadFile, today, madeOn } from '../lib/listExport.js';
   type Tone = 'ok' | 'old' | 'todo' | 'bad';
   type Result = { tone: Tone; text: string; note?: string };
-  const KEY = 'nrn_admin', OPEN = 'nrn_admin_open';
+  const KEY = 'nrn_admin', OPEN = 'nrn_admin_open', OUT = 'nrn_admin_out';
+  const signedInByHand = () => { try { localStorage.removeItem(OUT); } catch { /* no storage */ } };
+  const choseOut = () => { try { return localStorage.getItem(OUT) === '1'; } catch { return false; } };
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const count = (a: unknown) => (Array.isArray(a) ? a.length : 0);
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -534,7 +536,7 @@ import Site from '../layouts/Site.astro';
     try {
       const res = await fetch('/api/admin', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'login', password: ($('pw') as HTMLInputElement).value }) });
       const j = await res.json().catch(() => ({}));
-      if (res.ok && j.token) { store.set(j.token); ($('pw') as HTMLInputElement).value = ''; await start(); }
+      if (res.ok && j.token) { signedInByHand(); store.set(j.token); ($('pw') as HTMLInputElement).value = ''; await start(); }
       else err.textContent = j.message || 'Could not sign in. Try again.';
     } catch { err.textContent = 'Could not reach the site. Check your connection and try again.'; }
     btn.disabled = false;
@@ -544,13 +546,15 @@ import Site from '../layouts/Site.astro';
     try {
       const res = await fetch('/api/admin', { method: 'POST', cache: 'no-store', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'account-login' }) });
       const j = await res.json().catch(() => ({}));
-      if (res.ok && j.token) { store.set(j.token); await start(); }
+      if (res.ok && j.token) { signedInByHand(); store.set(j.token); await start(); }
       else if (j.result === 'signed-out') { location.href = '/account?return=' + encodeURIComponent('/admin/?account=1'); return; }
       else err.textContent = j.message || 'Could not sign in. Try again.';
     } catch { err.textContent = 'Could not reach the site. Check your connection and try again.'; }
     btn.disabled = false;
   });
-  $('sign-out').addEventListener('click', () => signedOut('You are signed out on this device.'));
+  // Sign out has to stick (Dec 31, 2026, Nick: a refresh signed him back in through his NuRenaissance account): after the button,
+  // the quiet account sign-in is skipped on this device until someone signs in again by hand.
+  $('sign-out').addEventListener('click', () => { try { localStorage.setItem(OUT, '1'); } catch { /* no storage */ } signedOut('You are signed out on this device.'); });
   $('backup-now').addEventListener('click', async () => {
     const btn = $('backup-now') as HTMLButtonElement, out = $('backup-result');
     btn.disabled = true; out.textContent = 'Backing up…';
@@ -1350,11 +1354,11 @@ import Site from '../layouts/Site.astro';
       if (j.signedIn) { await openDash(j); return; }
       show('gate'); ($('login') as HTMLElement).hidden = false; $('not-set-up').hidden = true;
       $('acct-door').hidden = !j.accountLogin; $('acct-door-off').hidden = !!j.accountLogin;
-      if (j.accountLogin && !triedAccount) {   // signed in to an admin's NuRenaissance account already? Then no password is needed (tried once, quietly)
+      if (j.accountLogin && !triedAccount && (!choseOut() || new URLSearchParams(location.search).has('account'))) {   // signed in to an admin's NuRenaissance account already? Then no password is needed (tried once, quietly)
         triedAccount = true;
         const r = await fetch('/api/admin', { method: 'POST', cache: 'no-store', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'account-login' }) }).catch(() => null);
         const t = r && r.ok ? await r.json().catch(() => ({})) : {};
-        if (t.token) { store.set(t.token); await start(); return; }
+        if (t.token) { signedInByHand(); store.set(t.token); await start(); return; }
         if (new URLSearchParams(location.search).has('account')) $('forgot').setAttribute('open', '');
       }
     } catch { show('gate'); ($('login') as HTMLElement).hidden = false; $('login-error').textContent = 'Could not reach the site. Check your connection and reload.'; }
