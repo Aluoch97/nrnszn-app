@@ -70,7 +70,7 @@ import Site from '../../layouts/Site.astro';
   type Metric = { key: string; group: string; label: string; unit: 'count' | 'usd' | 'ratio'; source: string; help: string; value: number | null; target: number | null;
     status: string; note: string; variance: number | null; prev: number | null; manual: boolean };
   type Data = { ok: boolean; zone: string; zones: Record<string, string>; today: string; asOf: string; period: { grain: string; start: string; end: string; label: string; complete: boolean; future: boolean; elapsedDays: number; totalDays: number };
-    groups: { id: string; label: string }[]; metrics: Metric[]; followUps: any[] | null; youtube: { title: string; kind: string; day: string }[];
+    groups: { id: string; label: string }[]; metrics: Metric[]; followUps: any[] | null; youtube: { title: string; kind: string; channel?: string; day: string }[];
     targets: Record<string, number | null>; starter: Record<string, number>; bySource: { source: string; n: number }[] | null; storage: { site: boolean; accounts: boolean } };
 
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -132,7 +132,7 @@ import Site from '../../layouts/Site.astro';
   function drawGroups() {
     const box = $('cc-groups'); box.textContent = '';
     const GROUP_HINT: Record<string, string> = {
-      audience: 'Read from the NuRenaissance YouTube channel by itself, every few hours.',
+      audience: 'Read from the NuRenaissance and Nicólas Soul YouTube channels by itself, every few hours.',
       engage: 'Counted by the site.',
       sales: 'From the stage you pick on each project in Clients & projects.',
       money: 'NuRenaissance Media only. Payments = cash in. Profit = earned revenue minus expenses.',
@@ -156,7 +156,7 @@ import Site from '../../layouts/Site.astro';
       sec.appendChild(grid);
       if (g.id === 'audience' && data!.youtube && data!.youtube.length) {
         const ul = el('ul', 'cc-list cc-yt');
-        for (const v of data!.youtube.slice(0, 12)) ul.appendChild(el('li', '', `${v.kind === 'stream' ? 'Live' : 'Short'} · ${dayLabel(v.day)} · ${v.title}`));
+        for (const v of data!.youtube.slice(0, 12)) ul.appendChild(el('li', '', `${v.kind === 'stream' ? 'Live' : 'Short'} · ${dayLabel(v.day)}${v.channel ? ' · ' + v.channel : ''} · ${v.title}`));
         sec.appendChild(ul);
       }
       if (g.id === 'sales' && data!.bySource && data!.bySource.length) sec.appendChild(el('p', 'cc-sources', 'Qualified leads found us through: ' + data!.bySource.map((s) => `${s.source} ${s.n}`).join(', ') + '.'));

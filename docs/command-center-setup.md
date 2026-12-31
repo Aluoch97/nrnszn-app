@@ -15,8 +15,8 @@ Once a month you type two numbers from your books. Everything else fills itself.
 
 | Number | Where it comes from |
 |---|---|
-| Live streams, Shorts posted | The NuRenaissance YouTube channel, read with the site's YouTube key (`YOUTUBE_API_KEY`) |
-| YouTube views gained, subscribers gained | The channel's totals, saved every few hours by the site; growth = the difference across the week or month (YouTube rounds the subscriber count) |
+| Live streams, Shorts posted | The NuRenaissance and Nicólas Soul YouTube channels, read with the site's YouTube key (`YOUTUBE_API_KEY`) |
+| YouTube views gained, subscribers gained | Both channels' totals added up (each channel's share shown underneath), saved every few hours by the site; growth = the difference across the week or month (YouTube rounds the subscriber count) |
 | nrnszn.com visits, visits from soulnicolas.com | The site's own cookieless counter |
 | New NuCommunity sign-ups | The NuRenaissance mailing list |
 | New inquiries, qualified leads, bookings won, win rate | The stage on each project in Admin > Clients & projects (Services requests come in as Leads by themselves) |
@@ -25,7 +25,7 @@ Once a month you type two numbers from your books. Everything else fills itself.
 | Profit | Earned revenue minus expenses, shown only when both are typed |
 
 YouTube readings start when the Command Center is switched on, so growth shows from the second reading on (a few hours later).
-A reading costs about 3 units of YouTube's free 10,000 a day. Metricool is not connected: the site would need Metricool's API, which only
+A reading costs about 5 units of YouTube's free 10,000 a day. Metricool is not connected: the site would need Metricool's API, which only
 comes with Metricool's paid Advanced plan.
 
 Rules the numbers follow: an empty box is "Awaiting data", never zero (type 0 for a real zero). Win rate is wins divided by won + lost

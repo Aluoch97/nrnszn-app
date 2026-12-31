@@ -65,9 +65,9 @@ export const GROUPS = [
   { id: 'money', label: 'Money (NuRenaissance Media only)' },
 ];
 export const METRICS = [
-  { key: 'streams', group: 'audience', label: 'Live streams', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'Live streams that aired on the NuRenaissance YouTube channel, read with the site\'s YouTube key.' },
-  { key: 'clips', group: 'audience', label: 'Shorts posted', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'YouTube Shorts (3 minutes or less) posted on the channel.' },
-  { key: 'yt_views', group: 'audience', label: 'YouTube views gained', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'Growth of the channel\'s total view count, from readings the site saves every few hours.' },
+  { key: 'streams', group: 'audience', label: 'Live streams', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'Live streams that aired on the NuRenaissance and Nicólas Soul YouTube channels, read with the site\'s YouTube key.' },
+  { key: 'clips', group: 'audience', label: 'Shorts posted', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'YouTube Shorts (3 minutes or less) posted on either channel.' },
+  { key: 'yt_views', group: 'audience', label: 'YouTube views gained', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'Growth of both channels\' total view counts, from readings the site saves every few hours.' },
   { key: 'yt_subs', group: 'audience', label: 'Subscribers gained', unit: 'count', source: 'auto', signed: true, grains: ['week', 'month'], help: 'Growth of the public subscriber count. YouTube rounds it, so small changes can show as 0.' },
   { key: 'site_visits', group: 'engage', label: 'nrnszn.com visits', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'Our cookieless counter: one person counts once a day.' },
   { key: 'from_soul', group: 'engage', label: 'Visits from soulnicolas.com', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'Visits whose first page came from a link on soulnicolas.com.' },
@@ -199,7 +199,7 @@ async function valuesFor(env, p, zone) {
       const vids = await videosIn(db, a, b), g = await gained(db, a, b);
       v.streams = vids.filter((x) => x.kind === 'stream').length;
       v.clips = vids.filter((x) => x.kind === 'short').length;
-      v.yt_views = g.views; v.yt_subs = g.subs; v._ytSince = g.partial ? g.since : null; v._ytStart = a; v._videos = vids;
+      v.yt_views = g.views; v.yt_subs = g.subs; v._ytSince = g.partial ? g.since : null; v._ytStart = a; v._videos = vids; v._ytBy = g.by;
     }
     const visits = await safe(async () => (await db.prepare("SELECT COUNT(DISTINCT visitor || '|' || day) AS n, COUNT(DISTINCT CASE WHEN ref = 'soulnicolas.com' OR ref LIKE '%.soulnicolas.com' THEN visitor || '|' || day END) AS soul FROM page_views WHERE ts >= ? AND ts < ? AND visitor != ''").bind(a, b).first()) || {});
     v.site_visits = visits ? Number(visits.n || 0) : undefined;
@@ -246,7 +246,11 @@ export async function scorecard(env, grain, startDay, now = Date.now()) {
     if (m.key === 'win_rate' && !unavailable && value === null) { status = 'na'; note = 'No qualified project was won or lost in this period.'; }
     if (m.key === 'win_rate' && value !== null) note = `${cur.wins} of ${cur._decisions} decided`;
     if ((m.key === 'yt_views' || m.key === 'yt_subs') && !unavailable && value === null) note = 'Starts counting after the next reading (every few hours).';
-    if ((m.key === 'yt_views' || m.key === 'yt_subs') && value !== null && cur._ytSince) note = cur._ytSince < cur._ytStart ? `Includes growth since ${localDay(zone, cur._ytSince)} (no reading closer to the start).` : `Counted since ${localDay(zone, cur._ytSince)}, when readings began.`;
+    if ((m.key === 'yt_views' || m.key === 'yt_subs') && value !== null) {
+      const k = m.key === 'yt_views' ? 'views' : 'subs';
+      note = (cur._ytBy || []).map((c) => `${c.label} ${c[k] === null ? 'not counted yet' : (c[k] > 0 && k === 'subs' ? '+' : '') + c[k].toLocaleString('en-US')}`).join(' · ');
+    }
+    if ((m.key === 'yt_views' || m.key === 'yt_subs') && value !== null && cur._ytSince) note += ' · ' + (cur._ytSince < cur._ytStart ? `Includes growth since ${localDay(zone, cur._ytSince)} (no reading closer to the start).` : `Counted since ${localDay(zone, cur._ytSince)}, when readings began.`);
     if (m.key === 'profit' && value === null && !unavailable) note = cur.earned === null && cur.expenses === null ? 'Enter earned revenue and expenses.' : cur.earned === null ? 'Enter earned revenue.' : 'Enter expenses.';
     if (unavailable) note = m.group === 'sales' || m.key === 'payments' ? 'The accounts database is not connected here.' : m.group === 'audience' ? (cleanKey(env.YOUTUBE_API_KEY) ? 'Waiting for the first YouTube reading.' : 'Needs the YouTube key (YOUTUBE_API_KEY) on this site.') : 'The site database is not connected here.';
     const pv = before[m.key];
@@ -262,7 +266,7 @@ export async function scorecard(env, grain, startDay, now = Date.now()) {
   return {
     ok: true, zone, zoneLabel: ZONES[zone], zones: ZONES, today, asOf: new Date(now).toISOString(),
     period: { ...p, complete, future, elapsedDays: elapsed, totalDays }, previous: prev,
-    groups: GROUPS, metrics, followUps: follow, youtube: (cur._videos || []).map((x) => ({ title: x.title, kind: x.kind, day: localDay(zone, x.at) })), targets, starter: STARTER[p.grain] || {},
+    groups: GROUPS, metrics, followUps: follow, youtube: (cur._videos || []).map((x) => ({ title: x.title, kind: x.kind, channel: x.channel, day: localDay(zone, x.at) })), targets, starter: STARTER[p.grain] || {},
     bySource: cur._bySource || null, storage: { site: !!db, accounts: !!adb },
   };
 }

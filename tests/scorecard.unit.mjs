@@ -20,7 +20,7 @@ const env0 = (over = {}) => ({ DB: fakeD1(), ACCOUNTS_DB: fakeD1(), ADMIN_PASSWO
 const at = (iso) => Date.parse(iso);   // a UTC instant
 // A stand-in YouTube: the channel's running totals and its newest uploads. `yt.views` / `yt.subs` can be changed between readings.
 function fakeYoutube() {
-  const yt = { views: 1000, subs: 200, calls: 0, videos: [
+  const yt = { views: 1000, subs: 200, soulViews: 500, soulSubs: 90, calls: 0, soulVideos: [{ id: 'soulsh', title: 'Soul short', pub: '2027-01-06T20:00:00Z', dur: 'PT30S' }], videos: [
     { id: 'live1', title: 'Tribe Link #1', live: '2027-01-04T02:00:00Z', dur: 'PT1H30M' },            // Jan 3, 8 PM Central
     { id: 'live2', title: 'Tribe Link #2', live: '2027-01-11T02:00:00Z', dur: 'PT1H10M' },
     { id: 'sh1', title: 'Clip one', pub: '2027-01-05T18:00:00Z', dur: 'PT45S' },
@@ -31,9 +31,13 @@ function fakeYoutube() {
   const ok = (b) => new Response(JSON.stringify(b), { status: 200 });
   yt.fetch = async (url) => {
     yt.calls++; const u = new URL(url);
-    if (u.pathname.endsWith('/channels')) return ok({ items: [{ statistics: { viewCount: String(yt.views), subscriberCount: String(yt.subs), videoCount: '40' } }] });
-    if (u.pathname.endsWith('/playlistItems')) return ok({ items: yt.videos.map((v) => ({ status: { privacyStatus: 'public' }, contentDetails: { videoId: v.id } })) });
-    if (u.pathname.endsWith('/videos')) return ok({ items: yt.videos.map((v) => ({ id: v.id, snippet: { title: v.title, publishedAt: v.pub || v.live, liveBroadcastContent: v.upcoming ? 'upcoming' : 'none' }, contentDetails: { duration: v.dur }, ...(v.live ? { liveStreamingDetails: { actualStartTime: v.live } } : {}) })) });
+    if (u.pathname.endsWith('/channels')) return ok({ items: [
+      { id: 'UCy-wvitXVh2is_RHwQBBRjQ', statistics: { viewCount: String(yt.views), subscriberCount: String(yt.subs), videoCount: '40' } },
+      { id: 'UCbmmYh6O9kaXltKu5pazb6g', statistics: { viewCount: String(yt.soulViews), subscriberCount: String(yt.soulSubs), videoCount: '90' } }] });
+    const list = u.searchParams.get('playlistId') === 'UUbmmYh6O9kaXltKu5pazb6g' ? yt.soulVideos : yt.videos;
+    const ids = (u.searchParams.get('id') || '').split(',');
+    if (u.pathname.endsWith('/playlistItems')) return ok({ items: list.map((v) => ({ status: { privacyStatus: 'public' }, contentDetails: { videoId: v.id } })) });
+    if (u.pathname.endsWith('/videos')) return ok({ items: [...yt.videos, ...yt.soulVideos].filter((v) => ids.includes(v.id)).map((v) => ({ id: v.id, snippet: { title: v.title, publishedAt: v.pub || v.live, liveBroadcastContent: v.upcoming ? 'upcoming' : 'none' }, contentDetails: { duration: v.dur }, ...(v.live ? { liveStreamingDetails: { actualStartTime: v.live } } : {}) })) });
     return new Response('', { status: 404 });
   };
   return yt;
@@ -127,7 +131,7 @@ test('a month with real activity: streams, clips, typed numbers, the pipeline, p
   // YouTube, read by itself: readings on Dec 31 (before January), Jan 15 and Feb 1 (after January ended).
   const yt = fakeYoutube(); env.YOUTUBE_API_KEY = 'AIzaTestKey123'; env.__fetch = yt.fetch;
   await readYoutube(env, at('2026-12-31T18:00:00Z'));
-  yt.views = 3000; yt.subs = 210; await readYoutube(env, at('2027-01-15T18:00:00Z'));
+  yt.views = 3000; yt.subs = 210; yt.soulViews = 800; yt.soulSubs = 95; await readYoutube(env, at('2027-01-15T18:00:00Z'));
   yt.views = 6400; yt.subs = 230; await readYoutube(env, at('2027-02-01T12:00:00Z'));
   // Typed numbers (monthly, from the books).
   assert.equal((await saveEntries(db, 'month', '2027-01-01', { earned: '2500', expenses: '2500' })).ok, true);
@@ -165,9 +169,10 @@ test('a month with real activity: streams, clips, typed numbers, the pipeline, p
   const m = Object.fromEntries(s.metrics.map((x) => [x.key, x]));
   assert.equal(s.period.complete, true);
   assert.equal(m.streams.value, 2, 'both streams aired in January, Central time (Jan 3 and Jan 10, 8 PM)');
-  assert.equal(m.clips.value, 2, 'Shorts of 3 minutes or less; the long video and the upcoming stream are not counted');
-  assert.equal(m.yt_views.value, 2000, 'the Dec 31 reading to the last reading inside January (Jan 15); the Feb 1 reading is after January ended');
-  assert.equal(m.yt_subs.value, 10);
+  assert.equal(m.clips.value, 3, 'Shorts of 3 minutes or less on both channels; the long video and the upcoming stream are not counted');
+  assert.equal(m.yt_views.value, 2300, 'the Dec 31 reading to the last reading inside January (Jan 15); the Feb 1 reading is after January ended');
+  assert.equal(m.yt_subs.value, 15, 'both channels added up');
+  assert.equal(m.yt_views.note, 'NuRenaissance 2,000 · Nicólas Soul 300');
   assert.equal(m.site_visits.value, 3, 'one person counts once a day; the Dec 31 night visit is December');
   assert.equal(m.from_soul.value, 1);
   assert.equal(m.list_signups.value, 1, 'only the NuRenaissance list');
@@ -191,9 +196,9 @@ test('a month with real activity: streams, clips, typed numbers, the pipeline, p
   assert.equal(f.earned.value, null, 'a month\'s typed number never carries into the next');
 
   const wk = await scorecard(env, 'week', '2027-01-04', NOW);
-  assert.deepEqual(wk.youtube.map((x) => [x.kind, x.title, x.day]), [['stream', 'Tribe Link #2', '2027-01-10'], ['short', 'Clip one', '2027-01-05']]);
+  assert.deepEqual(wk.youtube.map((x) => [x.kind, x.title, x.channel, x.day]), [['stream', 'Tribe Link #2', 'NuRenaissance', '2027-01-10'], ['short', 'Soul short', 'Nicólas Soul', '2027-01-06'], ['short', 'Clip one', 'NuRenaissance', '2027-01-05']]);
   const fv = feb.metrics.find((x) => x.key === 'yt_views');
-  assert.equal(fv.value, 3400); assert.match(fv.note, /Includes growth since 2027-01-15/, 'says when the nearest reading is far from the start');
+  assert.equal(fv.value, 3400); assert.match(fv.note, /Nicólas Soul 0 · Includes growth since 2027-01-15/, 'says when the nearest reading is far from the start');
 
   // Time zone: switching to Eastern moves the Dec 31 11:30 PM Central visit (= 12:30 AM Eastern) into January.
   assert.equal((await saveZone(env, 'Europe/Paris')).ok, false);
@@ -209,12 +214,12 @@ test('YouTube readings: at most every 3 hours, only when switched on with a key,
   assert.equal((await maybeReadYoutube(env0({ __fetch: yt.fetch }), at('2027-01-01T00:00:00Z'), { force: true })).reason, 'off', 'no key');
   assert.equal(yt.calls, 0);
   assert.equal((await maybeReadYoutube(env, at('2027-01-01T00:00:00Z'), { force: true })).ok, true);
-  assert.equal(yt.calls, 3, 'one reading = three small YouTube calls');
+  assert.equal(yt.calls, 5, 'one reading = five small YouTube calls for the two channels');
   assert.equal((await maybeReadYoutube(env, at('2027-01-01T01:00:00Z'))).ok, false, 'not again within 3 hours');
   const g = await gained(env.DB, at('2027-01-01T00:00:00Z'), at('2027-01-02T00:00:00Z'));
   assert.equal(g.views, null, 'one reading is not enough to show growth');
-  const types = (await env.DB.prepare('SELECT id, kind FROM cc_yt_videos ORDER BY id').all()).results.map((r) => `${r.id}:${r.kind}`);
-  assert.deepEqual(types, ['live1:stream', 'live2:stream', 'long:video', 'sh1:short', 'sh2:short'], 'the upcoming stream is not saved until it airs');
+  const types = (await env.DB.prepare('SELECT id, ch, kind FROM cc_yt_vids ORDER BY id').all()).results.map((r) => `${r.id}:${r.ch}:${r.kind}`);
+  assert.deepEqual(types, ['live1:nrn:stream', 'live2:nrn:stream', 'long:nrn:video', 'sh1:nrn:short', 'sh2:nrn:short', 'soulsh:soul:short'], 'the upcoming stream is not saved until it airs');
   const bad = env0({ YOUTUBE_API_KEY: 'AIzaTestKey123', __fetch: async () => new Response('', { status: 403 }) });
   assert.equal((await maybeReadYoutube(bad, at('2027-01-02T00:00:00Z'), { force: true })).ok, false, 'a refusal never throws');
 });
