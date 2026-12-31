@@ -485,6 +485,29 @@ test('forgot the password: the help explains how to reset it, and an admin signe
   expect(await page.evaluate(() => localStorage.getItem('nrn_admin'))).toBe(TOKEN);
 });
 
+test('Sign out sticks: a refresh does not sign the admin back in through their account', async ({ page }, info) => {
+  only(info);
+  await fakeApi(page);
+  let door = 0;
+  await page.route('**/api/admin', async (route) => {
+    const req = route.request();
+    if (req.method() === 'GET' && !req.headers()['authorization']) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ok', mode: 'ready', accountLogin: true }) });
+    if (req.method() === 'POST' && JSON.parse(req.postData() || '{}').action === 'account-login') { door++; return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, token: TOKEN, days: 30 }) }); }
+    return route.fallback();
+  });
+  await page.goto('/admin/');
+  await expect(page.locator('#dash')).toBeVisible();
+  await page.evaluate(() => (document.getElementById('sign-out') as HTMLButtonElement).click());
+  await expect(page.locator('#login')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('#login')).toBeVisible();
+  expect(door).toBe(1);   // only the first visit signed in by itself
+  await page.locator('#forgot > summary').click();
+  await page.click('#acct-login');   // asking for it still works, and turns the quiet sign-in back on
+  await expect(page.locator('#dash')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('nrn_admin_out'))).toBeNull();
+});
+
 test('a link to /admin#clients (the button in the new-request email) opens Clients & projects and only that folder', async ({ page }, info) => {
   only(info);
   await fakeApi(page);
