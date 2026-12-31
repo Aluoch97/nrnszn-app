@@ -47,7 +47,6 @@ import Site from '../layouts/Site.astro';
         <div><b id="n-old">0</b><span>Old fallback</span></div>
         <div><b id="n-todo">0</b><span>To do</span></div>
       </div>
-      <p class="cc-open" id="cc-open" hidden><a class="btn primary" href="/admin/command-center/">Open the Command Center</a> <span class="hint">Your weekly and monthly scorecard: Tribe Link, audience, inquiries, bookings and money.</span></p>
 
       <nav class="anav" id="anav" aria-label="Admin sections"></nav>
       <section class="grp g-create">
@@ -309,6 +308,13 @@ import Site from '../layouts/Site.astro';
           <div id="an-out" aria-live="polite"><p class="result">Loading…</p></div>
         </div>
       </details>
+      <details class="folder" data-folder="command" hidden>
+        <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M21 12h-3"/></svg></span><span class="ft"><b>Command Center</b><span>Your weekly and monthly scorecard</span></span></summary>
+        <div class="actions stack">
+          <p class="result">Tribe Link, audience, inquiries, bookings and money, on its own page.</p>
+          <a class="btn primary" id="cc-open" href="/admin/command-center/">Open the Command Center</a>
+        </div>
+      </details>
       <details class="folder" data-folder="send">
         <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span class="ft"><b>Connection checks</b><span>Are the survey, recap email, payments and services connected?</span></span><span class="badge" id="b-send">…</span></summary>
         <ul class="rows" data-group="send"></ul>
@@ -483,7 +489,7 @@ import Site from '../layouts/Site.astro';
   async function openDash(data: any) {
     show('dash');
     drawSetup(data.setup || []);
-    $('cc-open').hidden = !data.commandCenter;
+    document.querySelectorAll<HTMLElement>('[data-folder="command"], .anav-i[data-go="command"]').forEach((el) => { el.hidden = !data.commandCenter; });
     runChecks(); loadEvents(); loadCinema(); loadAnalytics(); loadPush(); loadClients(); loadDrafts(); loadSubs(); loadVideos(); loadWhatsNew();
     { const h = location.hash.slice(1); const d = h ? document.querySelector<HTMLDetailsElement>(`details.folder[data-folder="${CSS.escape(h)}"]`) : null; if (d) { d.open = true; requestAnimationFrame(() => d.scrollIntoView({ block: 'start' })); } }
     fetch('/version.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { $('ver-line').textContent = j && j.version ? `Version: ${j.release || String(j.version).replace(/^nrn-/, '')} (build ${String(j.version).replace(/^nrn-/, '')})` : 'Version: unknown'; }).catch(() => { $('ver-line').textContent = 'Version: unknown'; });
@@ -1599,7 +1605,7 @@ import Site from '../layouts/Site.astro';
   .admin input[type='password'] { min-height: 48px; padding: 0 var(--space-3); font-size: 16px; color: #fff; background: #1a1526; border: 1px solid #5a4c78; border-radius: var(--radius-sm); }
   .admin input[type='password']:focus-visible, .admin .btn:focus-visible, .admin summary:focus-visible { outline: 3px solid var(--gold-300); outline-offset: 2px; }
   .admin .btn { min-height: 48px; padding: 0 var(--space-4); font: inherit; font-weight: 700; color: #fff; background: #2c2440; border: 1px solid #5a4c78; border-radius: var(--radius-pill); cursor: pointer; }
-  .admin .cc-open { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-3) 0; }
+  .admin details.folder[hidden], .admin .anav-i[hidden] { display: none !important; }
   .admin .pipe { margin: var(--space-3) 0; padding: var(--space-3); border: 1px solid #5a4c78; border-radius: 14px; display: grid; gap: var(--space-2); min-width: 0; }
   .admin .pipe legend { font-weight: 700; padding: 0 6px; }
   .admin .btn.primary { background: #c8175f; border-color: #c8175f; }

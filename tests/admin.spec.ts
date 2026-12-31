@@ -99,7 +99,7 @@ test('a session the server no longer accepts sends you back to the password box'
   expect(await page.evaluate(() => localStorage.getItem('nrn_admin'))).toBeNull();
 });
 
-test('the settings: fourteen folders in four groups, honest counts, the setup checklist, back up now, and sign out', async ({ page }, info) => {
+test('the settings: fifteen folders in four groups, honest counts, the setup checklist, back up now, and sign out', async ({ page }, info) => {
   only(info);
   const state = await fakeApi(page);
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
@@ -107,11 +107,11 @@ test('the settings: fourteen folders in four groups, honest counts, the setup ch
   await expect(page.locator('#banner')).toContainText('3 of 14 need attention', { timeout: 10000 });
   await expect(page.locator('#banner')).toContainText('Services, Service requests, Nightly sheet backup');
   await expect.poll(async () => page.locator('#n-ok, #n-old, #n-todo').allTextContents()).toEqual(['11', '2', '1']);   // new, old fallback, to do
-  expect(await page.locator('details.folder').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.folder))).toEqual(['events', 'cinema', 'videos', 'push', 'clients', 'submissions', 'analytics', 'send', 'feeds', 'keep', 'setup', 'kazi', 'account', 'whatsnew']);   // in the order of their groups
+  expect(await page.locator('details.folder').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.folder))).toEqual(['events', 'cinema', 'videos', 'push', 'clients', 'submissions', 'analytics', 'command', 'send', 'feeds', 'keep', 'setup', 'kazi', 'account', 'whatsnew']);   // in the order of their groups
   // laid out like Soul Vault's Settings: coloured groups, one hero folder, an icon tile on every folder
   expect(await page.locator('.grp > h2').allTextContents()).toEqual(['Create & send', 'Visitors & activity', 'Health & data', 'Account']);
   expect(await page.locator('details.folder.hero').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.folder))).toEqual(['events']);
-  expect(await page.locator('details.folder > summary .si svg').count()).toBe(14);
+  expect(await page.locator('details.folder > summary .si svg').count()).toBe(15);
   await expect(page.locator('#b-feeds')).toHaveText('1'); await expect(page.locator('#b-send')).toHaveText('1'); await expect(page.locator('#b-keep')).toHaveText('1');
   // the setup checklist says Set / Missing, never a value
   await page.locator('details[data-folder="setup"] > summary').evaluate((e) => (e as HTMLElement).click());
@@ -430,7 +430,7 @@ test('clients & projects: add a project, record a payment, see the balance; with
   await page.locator('#cp-form button[type="submit"]').click();
   await expect(page.locator('#cl-list .row')).toContainText('Balance $800.00');
   await expect(page.locator('#cl-list .row')).toContainText('by Zelle');
-  await expect(page.locator('#cl-pipe')).toBeHidden(); await expect(page.locator('#cc-open')).toBeHidden();
+  await expect(page.locator('#cl-pipe')).toBeHidden(); await expect(page.locator('details[data-folder="command"]')).toBeHidden();
 });
 
 test('with the Command Center on: a link to it, and the sales pipeline fields on a project (stage, source, next step) are sent on save', async ({ page }, info) => {
@@ -450,7 +450,7 @@ test('with the Command Center on: a link to it, and the sales pipeline fields on
   });
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
   await page.goto('/admin/');
-  await expect(page.locator('#cc-open a')).toHaveAttribute('href', '/admin/command-center/');
+  await expect(page.locator('#cc-open')).toHaveAttribute('href', '/admin/command-center/');
   await page.locator('details[data-folder="clients"] > summary').evaluate((e) => (e as HTMLElement).click());
   await expect(page.locator('#cl-list .row .tag')).toHaveText('Quote requested · Lead · next step overdue');
   await page.locator('#cl-list button', { hasText: 'Edit' }).first().click();
