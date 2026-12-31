@@ -88,3 +88,40 @@ targets or pipeline stages (existing projects show as "Not in the pipeline" unti
 
 Not tried yet: against the real Cloudflare preview database (the session cannot reach your Cloudflare account). Tested with a real SQLite
 database and synthetic data (`tests/scorecard.unit.mjs`) and in a real browser with a stand-in API (`tests/command-center.spec.ts`).
+
+## Instagram, Facebook and Threads (free, Meta's own APIs)
+
+Code: `src/edge/social-stats.js`. Meta renames its screens often, so a label may differ a little from what is written here.
+**Never paste a token into chat or an e-mail; it goes only into Cloudflare, type Secret.**
+
+Before you start: each Instagram account is a Business or Creator account, linked to its Facebook Page, and both Pages are in your
+Meta business portfolio (business.facebook.com > Settings). Both Threads profiles are public.
+
+### Part 1: Instagram and Facebook (`META_ACCESS_TOKEN`)
+
+1. developers.facebook.com > **My Apps** > **Create App**. Name it "NuRenaissance Scorecard", connect it to your business portfolio.
+   Leave it in **Development** mode. No app review is needed for your own accounts.
+2. business.facebook.com > **Settings** > **Users** > **System users** > **Add**. Name "scorecard", role Admin.
+3. With that system user selected, **Assign assets**: both Facebook Pages, both Instagram accounts and the new app.
+4. **Generate new token**: pick the app, expiry **Never**, and tick `pages_show_list`, `pages_read_engagement`,
+   `instagram_basic`, `instagram_manage_insights`, `read_insights`, `business_management`.
+5. Cloudflare > Workers & Pages > nrnszn-app > Settings > Variables and Secrets > **Preview** > Add `META_ACCESS_TOKEN`, type
+   Secret. Then Deployments > retry the latest preview deployment.
+
+### Part 2: Threads (`THREADS_TOKEN_NRN`, `THREADS_TOKEN_SOUL`)
+
+1. developers.facebook.com > **My Apps** > **Create App** > use case **Access the Threads API**.
+2. In that use case's settings add `threads_basic` and `threads_manage_insights`.
+3. **App roles** > **Roles** > add both Threads accounts as **Threads Testers**.
+4. In each Threads account: Settings > Account > Website permissions > **Invites** > accept.
+5. Back in the use case settings, **User token generator**: generate a token for each account.
+6. Cloudflare (Preview, type Secret): `THREADS_TOKEN_NRN` and `THREADS_TOKEN_SOUL`, then retry the deployment.
+
+The site renews the Threads tokens itself every week. If a tile ever says an account is "not answering", make a new token the same
+way and replace the secret.
+
+### At approval
+Add the same three secrets to **Production**. Rollback: delete them; the tables are `cc_social_reads`, `cc_social_posts`,
+`cc_social_state`, `cc_social_tokens`.
+
+**Not tested:** against the real Meta or Threads services (tests use stand-ins).

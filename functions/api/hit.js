@@ -4,6 +4,7 @@ import { maybeAuto } from '../../src/edge/autopush.js';
 import { maybeMonthlyDraft } from '../../src/edge/mailing-draft.js';
 import { maybeDailyCheck } from '../../src/edge/cinema-db.js';
 import { maybeReadYoutube } from '../../src/edge/yt-stats.js';
+import { maybeReadSocial } from '../../src/edge/social-stats.js';
 
 export const onRequestPost = (context) => {
   // Every page view also runs the (throttled, never-throwing) check for new events, videos, services, photos and films: see src/edge/autopush.js.
@@ -14,5 +15,7 @@ export const onRequestPost = (context) => {
   try { if (context.waitUntil) context.waitUntil(maybeDailyCheck(context.env)); } catch { /* the page view still counts */ }
   // ...and, with the Command Center on, saves a YouTube reading at most every 3 hours (src/edge/yt-stats.js).
   try { if (context.waitUntil) context.waitUntil(maybeReadYoutube(context.env || {})); } catch { /* the page view still counts */ }
+  // ...and the Instagram, Facebook and Threads numbers the same way (src/edge/social-stats.js).
+  try { if (context.waitUntil) context.waitUntil(maybeReadSocial(context.env || {})); } catch { /* the page view still counts */ }
   return recordHit(context);
 };

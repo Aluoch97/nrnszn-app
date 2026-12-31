@@ -124,6 +124,9 @@ export function setupChecklist(env) {
   const groups = [
     { group: 'Command Center', items: [
       { name: 'COMMAND_CENTER', label: 'Command Center switched on (variable COMMAND_CENTER = 1; docs/command-center-setup.md)', present: String(env.COMMAND_CENTER || '').trim() === '1' },
+      { name: 'META_ACCESS_TOKEN', label: 'Command Center: Instagram and Facebook numbers (Meta token)', present: has('META_ACCESS_TOKEN') },
+      { name: 'THREADS_TOKEN_NRN', label: 'Command Center: NuRenaissance Threads numbers', present: has('THREADS_TOKEN_NRN') },
+      { name: 'THREADS_TOKEN_SOUL', label: 'Command Center: Nicólas Soul Threads numbers', present: has('THREADS_TOKEN_SOUL') },
     ] },
     { group: 'Survey and emails', items: [
       { name: 'SURVEY_SERVICE_ACCOUNT_JSON', label: 'Survey sheet key', present: has('SURVEY_SERVICE_ACCOUNT_JSON') },

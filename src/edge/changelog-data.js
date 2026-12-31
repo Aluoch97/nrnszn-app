@@ -5,7 +5,7 @@ export const RELEASES = [
   "intro": [],
   "items": [
    "The request form on Services asks where you found us with more choices: Tribe Link livestream, YouTube, Nicólas Soul, Raise the Bar, Renaissance Certified and NuDirectory, as well as the ones that were there.",
-   "For Nick (switched off until you turn it on): a private Command Center at /admin/command-center, a weekly and monthly scorecard that fills itself: live streams, Shorts, YouTube views and subscribers gained on the NuRenaissance and Nicólas Soul channels, website visits, artist inquiries, bookings and payments. Only earned revenue and expenses are typed, once a month. Each project in Admin, Clients & projects gets a sales stage; clients never see it."
+   "For Nick (switched off until you turn it on): a private Command Center at /admin/command-center, a weekly and monthly scorecard that fills itself: live streams, Shorts, YouTube views and subscribers gained on the NuRenaissance and Nicólas Soul channels, Instagram, Facebook and Threads followers and posts (once connected), website visits, artist inquiries, bookings and payments. Only earned revenue and expenses are typed, once a month. Each project in Admin, Clients & projects gets a sales stage; clients never see it."
   ]
  },
  {

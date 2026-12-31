@@ -18,6 +18,7 @@ import { accountsDb, accountsOn } from './accounts.js';
 import { pipelineNumbers, followUps } from './pipeline.js';
 import { ZONES, DEFAULT_ZONE, reportZone, forgetZone, localDay } from './cc-flag.js';
 import { maybeReadYoutube, gained, videosIn, hasReadings } from './yt-stats.js';
+import { maybeReadSocial, socialOn, socialIn } from './social-stats.js';
 import { cleanKey } from './latest.js';
 
 // ---- dates ------------------------------------------------------------------------------------------------------------------------
@@ -66,6 +67,8 @@ export const GROUPS = [
 ];
 export const METRICS = [
   { key: 'streams', group: 'audience', label: 'Live streams', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'Live streams that aired on the NuRenaissance and Nicólas Soul YouTube channels, read with the site\'s YouTube key.' },
+  { key: 'social_followers', group: 'audience', label: 'Social followers gained', unit: 'count', source: 'auto', signed: true, grains: ['week', 'month'], help: 'Instagram, Facebook and Threads followers for both brands, added up, from readings the site saves every few hours.' },
+  { key: 'social_posts', group: 'audience', label: 'Social posts', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'Posts and reels published on Instagram, Facebook and Threads by both brands. The same clip posted in two places counts twice.' },
   { key: 'clips', group: 'audience', label: 'Shorts posted', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'YouTube Shorts (3 minutes or less) posted on either channel.' },
   { key: 'yt_views', group: 'audience', label: 'YouTube views gained', unit: 'count', source: 'auto', grains: ['week', 'month'], help: 'Growth of both channels\' total view counts, from readings the site saves every few hours.' },
   { key: 'yt_subs', group: 'audience', label: 'Subscribers gained', unit: 'count', source: 'auto', signed: true, grains: ['week', 'month'], help: 'Growth of the public subscriber count. YouTube rounds it, so small changes can show as 0.' },
@@ -201,6 +204,10 @@ async function valuesFor(env, p, zone) {
       v.clips = vids.filter((x) => x.kind === 'short').length;
       v.yt_views = g.views; v.yt_subs = g.subs; v._ytSince = g.partial ? g.since : null; v._ytStart = a; v._videos = vids; v._ytBy = g.by;
     }
+    if (socialOn(env)) {
+      const soc = await safe(() => socialIn(db, a, b));
+      if (soc && soc.by.length) { v.social_followers = soc.followers; v.social_posts = soc.posts; v._social = soc; v._socialStart = a; }
+    }
     const visits = await safe(async () => (await db.prepare("SELECT COUNT(DISTINCT visitor || '|' || day) AS n, COUNT(DISTINCT CASE WHEN ref = 'soulnicolas.com' OR ref LIKE '%.soulnicolas.com' THEN visitor || '|' || day END) AS soul FROM page_views WHERE ts >= ? AND ts < ? AND visitor != ''").bind(a, b).first()) || {});
     v.site_visits = visits ? Number(visits.n || 0) : undefined;
     v.from_soul = visits ? Number(visits.soul || 0) : undefined;
@@ -227,6 +234,7 @@ const usd = (c) => (c < 0 ? '−' : '') + '$' + (Math.abs(c) / 100).toLocaleStri
 /** Everything the page shows for one period. */
 export async function scorecard(env, grain, startDay, now = Date.now()) {
   await maybeReadYoutube(env, now);   // a fresh reading when the last is older than 3 hours
+  await maybeReadSocial(env, now);
   const zone = await reportZone(env), today = localDay(zone, now);
   const p = periodFor(grain === 'month' ? 'month' : 'week', realDay(startDay) ? startDay : today);
   const prev = shiftPeriod(p, -1);
@@ -251,8 +259,16 @@ export async function scorecard(env, grain, startDay, now = Date.now()) {
       note = (cur._ytBy || []).map((c) => `${c.label} ${c[k] === null ? 'not counted yet' : (c[k] > 0 && k === 'subs' ? '+' : '') + c[k].toLocaleString('en-US')}`).join(' · ');
     }
     if ((m.key === 'yt_views' || m.key === 'yt_subs') && value !== null && cur._ytSince) note += ' · ' + (cur._ytSince < cur._ytStart ? `Includes growth since ${localDay(zone, cur._ytSince)} (no reading closer to the start).` : `Counted since ${localDay(zone, cur._ytSince)}, when readings began.`);
+    if (m.key === 'social_followers' || m.key === 'social_posts') {
+      const soc = cur._social, k = m.key === 'social_followers' ? 'gained' : 'posts';
+      if (soc) {
+        note = soc.by.map((c) => `${c.label} ${c.failing ? 'not answering' : c[k] === null ? 'not counted yet' : (k === 'gained' && c[k] > 0 ? '+' : '') + c[k].toLocaleString('en-US')}`).join(' · ');
+        if (k === 'gained' && value !== null && soc.since) note += ' · ' + (soc.since < cur._socialStart ? `Includes growth since ${localDay(zone, soc.since)}.` : `Counted since ${localDay(zone, soc.since)}, when readings began.`);
+      }
+    }
     if (m.key === 'profit' && value === null && !unavailable) note = cur.earned === null && cur.expenses === null ? 'Enter earned revenue and expenses.' : cur.earned === null ? 'Enter earned revenue.' : 'Enter expenses.';
-    if (unavailable) note = m.group === 'sales' || m.key === 'payments' ? 'The accounts database is not connected here.' : m.group === 'audience' ? (cleanKey(env.YOUTUBE_API_KEY) ? 'Waiting for the first YouTube reading.' : 'Needs the YouTube key (YOUTUBE_API_KEY) on this site.') : 'The site database is not connected here.';
+    if (unavailable && (m.key === 'social_followers' || m.key === 'social_posts')) note = socialOn(env) ? 'Waiting for the first reading.' : 'Connect Instagram, Facebook and Threads to fill this in (docs/command-center-setup.md).';
+    else if (unavailable) note = m.group === 'sales' || m.key === 'payments' ? 'The accounts database is not connected here.' : m.group === 'audience' ? (cleanKey(env.YOUTUBE_API_KEY) ? 'Waiting for the first YouTube reading.' : 'Needs the YouTube key (YOUTUBE_API_KEY) on this site.') : 'The site database is not connected here.';
     const pv = before[m.key];
     metrics.push({ key: m.key, group: m.group, label: m.label, unit: m.unit, source: m.source, help: m.help, value, target, status, note,
       variance: value !== null && target !== null ? value - target : null, prev: pv === undefined ? null : pv, manual: m.source === 'you' });
