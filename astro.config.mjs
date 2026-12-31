@@ -10,6 +10,6 @@ export default defineConfig({
   integrations: [
     // The admin page and the version history are for the owner, not for search results.
     // apps/nudirectory is the in-site frame of directory.nrnszn.com (noindex): Google should only list NuDirectory's own address.
-    sitemap({ filter: (page) => !/\/(admin|whats-new|account|event-live|team|mailing-list|apps\/nudirectory)\/?$/.test(page) }),
+    sitemap({ filter: (page) => !/\/(admin|whats-new|account|event-live|team|mailing-list|apps\/nudirectory)\/?$/.test(page) && !/\/admin\//.test(page) }),
   ],
 });

@@ -1,6 +1,14 @@
 // Made by scripts/gen-sops.mjs from CHANGELOG.md. Do not edit by hand: change CHANGELOG.md and run the build.
 export const RELEASES = [
  {
+  "title": "3.140 · Dec 31, 2026",
+  "intro": [],
+  "items": [
+   "The request form on Services asks where you found us with more choices: Tribe Link livestream, YouTube, Nicólas Soul, Raise the Bar, Renaissance Certified and NuDirectory, as well as the ones that were there.",
+   "For Nick (switched off until you turn it on): a private Command Center at /admin/command-center, a weekly and monthly scorecard for Tribe Link, audience, website visits, artist inquiries, bookings and NuRenaissance Media money; and a sales pipeline (stage, where they found us, next step) on each project in Admin, Clients & projects. Clients never see the pipeline."
+  ]
+ },
+ {
   "title": "3.139 · Dec 28, 2026",
   "intro": [],
   "items": [

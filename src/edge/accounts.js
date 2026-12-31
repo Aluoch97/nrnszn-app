@@ -18,6 +18,8 @@
 // verified email) and a one-time email link (30 minutes, stored hashed, through Resend). Email is capped so the shared Resend
 // free tier (100 a day, also used by NuDirectory and the newsletters) is never used up by sign-ins: 3 links per address per 10 minutes,
 // LINKS_PER_DAY in total per 24 hours (luoh's links count too, they are in the same table).
+import { ccOn, reportZone, localDay } from './cc-flag.js';
+import { setPipeline, SOURCES } from './pipeline.js';
 import { nrnEmail, para, pill, note, C, SANS } from './email-look.js';
 import { directoryFn } from './directory-url.js';
 import { CF_ACCOUNT_FROM, cloudflareMailReady, sendViaCloudflare } from './cf-mail.js';
@@ -394,7 +396,9 @@ function shapeProjects(rows, pays, { admin = false, files = [] } = {}) {
       id: p.id, title: p.title, service: p.service, status: p.status, statusLabel: STATUS_LABEL[p.status] || p.status, total: p.total_cents, paid,
       balance: Math.max(0, p.total_cents - paid), due: p.due, note: p.note, link: p.link, updatedAt: p.updated_at, payments,
       deliverables: files.filter((f) => f.project_id === p.id).sort((a, b) => b.created_at - a.created_at).map((f) => ({ id: f.id, title: f.title, link: f.link, note: f.note, state: f.state, reply: f.reply, at: f.created_at, respondedAt: f.responded_at || null })),
-      ...(admin ? { email: p.email, clientName: p.client_name, createdAt: p.created_at } : {}),
+      ...(admin ? { email: p.email, clientName: p.client_name, createdAt: p.created_at,
+        // the sales pipeline (src/edge/pipeline.js): Nick only, never in the client's answer
+        stage: p.stage || '', source: p.source || '', nextStep: p.next_step || '', nextDue: p.next_due || '', qualifiedOn: p.qualified_on || '', decidedOn: p.decided_on || '' } : {}),
     };
   });
 }
@@ -506,19 +510,29 @@ export async function paymentsFor(db, email) {
 
 /** A Services request sent while signed in (functions/api/service-lead.js, after the lead was saved) also appears in Your projects as
  *  "Quote requested", under the ACCOUNT's email, with the estimate the page worked out. Our own page only; the same request twice within
- *  ten minutes is kept once. Never throws: the lead itself is already saved. */
+ *  ten minutes is kept once. Never throws: the lead itself is already saved.
+ *  With the Command Center on (cc-flag.js), EVERY saved request becomes a pipeline lead, signed in or not (under the e-mail typed in the
+ *  form), with "How did you hear about us?" as its source, so Nick never has to copy leads over by hand. */
 export async function recordRequest(request, env, bodyText, now = Date.now()) {
   try {
     const o = request.headers.get('origin');
     if (o && o !== new URL(request.url).origin) return null;
-    const uid = await sessionUserId(request, env); if (!uid) return null;
-    const db = await accountsDb(env), u = await db.prepare('SELECT * FROM users WHERE id = ?').bind(uid).first(); if (!u) return null;
+    if (!accountsOn(env)) return null;
+    const cc = ccOn(env);
     let p = {}; try { p = JSON.parse(bodyText) || {}; } catch { return null; }
+    const uid = await sessionUserId(request, env);
+    const db = await accountsDb(env), u = uid ? await db.prepare('SELECT * FROM users WHERE id = ?').bind(uid).first() : null;
+    const email = u ? u.email : cc ? cleanEmail(p.email) : '';
+    if (!email) return null;
     const title = text(p.summary, 120) || 'Service request';
-    const dup = await db.prepare("SELECT id FROM client_projects WHERE email = ? AND status = 'requested' AND title = ? AND created_at > ?").bind(u.email, title, now - 600_000).first();
+    const dup = await db.prepare("SELECT id FROM client_projects WHERE email = ? AND status = 'requested' AND title = ? AND created_at > ?").bind(email, title, now - 600_000).first();
     if (dup) return dup.id;
-    const total = Number(p.total), out = await saveProject(db, { email: u.email, clientName: u.name || text(p.name, 120), title, service: text(p.role, 120), status: 'requested',
+    const total = Number(p.total), out = await saveProject(db, { email, clientName: (u && u.name) || text(p.name, 120), title, service: text(p.role, 120), status: 'requested',
       total: Number.isFinite(total) && total > 0 ? total : 0, note: 'We got your request and will send a quote soon.' }, now);
+    if (out.ok && cc) {
+      const source = SOURCES.includes(String(p.heardAbout || '')) ? String(p.heardAbout) : text(p.heardAbout, 60);
+      await setPipeline(db, out.id, { stage: 'lead', source }, localDay(await reportZone(env), now), now);
+    }
     return out.ok ? out.id : null;
   } catch (e) { console.error('account request', e); return null; }
 }

@@ -47,6 +47,7 @@ import Site from '../layouts/Site.astro';
         <div><b id="n-old">0</b><span>Old fallback</span></div>
         <div><b id="n-todo">0</b><span>To do</span></div>
       </div>
+      <p class="cc-open" id="cc-open" hidden><a class="btn primary" href="/admin/command-center/">Open the Command Center</a> <span class="hint">Your weekly and monthly scorecard: Tribe Link, audience, inquiries, bookings and money.</span></p>
 
       <nav class="anav" id="anav" aria-label="Admin sections"></nav>
       <section class="grp g-create">
@@ -223,6 +224,14 @@ import Site from '../layouts/Site.astro';
             <label for="cl-note">Note for the client <span class="hint">(optional, they see it)</span></label><textarea id="cl-note" rows="3" maxlength="2000"></textarea>
             <label for="cl-link">Files link <span class="hint">(optional, starts with https://, they see it)</span></label><input id="cl-link" type="url" maxlength="500" autocomplete="off" />
             <p id="cl-error" class="error" role="alert"></p>
+            <fieldset id="cl-pipe" class="pipe" hidden>
+              <legend>Sales pipeline <span class="hint">(only you see this; it never emails the client)</span></legend>
+              <label for="cl-stage">Stage</label><select id="cl-stage"></select>
+              <label for="cl-source">Where they found us</label><select id="cl-source"></select>
+              <label for="cl-next">Next step <span class="hint">(optional, for example "Send the quote")</span></label><input id="cl-next" type="text" maxlength="200" autocomplete="off" />
+              <label for="cl-next-due">Next step by <span class="hint">(optional)</span></label><input id="cl-next-due" type="date" />
+              <p id="cl-hist" class="hint"></p>
+            </fieldset>
             <label class="check"><input id="cl-notify" type="checkbox" checked /> Email the client when the status changes <span class="hint">(what it means, the target date, your note and a link to their account)</span></label>
             <div class="actions"><button type="submit" class="btn primary" id="cl-save">Save project</button><button type="button" class="btn" id="cl-cancel">Cancel</button><button type="button" class="btn danger" id="cl-delete" hidden>Delete project</button></div>
           </form>
@@ -472,6 +481,7 @@ import Site from '../layouts/Site.astro';
   async function openDash(data: any) {
     show('dash');
     drawSetup(data.setup || []);
+    $('cc-open').hidden = !data.commandCenter;
     runChecks(); loadEvents(); loadCinema(); loadAnalytics(); loadPush(); loadClients(); loadDrafts(); loadSubs(); loadVideos(); loadWhatsNew();
     { const h = location.hash.slice(1); const d = h ? document.querySelector<HTMLDetailsElement>(`details.folder[data-folder="${CSS.escape(h)}"]`) : null; if (d) { d.open = true; requestAnimationFrame(() => d.scrollIntoView({ block: 'start' })); } }
     fetch('/version.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { $('ver-line').textContent = j && j.version ? `Version: ${j.release || String(j.version).replace(/^nrn-/, '')} (build ${String(j.version).replace(/^nrn-/, '')})` : 'Version: unknown'; }).catch(() => { $('ver-line').textContent = 'Version: unknown'; });
@@ -895,10 +905,12 @@ import Site from '../layouts/Site.astro';
 
   // ---- clients & projects (accounts database; src/edge/accounts.js) ----------------------------------------------------------------
   type Pay = { id: string; amount: number; method: string; paidOn: string; note: string };
-  type Proj = { id: string; email: string; clientName: string; title: string; service: string; status: string; statusLabel: string; total: number; paid: number; balance: number; due: string; note: string; link: string; hasAccount: boolean; payments: Pay[]; deliverables: { id: string; title: string; link: string; note: string; state: string; reply: string }[] };
+  type Proj = { stage?: string; source?: string; nextStep?: string; nextDue?: string; history?: { to: string; day: string }[]; id: string; email: string; clientName: string; title: string; service: string; status: string; statusLabel: string; total: number; paid: number; balance: number; due: string; note: string; link: string; hasAccount: boolean; payments: Pay[]; deliverables: { id: string; title: string; link: string; note: string; state: string; reply: string }[] };
   let fileFor: Proj | null = null, fileEdit: { id: string } | null = null;
   const FSTATE: Record<string, string> = { waiting: 'waiting for review', approved: 'approved', changes: 'changes requested' };
   let projects: Proj[] = [], editingP: Proj | null = null, payFor: Proj | null = null;
+  // The sales pipeline (src/edge/pipeline.js), only when the Command Center is switched on (the clients answer then carries `pipeline`).
+  let pipeline: { stages: string[]; labels: Record<string, string>; sources: string[] } | null = null;
   const usd = (c: number) => (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   const PMETHOD: Record<string, string> = { stripe: 'Card (Stripe)', 'apple-pay': 'Apple Pay', paypal: 'PayPal', 'cash-app': 'Cash App', venmo: 'Venmo', zelle: 'Zelle', cash: 'Cash', check: 'Check', other: 'Other' };
   function drawClients(totals: any) {
@@ -909,6 +921,11 @@ import Site from '../layouts/Site.astro';
       li.innerHTML = '<span class="name"></span><span class="tag"></span><span class="note"></span><span class="note"></span><span class="rowact"></span>';
       const [nm, tag, n1, n2, act] = [...li.children] as HTMLElement[];
       nm.textContent = p.title; tag.textContent = p.statusLabel;
+      if (pipeline && p.stage) {
+        const today = todayIso(), late = ['lead', 'qualified', 'proposal'].includes(p.stage) && p.nextDue && p.nextDue < today;
+        tag.textContent = `${p.statusLabel} · ${pipeline.labels[p.stage] || p.stage}${late ? ' · next step overdue' : ''}`;
+        if (late) li.dataset.tone = 'todo';
+      }
       n1.textContent = `${p.clientName ? p.clientName + ' · ' : ''}${p.email}${p.hasAccount ? ' (has an account)' : ' (no account yet)'}${p.service ? ' · ' + p.service : ''}`;
       n2.textContent = `Total ${usd(p.total)} · Paid ${usd(p.paid)} · Balance ${usd(p.balance)}${p.payments.length ? ' · last paid ' + p.payments[0].paidOn + ' by ' + (PMETHOD[p.payments[0].method] || p.payments[0].method) : ''}`;
       const b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'btn small'; b1.textContent = 'Edit'; b1.setAttribute('aria-label', `Edit ${p.title}`); b1.addEventListener('click', () => openProj(p));
@@ -936,7 +953,16 @@ import Site from '../layouts/Site.astro';
       const res = await api(undefined, '?section=clients');
       if (res.status === 401) { signedOut('Please sign in again.'); return; }
       const j = await res.json().catch(() => ({}));
-      if (j.ok) { projects = j.projects || []; drawClients(j.totals || {}); $('cl-add').hidden = false; }
+      if (j.ok) {
+        projects = j.projects || []; pipeline = j.pipeline || null;
+        if (pipeline && !fld<HTMLSelectElement>('cl-stage').options.length) {
+          const fill = (id: string, items: [string, string][]) => { const s = fld<HTMLSelectElement>(id); for (const [v, t] of items) { const o = document.createElement('option'); o.value = v; o.textContent = t; s.appendChild(o); } };
+          fill('cl-stage', [['', pipeline.labels[''] || 'Not in the pipeline'], ...pipeline.stages.map((x) => [x, pipeline!.labels[x]] as [string, string])]);
+          fill('cl-source', [['', 'Not recorded'], ...pipeline.sources.map((x) => [x, x] as [string, string])]);
+        }
+        $('cl-pipe').hidden = !pipeline;
+        drawClients(j.totals || {}); $('cl-add').hidden = false;
+      }
       else { $('cl-msg').textContent = j.result === 'no-db' ? 'The accounts database is not connected yet. See docs/accounts-setup.md and the Setup checklist below.' : (j.message || 'Could not load the projects.'); $('cl-add').hidden = true; $('b-clients').textContent = '!'; $('b-clients').dataset.tone = 'warn'; }
     } catch { $('cl-msg').textContent = 'Could not reach the site. Reload this page to try again.'; }
   }
@@ -1265,6 +1291,13 @@ import Site from '../layouts/Site.astro';
     fld('cl-email').value = p ? p.email : ''; fld('cl-name').value = p ? p.clientName : ''; fld('cl-title').value = p ? p.title : ''; fld('cl-service').value = p ? p.service : '';
     fld<HTMLSelectElement>('cl-status').value = p ? p.status : 'booked'; fld('cl-total').value = p ? String(p.total / 100) : ''; fld('cl-due').value = p ? p.due : '';
     fld<HTMLTextAreaElement>('cl-note').value = p ? p.note : ''; fld('cl-link').value = p ? p.link : ''; fld('cl-notify').checked = true;
+    if (pipeline) {
+      const src = fld<HTMLSelectElement>('cl-source'), have = p && p.source ? p.source : '';
+      if (have && ![...src.options].some((o) => o.value === have)) { const o = document.createElement('option'); o.value = have; o.textContent = have; src.appendChild(o); }
+      fld<HTMLSelectElement>('cl-stage').value = p ? p.stage || '' : 'lead'; src.value = have;
+      fld('cl-next').value = p ? p.nextStep || '' : ''; fld('cl-next-due').value = p ? p.nextDue || '' : '';
+      $('cl-hist').textContent = p && p.history && p.history.length ? 'Stage history: ' + p.history.map((h) => `${pipeline!.labels[h.to] || 'Out of the pipeline'} ${h.day}`).join(' → ') : '';
+    }
     fld('cl-email').focus();
   }
   const closeProj = () => { $('cl-form').hidden = true; $('cl-add').hidden = false; editingP = null; };
@@ -1291,7 +1324,8 @@ import Site from '../layouts/Site.astro';
   $('cl-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const project = { id: editingP ? editingP.id : undefined, email: fld('cl-email').value, clientName: fld('cl-name').value, title: fld('cl-title').value, service: fld('cl-service').value,
-      status: fld<HTMLSelectElement>('cl-status').value, total: fld('cl-total').value, due: fld('cl-due').value, note: fld<HTMLTextAreaElement>('cl-note').value, link: fld('cl-link').value, notify: fld('cl-notify').checked };
+      status: fld<HTMLSelectElement>('cl-status').value, total: fld('cl-total').value, due: fld('cl-due').value, note: fld<HTMLTextAreaElement>('cl-note').value, link: fld('cl-link').value, notify: fld('cl-notify').checked,
+      ...(pipeline ? { pipeline: { stage: fld<HTMLSelectElement>('cl-stage').value, source: fld<HTMLSelectElement>('cl-source').value, nextStep: fld('cl-next').value, nextDue: fld('cl-next-due').value } } : {}) };
     const j: any = await clientPost({ action: 'client-save', project }, 'cl-error');
     if (j) { closeProj(); $('cl-msg').textContent = j.emailed ? 'Saved, and the client was emailed about it.' : j.emailNote === 'daily-limit' ? 'Saved. The email was not sent: today\'s email limit is reached.' : j.emailNote === 'no-key' ? 'Saved. (Email is not set up, so the client was not emailed.)' : 'Saved. The client sees it at nrnszn.com/account.'; }
   });
@@ -1561,6 +1595,9 @@ import Site from '../layouts/Site.astro';
   .admin input[type='password'] { min-height: 48px; padding: 0 var(--space-3); font-size: 16px; color: #fff; background: #1a1526; border: 1px solid #5a4c78; border-radius: var(--radius-sm); }
   .admin input[type='password']:focus-visible, .admin .btn:focus-visible, .admin summary:focus-visible { outline: 3px solid var(--gold-300); outline-offset: 2px; }
   .admin .btn { min-height: 48px; padding: 0 var(--space-4); font: inherit; font-weight: 700; color: #fff; background: #2c2440; border: 1px solid #5a4c78; border-radius: var(--radius-pill); cursor: pointer; }
+  .admin .cc-open { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-3) 0; }
+  .admin .pipe { margin: var(--space-3) 0; padding: var(--space-3); border: 1px solid #5a4c78; border-radius: 14px; display: grid; gap: var(--space-2); min-width: 0; }
+  .admin .pipe legend { font-weight: 700; padding: 0 6px; }
   .admin .btn.primary { background: #c8175f; border-color: #c8175f; }
   .admin .btn:disabled { opacity: 0.6; cursor: progress; }
   .admin .error { margin: 0; min-height: 1.4em; color: #ffc9d4; }

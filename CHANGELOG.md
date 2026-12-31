@@ -4,6 +4,10 @@ Short version numbers: 3.0, 3.1, 3.2 ... A small change goes up by one step (3.2
 The newest version is on top, and it is the number shown in /admin (Account). The public footer no longer shows it. Write each entry in plain words for visitors and for Nick.
 To release: add a new `## x.y · date` block at the top of this file in the same pull request. The site picks it up by itself.
 
+## 3.140 · Dec 31, 2026
+- The request form on Services asks where you found us with more choices: Tribe Link livestream, YouTube, Nicólas Soul, Raise the Bar, Renaissance Certified and NuDirectory, as well as the ones that were there.
+- For Nick (switched off until you turn it on): a private Command Center at /admin/command-center, a weekly and monthly scorecard for Tribe Link, audience, website visits, artist inquiries, bookings and NuRenaissance Media money; and a sales pipeline (stage, where they found us, next step) on each project in Admin, Clients & projects. Clients never see the pipeline.
+
 ## 3.139 · Dec 28, 2026
 - The home page's title in search results and browser tabs now says what we do: "Video, Photo & Web for Artists and Brands | NuRenaissance". Shared links on X now carry the page title too.
 
