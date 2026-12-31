@@ -1,5 +1,6 @@
 ---
 import Site from '../layouts/Site.astro';
+import CommandCenter from '../components/CommandCenter.astro';
 ---
 <Site
   title="Admin | NuRenaissance"
@@ -310,10 +311,7 @@ import Site from '../layouts/Site.astro';
       </details>
       <details class="folder" data-folder="command" hidden>
         <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M21 12h-3"/></svg></span><span class="ft"><b>Command Center</b><span>Your weekly and monthly scorecard</span></span></summary>
-        <div class="actions stack">
-          <p class="result">Tribe Link, audience, inquiries, bookings and money, on its own page.</p>
-          <a class="btn primary" id="cc-open" href="/admin/command-center/">Open the Command Center</a>
-        </div>
+        <CommandCenter embedded />
       </details>
       <details class="folder" data-folder="send">
         <summary><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span class="ft"><b>Connection checks</b><span>Are the survey, recap email, payments and services connected?</span></span><span class="badge" id="b-send">…</span></summary>

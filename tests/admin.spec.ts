@@ -450,7 +450,13 @@ test('with the Command Center on: a link to it, and the sales pipeline fields on
   });
   await page.addInitScript((t) => localStorage.setItem('nrn_admin', t), TOKEN);
   await page.goto('/admin/');
-  await expect(page.locator('#cc-open')).toHaveAttribute('href', '/admin/command-center/');
+  // The Command Center opens right in the folder (no second page): it asks for its numbers only when opened.
+  const asked: string[] = []; page.on('request', (r) => { if (r.url().includes('/api/command-center')) asked.push(r.url()); });
+  await expect(page.locator('details[data-folder="command"]')).not.toHaveAttribute('hidden', '');
+  expect(asked).toEqual([]);
+  await page.locator('details[data-folder="command"] > summary').evaluate((e) => (e as HTMLElement).click());
+  await expect.poll(() => asked.length).toBe(1);
+  await expect(page.locator('details[data-folder="command"] #cc-state')).toBeAttached();
   await page.locator('details[data-folder="clients"] > summary').evaluate((e) => (e as HTMLElement).click());
   await expect(page.locator('#cl-list .row .tag')).toHaveText('Quote requested · Lead · next step overdue');
   await page.locator('#cl-list button', { hasText: 'Edit' }).first().click();
